@@ -8,6 +8,9 @@ import { autoscaling } from './autoscaling'
 import { caching } from './caching'
 import { replication } from './replication'
 import { sharding } from './sharding'
+import { sqlNosql } from './sqlNosql'
+import { indexes } from './indexes'
+import { consistency } from './consistency'
 import { queues } from './queues'
 import { rateLimiting } from './rateLimiting'
 import { resilience } from './resilience'
@@ -15,7 +18,7 @@ import { urlShortener } from './urlShortener'
 import { newsFeed } from './newsFeed'
 import { chat } from './chat'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, queues, rateLimiting, resilience, urlShortener, newsFeed, chat]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, urlShortener, newsFeed, chat]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
@@ -32,6 +35,11 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     title: 'Données',
     tagline: 'Lire vite, écrire juste, ne rien perdre.',
     items: [caching, replication, sharding],
+  },
+  {
+    title: 'Stockage & cohérence',
+    tagline: 'Choisir sa base, l’indexer, et décider quoi faire quand le réseau coupe.',
+    items: [sqlNosql, indexes, consistency],
   },
   {
     title: 'Asynchrone & fiabilité',

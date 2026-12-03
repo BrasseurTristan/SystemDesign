@@ -1,0 +1,209 @@
+import { Columns3, Database, FileJson, KeyRound, Server } from 'lucide-react'
+import type { Lesson } from '../lesson/types'
+import type { PacketSpec } from '../iso/types'
+import { dbChoice } from './sims/dbChoice'
+
+const STORES = ['sql', 'kv', 'doc', 'wide']
+const Y: Record<string, number> = { sql: -6, kv: -1, doc: 4, wide: 9 }
+const only = (...ids: string[]) => ['app', ...ids.flatMap((id) => [id, `e-${id}`])]
+const all = only(...STORES)
+
+const call = (store: string, delay: number, kind: PacketSpec['kind'] = 'req'): PacketSpec => ({
+  path: ['app', store, 'app'],
+  kind,
+  returnKind: 'res',
+  delay,
+  dur: 1.6,
+})
+
+export const sqlNosql: Lesson = {
+  id: 'sql-nosql',
+  chapter: 'Stockage & cohérence',
+  chapterIndex: 4,
+  title: 'SQL ou NoSQL ?',
+  summary: 'Choisir une base d’après la forme des données et la façon de les lire, pas d’après la mode.',
+  minutes: 13,
+  level: 'Débutant',
+  scene: {
+    nodes: [
+      { id: 'app', shape: 'block', at: [-3, 1.5], icon: Server, title: 'App' },
+      { id: 'sql', shape: 'cylinder', at: [5, -6], icon: Database, title: 'SQL', subtitle: 'PostgreSQL' },
+      { id: 'kv', shape: 'cylinder', at: [5, -1], icon: KeyRound, title: 'Clé-valeur', subtitle: 'Redis' },
+      { id: 'doc', shape: 'cylinder', at: [5, 4], icon: FileJson, title: 'Documents', subtitle: 'MongoDB' },
+      { id: 'wide', shape: 'cylinder', at: [5, 9], icon: Columns3, title: 'Colonnes larges', subtitle: 'Cassandra' },
+    ],
+    edges: STORES.map((id) => ({ id: `e-${id}`, from: 'app', to: id, via: [[1, 1.5], [1, Y[id]]] as [number, number][], arrow: 'both' as const })),
+    labels: [],
+  },
+  objectives: [
+    { text: 'Ce que garantit une base relationnelle (ACID)', atStep: 3 },
+    { text: 'Clé-valeur, documents, colonnes larges', atStep: 6 },
+    { text: 'Ce qu’on échange en quittant SQL', atStep: 7 },
+    { text: 'Choisir selon le besoin', atStep: 8 },
+  ],
+  steps: [
+    {
+      short: 'Le réflexe',
+      title: '« NoSQL, ça passe mieux à l’échelle »',
+      badge: 'PROBLÈME',
+      body: [
+        'En entretien, beaucoup choisissent MongoDB ou Cassandra « parce que ça scale ». Ce n’est pas une raison suffisante : PostgreSQL tient des téraoctets et des dizaines de milliers de requêtes par seconde.',
+        'Les bonnes questions portent sur **la forme des données** et **la façon de les lire** : faut-il des transactions ? lit-on par clé ou par critères ? le schéma change-t-il souvent ? combien d’écritures par seconde ?',
+      ],
+      show: only('sql'),
+      packets: [call('sql', 0), call('sql', 0.8)],
+    },
+    {
+      short: 'Relationnel',
+      title: 'Le relationnel : des tables et des jointures',
+      badge: 'CONCEPT',
+      body: [
+        'Les données sont rangées dans des **tables** au schéma fixe, reliées par des clés : `users`, `orders`, `order_items`. Le langage SQL permet de poser **n’importe quelle question**, même imprévue, grâce aux **jointures**.',
+        'Le schéma est une contrainte, mais aussi une protection : la base refuse une commande sans client, un prix négatif, un e-mail en double.',
+      ],
+      show: only('sql'),
+      labels: [{ id: 'l-join', node: 'sql', text: 'SELECT … FROM orders JOIN users …', tone: 'code', dx: 0, dy: 95 }],
+      packets: [call('sql', 0), call('sql', 0.8)],
+    },
+    {
+      short: 'ACID',
+      title: 'Les transactions ACID',
+      badge: 'À RETENIR',
+      body: [
+        'Un virement débite un compte et en crédite un autre. **Atomicité** : les deux ou aucun. **Cohérence** : les contraintes restent vraies. **Isolation** : deux virements simultanés ne se mélangent pas. **Durabilité** : une fois confirmé, c’est écrit, même si le serveur s’éteint.',
+        'C’est la grande force des bases relationnelles, et la raison pour laquelle l’argent y vit presque toujours.',
+      ],
+      show: only('sql'),
+      labels: [{ id: 'l-tx', node: 'sql', text: 'BEGIN · UPDATE −50 · UPDATE +50 · COMMIT', tone: 'code', dx: 0, dy: 95 }],
+      packets: [{ path: ['app', 'sql', 'app'], kind: 'req', returnKind: 'hit', delay: 0, dur: 2 }],
+    },
+    {
+      short: 'Clé-valeur',
+      title: 'Clé-valeur : le plus simple et le plus rapide',
+      badge: 'CONCEPT',
+      body: [
+        'Une seule opération : `GET clé` / `SET clé valeur`. Pas de requête par critère, pas de jointure. En échange, des lectures **en mémoire, sous la milliseconde**, et un partitionnement trivial par clé.',
+        'Parfait pour les sessions, les caches, les compteurs, les paniers. Inutilisable dès qu’on veut « tous les utilisateurs de Lyon ».',
+      ],
+      show: only('sql', 'kv'),
+      labels: [{ id: 'l-kv', node: 'kv', text: 'GET session:8f3a', tone: 'code', dx: 140, dy: 0 }],
+      packets: [call('kv', 0, 'hit'), call('kv', 0.3, 'hit'), call('kv', 0.6, 'hit'), call('kv', 0.9, 'hit')],
+      metrics: [{ label: 'Lecture', value: 0.3, unit: 'ms', decimals: 1, tone: 'success' }],
+    },
+    {
+      short: 'Documents',
+      title: 'Documents : des objets entiers',
+      badge: 'CONCEPT',
+      body: [
+        'Chaque enregistrement est un **document JSON**, avec ses champs imbriqués : un produit et ses variantes, un article et ses commentaires. On lit l’objet entier en une fois, sans jointure.',
+        'Le schéma est **souple** : un vélo a une taille de cadre, un casque un tour de tête. Les jointures et les transactions entre documents sont plus limitées : on regroupe dans un document ce qu’on lit ensemble.',
+      ],
+      show: only('sql', 'kv', 'doc'),
+      labels: [{ id: 'l-doc', node: 'doc', text: '{ "nom": "Vélo", "cadre": "M", "variantes": [...] }', tone: 'code', dx: 0, dy: 95 }],
+      packets: [call('doc', 0), call('doc', 0.8)],
+    },
+    {
+      short: 'Colonnes larges',
+      title: 'Colonnes larges : écrire énormément',
+      badge: 'CONCEPT',
+      body: [
+        'Cassandra ou ScyllaDB rangent les lignes par **clé de partition**, triées à l’intérieur par une **clé de tri** : `(capteur_id) → mesures triées par date`. Les écritures sont séquentielles sur disque : des **centaines de milliers par seconde**, sur des dizaines de machines.',
+        'Contrepartie : on conçoit la table **pour une requête précise**. Une question imprévue (« les capteurs au-dessus de 40 °C ») n’a pas de réponse efficace.',
+      ],
+      show: all,
+      labels: [{ id: 'l-wide', node: 'wide', text: 'PRIMARY KEY ((capteur_id), date)', tone: 'code', dx: 0, dy: 95 }],
+      packets: [0, 0.2, 0.4, 0.6, 0.8, 1].map((d) => ({ path: ['app', 'wide'], kind: 'hs' as const, delay: d, dur: 1 })),
+    },
+    {
+      short: 'Le prix',
+      title: 'Ce qu’on échange vraiment',
+      badge: 'À RETENIR',
+      body: [
+        'Les bases NoSQL ont souvent été conçues pour se **répartir sur beaucoup de machines** dès le départ. Pour y arriver, elles ont renoncé à une partie de ce qui est difficile à distribuer : **jointures**, **transactions** larges, requêtes libres.',
+        'Le relationnel sait aussi se répartir (répliques, sharding, Vitess, CockroachDB…), avec plus d’efforts. Le vrai choix : **la souplesse des requêtes et la cohérence**, ou **un modèle taillé pour un accès précis à très grande échelle**.',
+      ],
+      show: all,
+      packets: STORES.map((s, i) => call(s, i * 0.4)),
+    },
+    {
+      short: 'Choisir',
+      title: 'Une base par besoin ?',
+      badge: 'ASTUCE',
+      body: [
+        'Une grande application utilise souvent plusieurs bases, chacune pour ce qu’elle fait bien : c’est la **persistance polyglotte**.',
+        'Mais chaque base est un système de plus à sauvegarder, surveiller et maîtriser. Conseil d’entretien : **partir de PostgreSQL**, et justifier chaque autre base par un besoin chiffré (débit, latence, forme des données).',
+      ],
+      show: all,
+      states: { sql: { badge: 'paiements' }, kv: { badge: 'sessions' }, doc: { badge: 'catalogue' }, wide: { badge: 'mesures' } },
+      packets: STORES.map((s, i) => call(s, i * 0.4)),
+    },
+    {
+      short: 'Quiz',
+      title: 'À toi de jouer',
+      badge: 'QUIZ',
+      body: ['Un choix à justifier.'],
+      show: all,
+      quiz: {
+        question: 'Tu conçois une application de **réservation de places de concert** : il ne faut jamais vendre deux fois la même place. Quelle base pour les réservations ?',
+        choices: ['Un clé-valeur en mémoire', 'Une base relationnelle avec transactions', 'Une base à colonnes larges', 'Des fichiers JSON dans un stockage objet'],
+        answer: 1,
+        explanation:
+          'Réserver une place, c’est vérifier qu’elle est libre et la marquer prise, de façon atomique, même avec des milliers d’acheteurs simultanés. Une transaction avec une contrainte d’unicité (ou un verrou sur la ligne) le garantit simplement.',
+      },
+    },
+    {
+      short: 'Construis-le',
+      title: 'Construis-le : une base pour chaque besoin',
+      badge: 'EXERCICE',
+      body: [],
+      sandbox: dbChoice,
+    },
+    {
+      short: 'Fiche',
+      title: 'Fiche entretien',
+      badge: 'À RETENIR',
+      body: ['De quoi justifier un choix de base en deux phrases.'],
+      cheatsheet: {
+        title: 'SQL ou NoSQL',
+        sections: [
+          {
+            heading: 'Relationnel',
+            items: [
+              'Schéma, jointures, requêtes libres, **ACID**.',
+              'Argent, réservations, inventaire, tout ce qui a des relations fortes.',
+              'Se répartit avec répliques, partitionnement, ou NewSQL.',
+            ],
+          },
+          {
+            heading: 'NoSQL',
+            items: [
+              '**Clé-valeur** : sessions, cache, compteurs. Accès par clé uniquement.',
+              '**Documents** : objets imbriqués, schéma souple (catalogue, contenus).',
+              '**Colonnes larges** : écritures massives, requêtes prévues (séries temporelles, messages).',
+              '**Graphe** : relations à plusieurs sauts (recommandations, fraude).',
+            ],
+          },
+          {
+            heading: 'Questions à poser',
+            items: [
+              'Transactions entre plusieurs enregistrements ?',
+              'Lecture par clé, ou par critères variés ?',
+              'Le schéma change-t-il souvent ?',
+              'Volume et débit d’écriture ?',
+            ],
+          },
+        ],
+        questions: [
+          {
+            q: 'Pourquoi ne pas tout mettre dans MongoDB ?',
+            a: 'On peut, mais on perd les jointures et les contraintes d’intégrité, et les transactions entre documents restent plus coûteuses. Si les données sont très reliées (commandes, clients, paiements), on finit par recoder dans l’application ce que SQL faisait gratuitement.',
+          },
+          {
+            q: 'Qu’est-ce que la persistance polyglotte ?',
+            a: 'Utiliser plusieurs bases dans un même système, chacune pour le besoin qu’elle sert le mieux : PostgreSQL pour les commandes, Redis pour les sessions, Elasticsearch pour la recherche. On la justifie par des besoins chiffrés, car chaque base ajoute un coût d’exploitation.',
+          },
+        ],
+      },
+    },
+  ],
+}

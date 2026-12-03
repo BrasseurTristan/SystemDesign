@@ -157,3 +157,36 @@ describe('messagerie', () => {
         }
   })
 })
+
+import { simulateDbChoice } from './dbChoice'
+import { simulateIndex } from './indexTuning'
+import { simulatePartition } from './partition'
+
+describe('choix de base', () => {
+  it('passe seulement avec la bonne famille pour chaque besoin', () => {
+    const good = { payments: 'sql', sessions: 'kv', catalog: 'doc', events: 'wide' }
+    expect(simulateDbChoice({ placed: {}, settings: good }).pass).toBe(true)
+    for (const [id, v] of Object.entries(good))
+      for (const other of ['sql', 'kv', 'doc', 'wide'].filter((o) => o !== v))
+        expect(simulateDbChoice({ placed: {}, settings: { ...good, [id]: other } }).pass, `${id}=${other}`).toBe(false)
+  })
+})
+
+describe('index', () => {
+  it('passe seulement avec (customer_id, created_at) sans index superflus', () => {
+    for (const idx of ['none', 'customer', 'customer_date', 'date_customer'])
+      for (const extra of ['none', 'all'])
+        expect(simulateIndex({ placed: {}, settings: { idx, extra } }).pass, `${idx} ${extra}`).toBe(idx === 'customer_date' && extra === 'none')
+  })
+})
+
+describe('coupure réseau', () => {
+  it('passe seulement avec panier AP fusionné par union et stock CP', () => {
+    for (const cart of ['cp', 'ap'])
+      for (const merge of ['lww', 'union'])
+        for (const stock of ['cp', 'ap'])
+          expect(simulatePartition({ placed: {}, settings: { cart, merge, stock } }).pass, `${cart} ${merge} ${stock}`).toBe(
+            cart === 'ap' && merge === 'union' && stock === 'cp',
+          )
+  })
+})
