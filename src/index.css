@@ -1,0 +1,201 @@
+@import "tailwindcss";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --color-paper: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-subtle: var(--subtle);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+}
+
+/* Palette sobre, quasi monochrome. La couleur ne sert qu'à signaler un état. */
+:root {
+  --bg: #f1f1ef;
+  --fg: #262626;
+  --muted: #6e6e6e;
+  --line: #d9d9d6;
+  --subtle: #e6e6e3;
+  --card: #f7f7f5;
+  --card-glass: rgba(247, 247, 245, 0.82);
+  --danger: #c4261b;
+  --ok: #16a34a;
+  --warn: #ca8a04;
+  --iso-top: #fbfbf9;
+  --iso-left: #e2e2df;
+  --iso-right: #c8c8c4;
+  --iso-idle: #cacac7;
+  --grid: #e3e3e0;
+  --grid-major: #d6d6d3;
+  --node-stroke: #262626;
+  --pill: #fbfbf9;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #151515;
+  --fg: #d6d6d6;
+  --muted: #8c8c8c;
+  --line: #2f2f2f;
+  --subtle: #222;
+  --card: #1b1b1b;
+  --card-glass: rgba(27, 27, 27, 0.82);
+  --danger: #ff6b5e;
+  --ok: #4ade80;
+  --warn: #facc15;
+  --iso-top: #424242;
+  --iso-left: #2b2b2b;
+  --iso-right: #1d1d1d;
+  --iso-idle: #3b3b3b;
+  --grid: #1f1f1f;
+  --grid-major: #292929;
+  --node-stroke: #d6d6d6;
+  --pill: #1b1b1b;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Boutons « pilule » discrets */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  background: var(--card-glass);
+  color: var(--fg);
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  cursor: pointer;
+  user-select: none;
+  backdrop-filter: blur(6px);
+}
+.btn:hover {
+  border-color: var(--muted);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: var(--bg);
+}
+.btn-primary:hover {
+  opacity: 0.88;
+  border-color: var(--fg);
+}
+.btn-icon {
+  padding: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  color: var(--muted);
+  background: var(--card-glass);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.panel {
+  background: var(--card-glass);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+}
+
+.kbd {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 0.3rem;
+  color: var(--muted);
+}
+
+.prose-lesson p {
+  margin: 0 0 0.7rem;
+  line-height: 1.6;
+}
+.prose-lesson strong {
+  font-weight: 600;
+  color: var(--fg);
+}
+.prose-lesson code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--subtle);
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+  color: var(--fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}
