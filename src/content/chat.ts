@@ -1,0 +1,231 @@
+import { BellRing, Database, Radio, Waypoints } from 'lucide-react'
+import type { Lesson } from '../lesson/types'
+import type { PacketSpec } from '../iso/types'
+import { chatRouting } from './sims/chatRouting'
+
+const one = ['alice', 'bob', 'g1', 'e-alice-g1', 'e-bob-g1']
+const two = ['alice', 'bob', 'g1', 'g2', 'e-alice-g1', 'e-bob-g2']
+const routed = [...two, 'bus', 'e-g1-bus', 'e-g2-bus']
+const full = [...routed, 'store', 'e-bus-store', 'push', 'e-bus-push']
+
+const send = (delay: number, kind: PacketSpec['kind'] = 'req'): PacketSpec => ({ path: ['alice', 'g1', 'bus', 'g2', 'bob'], kind, delay, dur: 2.6 })
+
+export const chat: Lesson = {
+  id: 'chat',
+  chapter: 'Études de cas',
+  chapterIndex: 5,
+  title: 'Concevoir une messagerie',
+  summary: 'Livrer un message en quelques centaines de millisecondes à quelqu’un connecté sur un autre serveur, ou pas connecté du tout.',
+  minutes: 16,
+  level: 'Avancé',
+  scene: {
+    nodes: [
+      { id: 'alice', shape: 'laptop', at: [-7, -4], title: 'Alice' },
+      { id: 'bob', shape: 'laptop', at: [-7, 6], title: 'Bob' },
+      { id: 'g1', shape: 'block', at: [0, -4], icon: Radio, title: 'Serveur 1', size: 1.05, height: 1.1 },
+      { id: 'g2', shape: 'block', at: [0, 6], icon: Radio, title: 'Serveur 2', size: 1.05, height: 1.1 },
+      { id: 'bus', shape: 'block', at: [6, 1], icon: Waypoints, title: 'Pub/sub', subtitle: 'présence', size: 1, height: 1 },
+      { id: 'store', shape: 'cylinder', at: [12, 1], icon: Database, title: 'Messages' },
+      { id: 'push', shape: 'block', at: [12, 7], icon: BellRing, title: 'Notifications', size: 1, height: 0.9 },
+    ],
+    edges: [
+      { id: 'e-alice-g1', from: 'alice', to: 'g1', arrow: 'both' },
+      { id: 'e-bob-g2', from: 'bob', to: 'g2', arrow: 'both' },
+      { id: 'e-bob-g1', from: 'bob', to: 'g1', via: [[-3, 6], [-3, -4]], arrow: 'both' },
+      { id: 'e-g1-bus', from: 'g1', to: 'bus', via: [[3, -4], [3, 1]], arrow: 'both' },
+      { id: 'e-g2-bus', from: 'g2', to: 'bus', via: [[3, 6], [3, 1]], arrow: 'both' },
+      { id: 'e-bus-store', from: 'bus', to: 'store', arrow: 'both' },
+      { id: 'e-bus-push', from: 'bus', to: 'push', via: [[9, 1], [9, 7]] },
+    ],
+    labels: [],
+  },
+  objectives: [
+    { text: 'Polling contre WebSocket', atStep: 3 },
+    { text: 'Router un message entre serveurs de connexion', atStep: 5 },
+    { text: 'Stocker, ordonner et livrer aux absents', atStep: 7 },
+    { text: 'Accusés d’envoi, de réception et de lecture', atStep: 8 },
+  ],
+  steps: [
+    {
+      short: 'Exigences',
+      title: 'Ce qu’on construit',
+      badge: 'CONCEPT',
+      body: [
+        '« Conçois une messagerie comme WhatsApp. » Conversations à deux et en groupe, messages reçus **en temps réel**, **historique** sur tous les appareils, messages livrés même si le destinataire est **hors ligne**, accusés de lecture.',
+        'Ordres de grandeur : des dizaines de millions de connectés en même temps, des centaines de milliers de messages par seconde, une livraison en **moins d’une demi-seconde**.',
+      ],
+      show: one,
+      packets: [{ path: ['alice', 'g1', 'bob'], kind: 'req', delay: 0, dur: 1.6 }],
+    },
+    {
+      short: 'Polling',
+      title: '« Des nouveaux messages ? »',
+      badge: 'PROBLÈME',
+      body: [
+        'En HTTP classique, c’est toujours le client qui demande. Bob doit donc interroger régulièrement : `GET /messages?since=…` toutes les 5 secondes.',
+        'Un message attend en moyenne **2,5 s** avant d’être vu, et 1 million de connectés génèrent **200 000 requêtes/s**, presque toutes vides. Raccourcir l’intervalle aggrave encore la charge.',
+      ],
+      show: one,
+      packets: [
+        { path: ['alice', 'g1'], kind: 'req', delay: 0, dur: 0.9 },
+        ...[0.3, 1.5, 2.7].map((d) => ({ path: ['bob', 'g1', 'bob'], kind: 'hs' as const, delay: d, dur: 1.2 })),
+      ],
+      metrics: [
+        { label: 'Latence moyenne', value: 2500, unit: 'ms', tone: 'danger' },
+        { label: 'Requêtes vides', value: 98, unit: '%', tone: 'warn' },
+      ],
+    },
+    {
+      short: 'WebSocket',
+      title: 'Une connexion qui reste ouverte',
+      badge: 'CONCEPT',
+      body: [
+        'Avec une **WebSocket**, le client ouvre une connexion et la **garde ouverte**. Le serveur peut alors **pousser** le message à Bob dès qu’il arrive : quelques dizaines de millisecondes.',
+        'Entre les deux, le **long polling** (le serveur retient la requête jusqu’à ce qu’il y ait quelque chose) est un repli utile quand les WebSockets sont bloquées par un proxy.',
+      ],
+      show: one,
+      states: { g1: { badge: '2 connexions ouvertes', status: 'ok' } },
+      packets: [{ path: ['alice', 'g1', 'bob'], kind: 'req', delay: 0, dur: 1.4 }, { path: ['bob', 'g1', 'alice'], kind: 'req', delay: 1.6, dur: 1.4 }],
+      metrics: [{ label: 'Latence', value: 80, unit: 'ms', tone: 'success' }],
+    },
+    {
+      short: 'Connexions',
+      title: 'Des serveurs avec état',
+      badge: 'CONCEPT',
+      body: [
+        'Un serveur tient quelques centaines de milliers de connexions ouvertes. Pour des millions d’utilisateurs, il en faut **plusieurs** : Alice se retrouve sur le serveur 1, Bob sur le serveur 2.',
+        'Contrairement aux serveurs web habituels, ceux-ci ont un **état** : ils savent qui est connecté chez eux. Si l’un redémarre, ses clients se reconnectent ailleurs.',
+      ],
+      show: two,
+      states: { g1: { badge: '250 k connexions' }, g2: { badge: '250 k connexions' } },
+      packets: [{ path: ['alice', 'g1'], kind: 'req', delay: 0, dur: 0.9 }],
+    },
+    {
+      short: 'Routage',
+      title: 'Alice et Bob sur deux serveurs',
+      badge: 'PROBLÈME',
+      body: [
+        'Alice envoie un message à Bob. Le serveur 1 le reçoit… mais Bob n’est pas chez lui. Comment savoir **où** est Bob ?',
+        'On tient un **registre de présence** (`bob → serveur 2`, dans Redis), mis à jour à chaque connexion. Chaque serveur s’abonne à un canal **pub/sub** à son nom ; le serveur 1 publie le message sur le canal du serveur 2, qui le pousse à Bob.',
+      ],
+      show: routed,
+      states: { bus: { badge: 'bob → serveur 2', status: 'ok' } },
+      packets: [send(0), send(1.4)],
+    },
+    {
+      short: 'Stocker',
+      title: 'Stocker avant de livrer',
+      badge: 'CONCEPT',
+      body: [
+        'Un message n’est confirmé à Alice qu’une fois **écrit durablement**. Sinon, une panne au mauvais moment le perdrait.',
+        'Stockage : une base qui écrit vite et partitionne bien (Cassandra, HBase), avec la **conversation** comme clé de partition. Afficher l’historique d’une conversation ne touche qu’une partition.',
+        'L’**ordre** vient d’un numéro de séquence par conversation, pas de l’horloge des téléphones, qui n’est jamais fiable.',
+      ],
+      show: [...routed, 'store', 'e-bus-store'],
+      labels: [{ id: 'l-seq', node: 'store', text: 'conv_42 · seq 1087', tone: 'code', dx: 0, dy: 95 }],
+      packets: [{ path: ['alice', 'g1', 'bus', 'store'], kind: 'req', delay: 0, dur: 1.8 }, { path: ['bus', 'g2', 'bob'], kind: 'req', delay: 1.9, dur: 1.2 }],
+    },
+    {
+      short: 'Hors ligne',
+      title: 'Bob n’est pas connecté',
+      badge: 'CONCEPT',
+      body: [
+        'Bob a fermé l’app. Le registre ne le connaît pas : on envoie une **notification push** (via les services d’Apple et de Google) pour le prévenir.',
+        'Quand il rouvre l’app, son téléphone demande « tout ce qui suit le message **1087** » dans chacune de ses conversations, et se remet à jour.',
+      ],
+      show: [...routed, 'store', 'e-bus-store', 'push', 'e-bus-push'].filter((id) => id !== 'e-bob-g2'),
+      states: { bob: { status: 'down', badge: 'hors ligne' } },
+      packets: [{ path: ['alice', 'g1', 'bus', 'store'], kind: 'req', delay: 0, dur: 1.8 }, { path: ['bus', 'push'], kind: 'hs', delay: 1.9, dur: 1 }],
+    },
+    {
+      short: 'Accusés',
+      title: 'Envoyé, reçu, lu',
+      badge: 'ASTUCE',
+      body: [
+        '✓ **envoyé** : le serveur a stocké le message. ✓✓ **reçu** : le téléphone de Bob l’a reçu et l’a confirmé. Puis **lu**, quand Bob ouvre la conversation.',
+        'Ces accusés sont eux-mêmes de petits messages qui font le chemin inverse. Dans un groupe de 200 personnes, on les **agrège** plutôt que d’en envoyer 200 à chacun.',
+      ],
+      show: full,
+      packets: [send(0), { path: ['bob', 'g2', 'bus', 'g1', 'alice'], kind: 'res', delay: 2.7, dur: 2.4 }],
+    },
+    {
+      short: 'Quiz',
+      title: 'À toi de jouer',
+      badge: 'QUIZ',
+      body: ['Une question de suivi fréquente.'],
+      show: full,
+      quiz: {
+        question: 'Dans une conversation, deux messages envoyés presque en même temps **apparaissent dans un ordre différent** chez Alice et chez Bob. Que fais-tu ?',
+        choices: [
+          'Trier par l’heure du téléphone de l’expéditeur',
+          'Attribuer côté serveur un numéro de séquence par conversation',
+          'Envoyer les messages deux fois',
+          'Utiliser un seul serveur de connexion',
+        ],
+        answer: 1,
+        explanation:
+          'Les horloges des téléphones divergent et les messages empruntent des chemins différents. Un numéro de séquence croissant, attribué par la partition de la conversation, donne le même ordre à tout le monde.',
+      },
+    },
+    {
+      short: 'Construis-le',
+      title: 'Construis-le : Alice écrit à Bob',
+      badge: 'EXERCICE',
+      body: [],
+      sandbox: chatRouting,
+    },
+    {
+      short: 'Fiche',
+      title: 'Fiche entretien',
+      badge: 'À RETENIR',
+      body: ['Le déroulé type.'],
+      cheatsheet: {
+        title: 'Messagerie en temps réel',
+        sections: [
+          {
+            heading: 'Transport',
+            items: [
+              '**WebSocket** : connexion persistante, le serveur pousse.',
+              '**Long polling** en repli ; le polling simple ne tient pas.',
+              'Battements de cœur (heartbeat) pour détecter les connexions mortes.',
+            ],
+          },
+          {
+            heading: 'Routage',
+            items: [
+              'Serveurs de connexion **avec état**, derrière un LB.',
+              '**Registre de présence** (utilisateur → serveur).',
+              '**Pub/sub** par serveur, pas de diffusion à tous.',
+            ],
+          },
+          {
+            heading: 'Données',
+            items: [
+              'Écrire **avant** de confirmer l’envoi.',
+              'Partition par **conversation**, numéro de **séquence** par conversation.',
+              'Synchronisation « depuis le dernier numéro vu » à la reconnexion.',
+            ],
+          },
+          {
+            heading: 'Extras',
+            items: [
+              'Hors ligne → **notification push** (APNs / FCM).',
+              'Accusés envoyé / reçu / lu, agrégés dans les groupes.',
+              'Chiffrement de bout en bout : le serveur ne voit que des octets.',
+            ],
+          },
+        ],
+        questions: [
+          {
+            q: 'Comment gérer les groupes de 100 000 membres ?',
+            a: 'On ne pousse pas chaque message à 100 000 personnes par des chemins séparés. Le message est stocké une fois ; chaque serveur de connexion abonné au groupe le relaie à ses membres connectés. Pour les très grands groupes, les membres inactifs lisent à la demande (pull), comme les célébrités d’un fil d’actualité.',
+          },
+          {
+            q: 'Que se passe-t-il quand un serveur de connexion tombe ?',
+            a: 'Ses clients détectent la coupure et se reconnectent à un autre serveur, qui met à jour le registre de présence. Ils demandent ensuite les messages depuis leur dernier numéro de séquence : rien n’est perdu, puisque tout est stocké avant d’être livré.',
+          },
+        ],
+      },
+    },
+  ],
+}

@@ -1,0 +1,236 @@
+import { BarChart3, Database, Hash, Laptop, Server, Zap } from 'lucide-react'
+import type { Lesson } from '../lesson/types'
+import type { PacketSpec } from '../iso/types'
+import { shortener } from './sims/shortener'
+
+const base = ['users', 'app', 'e-users-app', 'l-users']
+const withDb = [...base, 'db', 'e-app-db']
+const withIds = [...withDb, 'ids', 'e-app-ids']
+const full = [...withIds, 'cache', 'e-app-cache', 'stats', 'e-app-stats']
+
+const redirect = (delay: number, via: 'db' | 'cache' = 'db'): PacketSpec => ({
+  path: ['users', 'app', via, 'app', 'users'],
+  kind: 'req',
+  returnKind: via === 'cache' ? 'hit' : 'res',
+  delay,
+  dur: via === 'cache' ? 1.8 : 2.4,
+})
+
+export const urlShortener: Lesson = {
+  id: 'url-shortener',
+  chapter: 'Études de cas',
+  chapterIndex: 5,
+  title: 'Concevoir un raccourcisseur d’URL',
+  summary: 'Le grand classique d’entretien : des codes courts et uniques, des redirections en quelques millisecondes.',
+  minutes: 15,
+  level: 'Intermédiaire',
+  scene: {
+    nodes: [
+      { id: 'users', shape: 'laptop', at: [-7, 2] },
+      { id: 'app', shape: 'block', at: [-1, 2], icon: Server, title: 'App' },
+      { id: 'db', shape: 'cylinder', at: [5, 2], icon: Database, title: 'BDD', subtitle: 'code → URL' },
+      { id: 'ids', shape: 'block', at: [5, -4], icon: Hash, title: 'IDs', subtitle: 'plages', size: 1, height: 0.9 },
+      { id: 'cache', shape: 'block', at: [-1, -4], icon: Zap, title: 'Cache', size: 1, height: 1 },
+      { id: 'stats', shape: 'cylinder', at: [5, 8], icon: BarChart3, title: 'Clics' },
+    ],
+    edges: [
+      { id: 'e-users-app', from: 'users', to: 'app', arrow: 'both' },
+      { id: 'e-app-db', from: 'app', to: 'db', arrow: 'both' },
+      { id: 'e-app-ids', from: 'app', to: 'ids', via: [[2, 2], [2, -4]], arrow: 'both' },
+      { id: 'e-app-cache', from: 'app', to: 'cache', arrow: 'both' },
+      { id: 'e-app-stats', from: 'app', to: 'stats', via: [[2, 2], [2, 8]], style: 'dashed' },
+    ],
+    labels: [{ id: 'l-users', node: 'users', text: 'navigateurs', icon: Laptop, dy: 92 }],
+  },
+  objectives: [
+    { text: 'Cadrer : exigences et estimations', atStep: 2 },
+    { text: 'Générer des codes courts et uniques', atStep: 5 },
+    { text: '301 ou 302, et pourquoi c’est important', atStep: 6 },
+    { text: 'Tenir 4 000 redirections/s', atStep: 8 },
+  ],
+  steps: [
+    {
+      short: 'Exigences',
+      title: 'D’abord, poser les exigences',
+      badge: 'CONCEPT',
+      body: [
+        '« Conçois un service comme bit.ly. » Avant de dessiner, on clarifie à voix haute ce qu’il doit faire.',
+        '**Fonctionnel** : créer un lien court à partir d’une URL longue ; rediriger quand on l’ouvre ; compter les clics.',
+        '**Non fonctionnel** : la redirection doit être **très rapide** et **toujours disponible** (un lien cassé dans une campagne, c’est de l’argent perdu) ; les codes doivent être **courts** et **uniques**.',
+      ],
+      show: base,
+      packets: [{ path: ['users', 'app', 'users'], kind: 'req', returnKind: 'res', delay: 0, dur: 1.6 }],
+    },
+    {
+      short: 'Estimations',
+      title: 'Les ordres de grandeur',
+      badge: 'CONCEPT',
+      body: [
+        '**100 M** de nouveaux liens par mois : 100 M ÷ 2,5 M s ≈ **40 créations/s**. On lit bien plus qu’on n’écrit : ratio **100 pour 1**, soit **4 000 redirections/s**.',
+        'Sur 5 ans : 6 milliards de liens × ~500 octets = **3 To**. C’est un gros volume pour une seule machine, mais un petit pour un stockage clé-valeur distribué.',
+      ],
+      show: withDb,
+      labels: [{ id: 'l-rw', node: 'db', text: '4 000 lectures : 40 écritures', tone: 'code', dy: 95 }],
+      packets: [redirect(0), redirect(0.5), redirect(1), { path: ['users', 'app', 'db'], kind: 'hs', delay: 0.3, dur: 1.3 }],
+      metrics: [
+        { label: 'Créations', value: 40, unit: '/s' },
+        { label: 'Redirections', value: 4000, unit: '/s' },
+        { label: 'Stockage 5 ans', value: 3, unit: 'To' },
+      ],
+    },
+    {
+      short: 'API',
+      title: 'L’API',
+      badge: 'CONCEPT',
+      body: [
+        'Deux points d’entrée suffisent : `POST /api/urls` avec l’URL longue, qui renvoie `201` et le code ; et `GET /{code}`, qui renvoie une **redirection** avec l’en-tête `Location`.',
+        'La base n’est qu’une grande table **code → URL**. Pas de jointure, pas de requête compliquée : un accès par clé.',
+      ],
+      show: withDb,
+      labels: [
+        { id: 'l-post', node: 'app', text: 'POST /api/urls → 201 { code: "aZ3x9Kq" }', tone: 'code', dy: -110 },
+        { id: 'l-get', node: 'app', text: 'GET /aZ3x9Kq → 302 Location: …', tone: 'code', dy: 95 },
+      ],
+      packets: [{ path: ['users', 'app', 'db'], kind: 'hs', delay: 0, dur: 1.3 }, redirect(1.4)],
+    },
+    {
+      short: 'Longueur',
+      title: 'Combien de caractères ?',
+      badge: 'ASTUCE',
+      body: [
+        'On encode en **base62** : `a-z`, `A-Z`, `0-9`, sans caractères ambigus pour une URL. Chaque caractère offre 62 possibilités.',
+        '6 caractères : 62⁶ ≈ **57 milliards**. 7 caractères : 62⁷ ≈ **3 500 milliards**. Pour 6 milliards de liens, 7 caractères laissent une marge énorme.',
+      ],
+      show: withDb,
+      labels: [{ id: 'l-62', node: 'app', text: '62⁷ ≈ 3,5 × 10¹²', tone: 'code', dy: 95 }],
+    },
+    {
+      short: 'Codes',
+      title: 'Générer un code unique',
+      badge: 'CONCEPT',
+      body: [
+        'Idée 1 : **hacher** l’URL (MD5) et garder 7 caractères. Mais tronquer un hash crée des **collisions** : avec des milliards de liens, le paradoxe des anniversaires en garantit des millions. Il faut vérifier et recommencer.',
+        'Idée 2 : un **compteur** (1, 2, 3…) encodé en base62. Unique par construction. Mais un compteur unique en base devient un **goulot**, et un point de panne.',
+        'Solution : un service distribue des **plages** (« prends 1 000 001 à 1 001 000 ») ; chaque serveur consomme sa plage en mémoire, sans parler à personne.',
+      ],
+      show: withIds,
+      labels: [{ id: 'l-range', node: 'ids', text: 'plage 1 000 001 → 1 001 000', tone: 'code', dx: 0, dy: -100 }],
+      packets: [{ path: ['app', 'ids', 'app'], kind: 'hs', delay: 0, dur: 1.4 }, { path: ['users', 'app', 'db'], kind: 'req', delay: 1.6, dur: 1.3 }],
+    },
+    {
+      short: '301 / 302',
+      title: '301 ou 302 ?',
+      badge: 'À RETENIR',
+      body: [
+        '**301** (permanente) : le navigateur garde la redirection et ne repasse plus par le service. Moins de charge… mais **les clics suivants deviennent invisibles**.',
+        '**302** (temporaire) : chaque clic repasse par le service, qui peut le compter. C’est ce qu’utilisent les raccourcisseurs qui vendent des statistiques.',
+        'Le comptage ne doit pas ralentir la redirection : on envoie un événement **asynchrone** (dans une file) vers le stockage des clics.',
+      ],
+      show: [...withDb, 'stats', 'e-app-stats'],
+      packets: [redirect(0), { path: ['app', 'stats'], kind: 'hs', delay: 1.3, dur: 1 }],
+    },
+    {
+      short: 'Cache',
+      title: 'Des redirections en quelques millisecondes',
+      badge: 'CONCEPT',
+      body: [
+        'Les clics suivent une loi de puissance : un lien partagé dans un tweet populaire reçoit des millions de clics, la plupart presque aucun.',
+        'Un **cache** (Redis, LRU) devant la base sert **~90 %** des redirections en 1 ms. La base ne reçoit plus que les liens froids.',
+      ],
+      show: [...withDb, 'cache', 'e-app-cache'],
+      states: { cache: { badge: '90 % hit', status: 'ok' }, db: { badge: '400 lectures/s' } },
+      packets: [redirect(0, 'cache'), redirect(0.4, 'cache'), redirect(0.8, 'cache'), redirect(1.2)],
+      metrics: [{ label: 'Redirection p95', value: 15, unit: 'ms', tone: 'success' }],
+    },
+    {
+      short: 'Stockage',
+      title: 'Où ranger 6 milliards de liens',
+      badge: 'CONCEPT',
+      body: [
+        'Une base **clé-valeur** (DynamoDB, Cassandra) colle parfaitement : un accès par clé, des milliards de lignes, une croissance horizontale.',
+        'On **sharde par code** : comme les codes sont répartis uniformément, la charge l’est aussi. Les clics vont dans un stockage analytique séparé.',
+        'Bonus d’entretien : expiration des liens, codes personnalisés (`/promo-noel`, à vérifier contre les doublons), filtrage des URL malveillantes.',
+      ],
+      show: full,
+      packets: [redirect(0, 'cache'), redirect(0.6), { path: ['app', 'stats'], kind: 'hs', delay: 0.9, dur: 1 }],
+    },
+    {
+      short: 'Quiz',
+      title: 'À toi de jouer',
+      badge: 'QUIZ',
+      body: ['La question piège de cet entretien.'],
+      show: full,
+      quiz: {
+        question: 'Pourquoi ne pas simplement utiliser les 7 premiers caractères du **MD5 de l’URL** comme code ?',
+        choices: [
+          'MD5 est trop lent',
+          'Deux URL différentes finiront par avoir le même code',
+          'Le code serait trop long',
+          'Le même lien aurait des codes différents',
+        ],
+        answer: 1,
+        explanation:
+          'En tronquant le hash, on réduit l’espace à 3 500 milliards de valeurs. Avec des milliards de liens, le paradoxe des anniversaires rend les collisions inévitables : il faut les détecter et réessayer. Un compteur encodé en base62 est unique par construction.',
+      },
+    },
+    {
+      short: 'Construis-le',
+      title: 'Construis-le : un raccourcisseur d’URL',
+      badge: 'EXERCICE',
+      body: [],
+      sandbox: shortener,
+    },
+    {
+      short: 'Fiche',
+      title: 'Fiche entretien',
+      badge: 'À RETENIR',
+      body: ['Le déroulé type, en 45 minutes.'],
+      cheatsheet: {
+        title: 'Raccourcisseur d’URL',
+        sections: [
+          {
+            heading: 'Cadrage',
+            items: [
+              '40 créations/s, 4 000 redirections/s (ratio 100:1).',
+              '6 milliards de liens sur 5 ans, ~3 To.',
+              '`POST /api/urls` · `GET /{code}` → 302.',
+            ],
+          },
+          {
+            heading: 'Codes',
+            items: [
+              'Base62, **7 caractères** = 3 500 milliards.',
+              'Hash tronqué → collisions. **Compteur + base62** → unique.',
+              'Compteur distribué par **plages** (ou Snowflake) : pas de goulot.',
+            ],
+          },
+          {
+            heading: 'Lecture',
+            items: [
+              '**Cache** LRU devant la base (loi de puissance des clics).',
+              'Base **clé-valeur**, shardée par code.',
+              '**302** pour compter ; événements de clic **asynchrones**.',
+            ],
+          },
+          {
+            heading: 'Approfondissements',
+            items: [
+              'Codes personnalisés, expiration, liens malveillants.',
+              'Codes séquentiels devinables : mélanger les bits avant l’encodage.',
+            ],
+          },
+        ],
+        questions: [
+          {
+            q: 'Comment gérer un lien qui devient viral (1 million de clics/min) ?',
+            a: 'Il est servi par le cache, voire mis en cache au niveau du CDN pour quelques secondes (en 302 avec Cache-Control court). Les clics sont comptés de manière asynchrone et agrégés, pour ne pas écrire 1 million de lignes dans une seule partition.',
+          },
+          {
+            q: 'Les codes séquentiels permettent-ils de deviner les liens des autres ?',
+            a: 'Oui : aZ3x9Kq puis aZ3x9Kr. Pour l’éviter, on applique une permutation réversible (bijection) sur l’ID avant l’encodage, ou on tire des IDs aléatoires avec vérification d’unicité.',
+          },
+        ],
+      },
+    },
+  ],
+}

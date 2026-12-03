@@ -118,3 +118,42 @@ describe('timeouts et disjoncteurs', () => {
         }
   })
 })
+
+import { simulateShortener } from './shortener'
+import { simulateFeed } from './feedFanout'
+import { simulateChat } from './chatRouting'
+
+describe('raccourcisseur', () => {
+  it('passe seulement avec cache, plages et 302', () => {
+    for (const cache of [false, true])
+      for (const gen of ['hash', 'counter', 'ranges'])
+        for (const redirect of ['301', '302']) {
+          const ok = cache && gen === 'ranges' && redirect === '302'
+          const r = simulateShortener({ placed: cache ? { cache: 'cache' } : {}, settings: { gen, redirect } })
+          expect(r.pass, `${cache} ${gen} ${redirect}`).toBe(ok)
+        }
+  })
+})
+
+describe('fil d’actualité', () => {
+  it('passe seulement avec les fils en cache et la stratégie hybride', () => {
+    for (const cache of [false, true])
+      for (const strategy of ['read', 'write', 'hybrid']) {
+        const r = simulateFeed({ placed: cache ? { timelines: 'timelines' } : {}, settings: { strategy } })
+        expect(r.pass, `${cache} ${strategy}`).toBe(cache && strategy === 'hybrid')
+      }
+  })
+})
+
+const gateways = (n: number) => Object.fromEntries(['g1', 'g2', 'g3', 'g4'].slice(0, n).map((g) => [g, 'gateway']))
+
+describe('messagerie', () => {
+  it('passe seulement avec 4 serveurs, WebSocket et registre', () => {
+    for (const n of [1, 2, 3, 4])
+      for (const transport of ['polling', 'ws'])
+        for (const routing of ['local', 'broadcast', 'registry']) {
+          const r = simulateChat({ placed: gateways(n), settings: { transport, routing } })
+          expect(r.pass, `${n} ${transport} ${routing}`).toBe(n === 4 && transport === 'ws' && routing === 'registry')
+        }
+  })
+})

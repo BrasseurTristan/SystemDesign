@@ -11,8 +11,11 @@ import { sharding } from './sharding'
 import { queues } from './queues'
 import { rateLimiting } from './rateLimiting'
 import { resilience } from './resilience'
+import { urlShortener } from './urlShortener'
+import { newsFeed } from './newsFeed'
+import { chat } from './chat'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, queues, rateLimiting, resilience]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, queues, rateLimiting, resilience, urlShortener, newsFeed, chat]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
@@ -34,5 +37,10 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     title: 'Asynchrone & fiabilité',
     tagline: 'Découpler les services et encaisser les pannes.',
     items: [queues, rateLimiting, resilience],
+  },
+  {
+    title: 'Études de cas',
+    tagline: 'Assembler les briques, comme en entretien.',
+    items: [urlShortener, newsFeed, chat],
   },
 ]
