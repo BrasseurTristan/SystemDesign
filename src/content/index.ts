@@ -17,6 +17,9 @@ import { resilience } from './resilience'
 import { consistentHashing } from './consistentHashing'
 import { consensus } from './consensus'
 import { sagas } from './sagas'
+import { microservices } from './microservices'
+import { apiGateway } from './apiGateway'
+import { cqrs } from './cqrs'
 import { observability } from './observability'
 import { deployments } from './deployments'
 import { slo } from './slo'
@@ -24,7 +27,7 @@ import { urlShortener } from './urlShortener'
 import { newsFeed } from './newsFeed'
 import { chat } from './chat'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, observability, deployments, slo, urlShortener, newsFeed, chat]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, microservices, apiGateway, cqrs, observability, deployments, slo, urlShortener, newsFeed, chat]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
@@ -56,6 +59,11 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     title: 'Systèmes distribués',
     tagline: 'Répartir les données, s’accorder entre machines, garder des transactions justes.',
     items: [consistentHashing, consensus, sagas],
+  },
+  {
+    title: 'Architecture',
+    tagline: 'Découper un système, l’exposer, séparer lecture et écriture.',
+    items: [microservices, apiGateway, cqrs],
   },
   {
     title: 'En production',

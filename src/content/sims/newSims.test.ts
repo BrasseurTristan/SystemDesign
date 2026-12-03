@@ -269,3 +269,40 @@ describe('saga', () => {
           )
   })
 })
+
+import { simulateSplit } from './splitMonolith'
+import { simulateGateway } from './gateway'
+import { simulateCqrs } from './cqrsSim'
+
+describe('découpage', () => {
+  it('passe seulement avec des services par domaine, une base chacun et des événements', () => {
+    for (const archi of ['monolith', 'modular', 'fine', 'domain'])
+      for (const db of ['shared', 'own'])
+        for (const comm of ['sync', 'async'])
+          expect(simulateSplit({ placed: {}, settings: { archi, db, comm } }).pass, `${archi} ${db} ${comm}`).toBe(
+            archi === 'domain' && db === 'own' && comm === 'async',
+          )
+  })
+})
+
+describe('passerelle', () => {
+  it('passe seulement avec BFF, jetons à la passerelle et annuaire', () => {
+    for (const entry of ['direct', 'gateway', 'bff'])
+      for (const auth of ['each', 'gateway'])
+        for (const discovery of ['static', 'registry'])
+          expect(simulateGateway({ placed: {}, settings: { entry, auth, discovery } }).pass, `${entry} ${auth} ${discovery}`).toBe(
+            entry === 'bff' && auth === 'gateway' && discovery === 'registry',
+          )
+  })
+})
+
+describe('CQRS', () => {
+  it('passe seulement avec CQRS, événements et projections asynchrones', () => {
+    for (const model of ['crud', 'cqrs'])
+      for (const storage of ['state', 'events'])
+        for (const update of ['sync', 'async'])
+          expect(simulateCqrs({ placed: {}, settings: { model, storage, update } }).pass, `${model} ${storage} ${update}`).toBe(
+            model === 'cqrs' && storage === 'events' && update === 'async',
+          )
+  })
+})
