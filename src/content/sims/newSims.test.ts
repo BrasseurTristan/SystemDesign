@@ -306,3 +306,40 @@ describe('CQRS', () => {
           )
   })
 })
+
+import { simulateSearch } from './searchSim'
+import { simulateGeo } from './geoSim'
+import { simulateCounters } from './countersSim'
+
+describe('recherche', () => {
+  it('passe seulement avec un moteur dédié, mots normalisés et CDC', () => {
+    for (const method of ['like', 'dbfts', 'engine'])
+      for (const analyzer of ['exact', 'normalized'])
+        for (const sync of ['dual', 'cdc'])
+          expect(simulateSearch({ placed: {}, settings: { method, analyzer, sync } }).pass, `${method} ${analyzer} ${sync}`).toBe(
+            method === 'engine' && analyzer === 'normalized' && sync === 'cdc',
+          )
+  })
+})
+
+describe('proximité', () => {
+  it('passe seulement avec geohash 6 et les cellules voisines', () => {
+    for (const index of ['bbox', 'geohash'])
+      for (const precision of ['4', '6', '8'])
+        for (const border of ['own', 'neighbors'])
+          expect(simulateGeo({ placed: {}, settings: { index, precision, border } }).pass, `${index} ${precision} ${border}`).toBe(
+            index === 'geohash' && precision === '6' && border === 'neighbors',
+          )
+  })
+})
+
+describe('compteurs', () => {
+  it('passe seulement avec lots, HyperLogLog et ensemble trié', () => {
+    for (const views of ['row', 'batch'])
+      for (const unique of ['set', 'hll'])
+        for (const top of ['sql', 'zset'])
+          expect(simulateCounters({ placed: {}, settings: { views, unique, top } }).pass, `${views} ${unique} ${top}`).toBe(
+            views === 'batch' && unique === 'hll' && top === 'zset',
+          )
+  })
+})

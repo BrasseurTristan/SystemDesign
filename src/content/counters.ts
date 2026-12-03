@@ -1,0 +1,185 @@
+import { Laptop } from 'lucide-react'
+import type { PacketSpec } from '../iso/types'
+import type { Lesson } from '../lesson/types'
+import { countersNodes, countersSim } from './sims/countersSim'
+
+const edges = countersSim.edges({ placed: {}, settings: {} })
+const base = ['users', 'board', 'api', 'db', 'e-users', 'e-board', 'e-db', 'l-users', 'l-board']
+const withRedis = [...base, 'redis', 'e-redis', 'e-flush']
+
+const rowUpdate = (delay: number, blocked = true): PacketSpec => ({ path: ['users', 'api', 'db'], kind: blocked ? 'err' : 'req', delay, dur: 1.4 })
+const incr = (delay: number): PacketSpec => ({ path: ['users', 'api', 'redis'], kind: 'req', delay, dur: 1.2 })
+const flush = (delay: number): PacketSpec => ({ path: ['redis', 'db'], kind: 'hs', delay, dur: 1.2 })
+const board = (delay: number, fast = true): PacketSpec =>
+  fast ? { path: ['board', 'api', 'redis', 'api', 'board'], kind: 'hit', delay, dur: 1.8 } : { path: ['board', 'api', 'db', 'api', 'board'], kind: 'err', delay, dur: 3.2 }
+
+export const counters: Lesson = {
+  id: 'counters',
+  chapter: 'Données spécialisées',
+  chapterIndex: 7,
+  title: 'Compteurs et classements',
+  summary: 'Compter des milliards d’événements, des visiteurs uniques et un top 100, sans écrouler la base.',
+  minutes: 14,
+  level: 'Avancé',
+  scene: {
+    nodes: countersNodes,
+    edges,
+    labels: [
+      { id: 'l-users', node: 'users', text: '50 000 vues/s', icon: Laptop, dy: 88 },
+      { id: 'l-board', node: 'board', text: 'top 100', icon: Laptop, dy: 88 },
+    ],
+  },
+  objectives: [
+    { text: 'La ligne chaude, et les écritures par lots', atStep: 2 },
+    { text: 'HyperLogLog pour les visiteurs uniques', atStep: 4 },
+    { text: 'Estimer des fréquences', atStep: 5 },
+    { text: 'Classements et tendances', atStep: 7 },
+  ],
+  steps: [
+    {
+      short: 'Ligne chaude',
+      title: 'Le compteur qui bloque tout',
+      badge: 'PROBLÈME',
+      body: [
+        'Chaque vue fait `UPDATE videos SET vues = vues + 1 WHERE id = 42`. La vidéo du moment reçoit 10 000 vues par seconde : 10 000 mises à jour de **la même ligne**, qui attendent toutes le même verrou.',
+        'Ajouter des serveurs n’y change rien : le goulot, c’est une seule ligne d’une seule base.',
+      ],
+      show: base,
+      states: { db: { status: 'hot', badge: 'ligne verrouillée' } },
+      packets: [rowUpdate(0), rowUpdate(0.3), rowUpdate(0.6), rowUpdate(0.9)],
+    },
+    {
+      short: 'Par lots',
+      title: 'Additionner en mémoire, écrire par lots',
+      badge: 'À RETENIR',
+      body: [
+        'Chaque vue fait un `INCR` en mémoire (Redis, ou dans le processus), en quelques microsecondes. Une fois par seconde, on écrit le total en base : **une écriture par vidéo et par seconde** au lieu de 10 000.',
+        'Si le serveur plante, on perd au pire une seconde de vues : acceptable pour un compteur d’affichage, pas pour une facture. Variante en base : répartir le compteur sur N lignes et additionner à la lecture.',
+      ],
+      show: withRedis,
+      states: { db: { badge: '1 écriture/s', status: 'ok' } },
+      packets: [incr(0), incr(0.3), incr(0.6), incr(0.9), flush(1.4)],
+    },
+    {
+      short: 'Uniques',
+      title: 'Compter les visiteurs uniques',
+      badge: 'PROBLÈME',
+      body: [
+        'Pour savoir combien de **personnes différentes** ont vu une vidéo, il faut se souvenir de chaque visiteur déjà compté. 200 millions de visiteurs par jour, sur des millions de vidéos : des dizaines de Go de mémoire, chaque jour.',
+        'Or personne n’a besoin du chiffre exact : « 1,2 M de visiteurs » suffit.',
+      ],
+      show: withRedis,
+      states: { redis: { status: 'hot', badge: '48 Go d’identifiants' } },
+      packets: [incr(0), incr(0.4), incr(0.8)],
+    },
+    {
+      short: 'HyperLogLog',
+      title: 'HyperLogLog : estimer en 12 Ko',
+      badge: 'À RETENIR',
+      body: [
+        'On hache chaque identifiant et on regarde le nombre de zéros au début du résultat. Voir passer un hachage qui commence par 20 zéros est rare : il a fallu environ un million de valeurs différentes pour y arriver. HyperLogLog affine cette idée sur des milliers de petits registres.',
+        'Résultat : **~0,8 % d’erreur dans 12 Ko**, quel que soit le nombre de visiteurs. Et deux HyperLogLog se **fusionnent** : les visiteurs de la semaine, c’est l’union des sept jours.',
+      ],
+      show: withRedis,
+      labels: [{ id: 'l-pf', node: 'redis', text: 'PFADD visiteurs:42 u812 · PFCOUNT → 1 204 311', tone: 'code', dx: 0, dy: -110 }],
+      states: { redis: { badge: '12 Ko par vidéo', status: 'ok' } },
+      packets: [incr(0), incr(0.4), incr(0.8)],
+    },
+    {
+      short: 'Fréquences',
+      title: 'Estimer des fréquences',
+      badge: 'CONCEPT',
+      body: [
+        'Combien de fois chaque mot-clé a-t-il été recherché aujourd’hui ? Un **Count-Min Sketch** est un petit tableau de compteurs indexés par plusieurs fonctions de hachage. Il peut **surestimer** un peu, jamais sous-estimer.',
+        'Cousin utile : le **filtre de Bloom**, qui répond « certainement pas vu » ou « probablement vu » (URL déjà explorée, pseudo déjà pris), dans très peu de mémoire.',
+      ],
+      show: withRedis,
+      packets: [incr(0), incr(0.5)],
+    },
+    {
+      short: 'Classement',
+      title: 'Le classement toujours à jour',
+      badge: 'À RETENIR',
+      body: [
+        '`ORDER BY vues DESC LIMIT 100` sur 10 millions de vidéos, à chaque affichage : près d’une seconde.',
+        'Un **ensemble trié** (sorted set de Redis) garde ses éléments rangés par score. Chaque vue fait `ZINCRBY`, en O(log n) ; lire le top 100 avec `ZREVRANGE 0 99` est immédiat. Idéal pour les classements de jeux.',
+      ],
+      show: withRedis,
+      labels: [{ id: 'l-z', node: 'redis', text: 'ZINCRBY top 1 video:42 · ZREVRANGE top 0 99', tone: 'code', dx: 0, dy: -110 }],
+      packets: [incr(0), board(0.4), incr(0.8), board(1.4)],
+      metrics: [
+        { label: 'ORDER BY', value: 900, unit: 'ms', tone: 'danger' },
+        { label: 'Ensemble trié', value: 2, unit: 'ms', tone: 'success' },
+      ],
+    },
+    {
+      short: 'Tendances',
+      title: 'Le top de la dernière heure',
+      badge: 'ASTUCE',
+      body: [
+        'Pour « les tendances de la dernière heure », on tient un classement **par minute** et on fusionne les 60 derniers, en jetant les plus anciens. À très grande échelle, un traitement de flux (Kafka + Flink) agrège par fenêtre.',
+        'Règle générale : des **estimations** pour l’affichage (vues, visiteurs, tendances), des comptes **exacts** et durables pour ce qui se facture ou se paie.',
+      ],
+      show: withRedis,
+      packets: [incr(0), incr(0.3), board(0.8), flush(1.4)],
+    },
+    {
+      short: 'Quiz',
+      title: 'À toi de jouer',
+      badge: 'QUIZ',
+      body: ['Une question d’estimation.'],
+      show: withRedis,
+      quiz: {
+        question: 'Tu dois afficher le nombre de **visiteurs uniques par mois** d’un site de 300 M de visiteurs, en mémoire limitée. Quel outil ?',
+        choices: ['Un ensemble de tous les identifiants', 'Un HyperLogLog par jour, fusionnés pour le mois', 'Un compteur incrémenté à chaque visite', 'Un filtre de Bloom'],
+        answer: 1,
+        explanation:
+          'Un compteur simple compterait plusieurs fois le même visiteur ; un ensemble exact prendrait des Go. Un HyperLogLog par jour pèse 12 Ko, et leur fusion donne les visiteurs uniques du mois à ~1 % près.',
+      },
+    },
+    {
+      short: 'Construis-le',
+      title: 'Construis-le : vues, visiteurs et classement',
+      badge: 'EXERCICE',
+      body: [],
+      sandbox: countersSim,
+    },
+    {
+      short: 'Fiche',
+      title: 'Fiche entretien',
+      badge: 'À RETENIR',
+      body: ['L’essentiel sur le comptage à grande échelle.'],
+      cheatsheet: {
+        title: 'Compteurs et classements',
+        sections: [
+          {
+            heading: 'Compter vite',
+            items: ['Ligne chaude = verrou = goulot.', '`INCR` en mémoire, écriture **par lots**.', 'Ou compteur réparti sur N lignes.'],
+          },
+          {
+            heading: 'Estimer',
+            items: ['**HyperLogLog** : uniques, 12 Ko, ~1 %, fusionnable.', '**Count-Min Sketch** : fréquences, surestime.', '**Filtre de Bloom** : déjà vu ?'],
+          },
+          {
+            heading: 'Classer',
+            items: ['**Ensemble trié** : `ZINCRBY`, `ZREVRANGE`.', 'Fenêtres glissantes : un classement par minute, fusionnés.'],
+          },
+          {
+            heading: 'Règle',
+            items: ['Estimations pour l’affichage.', 'Comptes exacts et durables pour la facturation.'],
+          },
+        ],
+        questions: [
+          {
+            q: 'Comment compterais-tu les vues de YouTube ?',
+            a: 'Chaque vue est publiée dans un flux ; des agrégateurs additionnent en mémoire par vidéo et écrivent des totaux par lots. Les visiteurs uniques passent par HyperLogLog, les classements par ensembles triés ou agrégation par fenêtre. Les vues facturables aux annonceurs suivent un chemin exact et dédupliqué.',
+          },
+          {
+            q: 'Pourquoi accepter une erreur de 1 % ?',
+            a: 'Parce que l’exactitude coûterait des dizaines de Go de mémoire pour un chiffre que personne ne lit à l’unité près. On réserve l’exact à ce qui a des conséquences financières ou légales.',
+          },
+        ],
+      },
+    },
+  ],
+}

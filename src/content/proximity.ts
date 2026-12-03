@@ -1,0 +1,185 @@
+import { Laptop } from 'lucide-react'
+import type { PacketSpec } from '../iso/types'
+import type { Lesson } from '../lesson/types'
+import { geoNodes, geoSim } from './sims/geoSim'
+
+const edges = geoSim.edges({ placed: {}, settings: { index: 'geohash' } })
+const base = ['phone', 'api', 'db', 'e-phone', 'e-db', 'l-phone']
+const withGeo = [...base, 'geo', 'e-geo', 'e-geo-db']
+
+const scan = (delay: number, slow = true): PacketSpec => ({ path: ['phone', 'api', 'db', 'api', 'phone'], kind: slow ? 'err' : 'req', returnKind: slow ? 'err' : 'res', delay, dur: slow ? 3.4 : 2.2 })
+const viaGeo = (delay: number, kind: PacketSpec['kind'] = 'req'): PacketSpec[] => [
+  { path: ['phone', 'api', 'geo'], kind: 'req', delay, dur: 1.1 },
+  { path: ['geo', 'db', 'api', 'phone'], kind: kind === 'req' ? 'res' : kind, delay: delay + 1.1, dur: 1.5 },
+]
+
+export const proximity: Lesson = {
+  id: 'proximity',
+  chapter: 'Données spécialisées',
+  chapterIndex: 7,
+  title: 'La recherche de proximité',
+  summary: 'Trouver ce qui est autour de soi parmi des millions de points, sans calculer toutes les distances.',
+  minutes: 13,
+  level: 'Intermédiaire',
+  scene: { nodes: geoNodes, edges, labels: [{ id: 'l-phone', node: 'phone', text: 'autour de moi · 1 km', icon: Laptop, dy: 88 }] },
+  objectives: [
+    { text: 'Pourquoi deux index ne suffisent pas', atStep: 2 },
+    { text: 'Le geohash et la taille des cellules', atStep: 4 },
+    { text: 'Les frontières de cellules', atStep: 5 },
+    { text: 'Quadtree, et les objets qui bougent', atStep: 7 },
+  ],
+  steps: [
+    {
+      short: 'Autour de moi',
+      title: '« Les restaurants à moins d’1 km »',
+      badge: 'PROBLÈME',
+      body: [
+        'Calculer la distance entre l’utilisateur et chacun des **5 millions** de restaurants, puis trier : des secondes par requête, et l’application en reçoit 10 000 par seconde.',
+        'Il faut un index qui réponde à la question « qu’y a-t-il **dans cette zone** ? » sans tout parcourir.',
+      ],
+      show: base,
+      states: { db: { status: 'hot', badge: '5 M distances' } },
+      packets: [scan(0), scan(1.2)],
+    },
+    {
+      short: 'Deux index',
+      title: 'Un index par coordonnée ne suffit pas',
+      badge: 'PROBLÈME',
+      body: [
+        'Avec un index sur la latitude et un autre sur la longitude, la base n’en utilise qu’un : elle trouve tous les restaurants entre deux latitudes… une bande de 2 km de haut qui **traverse tout le pays**, puis filtre la longitude.',
+        'Les index classiques ordonnent selon **une seule dimension**. Il faut ranger le plan pour que des points proches soient rangés à côté.',
+      ],
+      show: base,
+      states: { db: { status: 'hot', badge: '180 000 lus' } },
+      packets: [scan(0)],
+      metrics: [{ label: 'Recherche', value: 420, unit: 'ms', tone: 'danger' }],
+    },
+    {
+      short: 'Geohash',
+      title: 'Le geohash',
+      badge: 'CONCEPT',
+      body: [
+        'On coupe le monde en 32 cases, chaque case en 32, et ainsi de suite. Chaque niveau ajoute un caractère : `u` (Europe de l’Ouest), `u09` (Île-de-France), `u09tvw` (un quartier de Paris).',
+        'Deux points dont le geohash commence pareil sont dans la même case : « autour de moi » devient une recherche par **préfixe**, que n’importe quel index B-tree sait faire.',
+      ],
+      show: withGeo,
+      labels: [{ id: 'l-gh', node: 'geo', text: 'u → u09 → u09t → u09tvw', tone: 'code', dx: 0, dy: -110 }],
+      packets: viaGeo(0),
+    },
+    {
+      short: 'Taille',
+      title: 'Choisir la taille des cellules',
+      badge: 'À RETENIR',
+      body: [
+        'Chaque caractère divise la cellule : 4 caractères ≈ **39 km**, 5 ≈ 5 km, 6 ≈ **1,2 km**, 7 ≈ 150 m, 8 ≈ **38 m**.',
+        'Trop grande, la cellule contient des milliers de restaurants à filtrer. Trop petite, il en faut des milliers pour couvrir le rayon. On choisit une cellule **de la taille du rayon cherché**.',
+      ],
+      show: withGeo,
+      packets: viaGeo(0),
+      metrics: [
+        { label: '39 km', value: 160, unit: 'ms', tone: 'danger' },
+        { label: '1,2 km', value: 6, unit: 'ms', tone: 'success' },
+        { label: '38 m', value: 95, unit: 'ms', tone: 'danger' },
+      ],
+    },
+    {
+      short: 'Frontières',
+      title: 'Le piège des frontières',
+      badge: 'PROBLÈME',
+      body: [
+        'L’utilisateur est au bord de sa cellule : le restaurant à 200 m de lui est juste de l’autre côté, dans une cellule au préfixe totalement différent.',
+        'On interroge donc la cellule **et ses 8 voisines** (faciles à calculer), puis on calcule la **distance exacte** (formule de haversine) pour la petite centaine de candidats, et on trie.',
+      ],
+      show: withGeo,
+      states: { geo: { badge: '9 cellules', status: 'ok' } },
+      packets: [...viaGeo(0), ...viaGeo(1.4)],
+    },
+    {
+      short: 'Quadtree',
+      title: 'S’adapter à la densité : le quadtree',
+      badge: 'CONCEPT',
+      body: [
+        'Paris a des milliers de restaurants par km², la campagne quelques-uns. Un **quadtree** coupe une case en quatre seulement quand elle contient trop de points : petites cases en ville, grandes cases ailleurs. On le garde souvent en mémoire.',
+        'Autres outils : **PostGIS** (index R-tree / GiST), et les grilles hiérarchiques **S2** (Google) et **H3** (Uber, des hexagones de taille uniforme).',
+      ],
+      show: withGeo,
+      states: { geo: { badge: 'quadtree', status: 'ok' } },
+      packets: viaGeo(0),
+    },
+    {
+      short: 'Ça bouge',
+      title: 'Quand les points bougent',
+      badge: 'ASTUCE',
+      body: [
+        'Les chauffeurs d’une appli de VTC envoient leur position toutes les **4 secondes** : 100 000 chauffeurs, 25 000 écritures par seconde. Inutile de les rendre durables : une position a 4 secondes de vie.',
+        'On les garde **en mémoire** (Redis `GEOADD` / `GEOSEARCH`, qui repose sur le geohash), avec expiration, et on ne stocke en base que les trajets.',
+      ],
+      show: withGeo,
+      labels: [{ id: 'l-geoadd', node: 'geo', text: 'GEOSEARCH chauffeurs FROMLONLAT 2.35 48.85 BYRADIUS 1 km', tone: 'code', dx: 0, dy: -110 }],
+      packets: [{ path: ['phone', 'api', 'geo'], kind: 'hs', delay: 0, dur: 1 }, { path: ['phone', 'api', 'geo'], kind: 'hs', delay: 0.5, dur: 1 }, ...viaGeo(1.2)],
+    },
+    {
+      short: 'Quiz',
+      title: 'À toi de jouer',
+      badge: 'QUIZ',
+      body: ['Une question de géométrie.'],
+      show: withGeo,
+      quiz: {
+        question: 'Avec des cellules geohash d’1,2 km, pourquoi interroger aussi les 8 cellules voisines ?',
+        choices: [
+          'Pour avoir plus de résultats publicitaires',
+          'Parce qu’un restaurant proche peut se trouver juste de l’autre côté d’une frontière de cellule',
+          'Parce que le geohash est imprécis à 50 %',
+          'Ce n’est pas nécessaire',
+        ],
+        answer: 1,
+        explanation:
+          'Deux points voisins de part et d’autre d’une frontière ont des geohash différents. La cellule et ses 8 voisines couvrent tout le rayon ; on filtre ensuite par distance exacte.',
+      },
+    },
+    {
+      short: 'Construis-le',
+      title: 'Construis-le : les restaurants autour de moi',
+      badge: 'EXERCICE',
+      body: [],
+      sandbox: geoSim,
+    },
+    {
+      short: 'Fiche',
+      title: 'Fiche entretien',
+      badge: 'À RETENIR',
+      body: ['L’essentiel sur la proximité.'],
+      cheatsheet: {
+        title: 'Recherche de proximité',
+        sections: [
+          {
+            heading: 'Le problème',
+            items: ['Pas de calcul de distance sur tout.', 'Deux index 1D : une bande entière lue.'],
+          },
+          {
+            heading: 'Geohash',
+            items: ['Cellules imbriquées, préfixe = zone.', 'Cellule ≈ rayon cherché (6 car. ≈ 1,2 km).', 'Cellule + **8 voisines**, puis distance exacte.'],
+          },
+          {
+            heading: 'Autres index',
+            items: ['**Quadtree** : s’adapte à la densité.', '**R-tree** (PostGIS).', '**S2**, **H3** (hexagones).'],
+          },
+          {
+            heading: 'Objets mobiles',
+            items: ['Positions en mémoire (Redis GEO), avec expiration.', 'Seuls les trajets en base.'],
+          },
+        ],
+        questions: [
+          {
+            q: 'Comment trouverais-tu les chauffeurs disponibles à moins de 2 km ?',
+            a: 'Les positions sont en mémoire, indexées par geohash (Redis GEO), mises à jour toutes les quelques secondes avec expiration. Je cherche dans la cellule de l’utilisateur et ses voisines, je calcule les distances exactes, je trie et je filtre les disponibles. Pour plus de volume, je répartis par région.',
+          },
+          {
+            q: 'Geohash ou quadtree ?',
+            a: 'Le geohash est simple, se range dans n’importe quel index et se répartit bien par préfixe, mais ses cellules sont de taille fixe. Le quadtree s’adapte à la densité, idéal en mémoire quand les points sont très inégalement répartis.',
+          },
+        ],
+      },
+    },
+  ],
+}

@@ -20,6 +20,9 @@ import { sagas } from './sagas'
 import { microservices } from './microservices'
 import { apiGateway } from './apiGateway'
 import { cqrs } from './cqrs'
+import { fullTextSearch } from './fullTextSearch'
+import { proximity } from './proximity'
+import { counters } from './counters'
 import { observability } from './observability'
 import { deployments } from './deployments'
 import { slo } from './slo'
@@ -27,7 +30,7 @@ import { urlShortener } from './urlShortener'
 import { newsFeed } from './newsFeed'
 import { chat } from './chat'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, microservices, apiGateway, cqrs, observability, deployments, slo, urlShortener, newsFeed, chat]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, microservices, apiGateway, cqrs, fullTextSearch, proximity, counters, observability, deployments, slo, urlShortener, newsFeed, chat]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
@@ -64,6 +67,11 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     title: 'Architecture',
     tagline: 'Découper un système, l’exposer, séparer lecture et écriture.',
     items: [microservices, apiGateway, cqrs],
+  },
+  {
+    title: 'Données spécialisées',
+    tagline: 'Chercher du texte, trouver ce qui est proche, compter à très grande échelle.',
+    items: [fullTextSearch, proximity, counters],
   },
   {
     title: 'En production',
