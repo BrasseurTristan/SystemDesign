@@ -1,0 +1,172 @@
+import { Laptop } from 'lucide-react'
+import type { PacketSpec } from '../iso/types'
+import type { Lesson } from '../lesson/types'
+import { oauthNodes, oauthSim } from './sims/oauthSim'
+
+const edges = oauthSim.edges({ placed: {}, settings: {} })
+const base = ['user', 'app', 'auth', 'photos', 'e-user-app', 'e-user-auth', 'e-app-auth', 'e-app-photos', 'l-user']
+const withEvil = [...base, 'evil', 'e-user-evil', 'e-evil-auth', 'l-evil']
+
+const codeFlow = (delay: number): PacketSpec[] => [
+  { path: ['user', 'app'], kind: 'req', delay, dur: 0.8 },
+  { path: ['user', 'auth', 'user'], kind: 'hs', delay: delay + 0.8, dur: 1.6 },
+  { path: ['user', 'app'], kind: 'req', delay: delay + 2.4, dur: 0.8 },
+  { path: ['app', 'auth', 'app'], kind: 'hs', delay: delay + 3.2, dur: 1.4 },
+  { path: ['app', 'photos', 'app'], kind: 'req', returnKind: 'res', delay: delay + 4.6, dur: 1.4 },
+]
+
+export const oauth: Lesson = {
+  id: 'oauth',
+  chapter: 'Sécurité',
+  chapterIndex: 8,
+  title: 'OAuth 2.0 et connexion unique',
+  summary: 'Donner à une appli l’accès à une partie de ses données sans lui confier son mot de passe.',
+  minutes: 14,
+  level: 'Intermédiaire',
+  scene: {
+    nodes: oauthNodes,
+    edges,
+    labels: [
+      { id: 'l-user', node: 'user', text: 'toi', icon: Laptop, dy: 88 },
+      { id: 'l-evil', node: 'evil', text: 'appli malveillante', icon: Laptop, dy: 88 },
+    ],
+  },
+  objectives: [
+    { text: 'Pourquoi ne jamais partager son mot de passe', atStep: 1 },
+    { text: 'Le flux avec code', atStep: 3 },
+    { text: 'PKCE et les scopes', atStep: 5 },
+    { text: 'OpenID Connect et la connexion unique', atStep: 6 },
+  ],
+  steps: [
+    {
+      short: 'Mot de passe',
+      title: '« Donne-moi ton mot de passe »',
+      badge: 'PROBLÈME',
+      body: [
+        'PhotoPrint veut imprimer tes photos, stockées chez un service photo. Solution naïve : lui donner ton mot de passe.',
+        'PhotoPrint a alors **tout** ton compte, pour toujours. Pour lui retirer l’accès, il faut changer de mot de passe… et le redonner aux autres applis. Et si PhotoPrint se fait pirater, ton compte part avec.',
+      ],
+      show: base,
+      states: { app: { badge: 'connaît ton mot de passe', status: 'hot' } },
+      packets: [{ path: ['user', 'app'], kind: 'err', delay: 0, dur: 0.8 }, { path: ['app', 'auth', 'app'], kind: 'req', delay: 0.8, dur: 1.4 }, { path: ['app', 'photos', 'app'], kind: 'req', delay: 2.2, dur: 1.4 }],
+    },
+    {
+      short: 'Rôles',
+      title: 'OAuth : déléguer un accès',
+      badge: 'CONCEPT',
+      body: [
+        'OAuth 2.0 sépare quatre rôles : **toi** (le propriétaire), **PhotoPrint** (le client), le **serveur d’autorisation** du service photo, et l’**API Photos** (le serveur de ressources).',
+        'Tu te connectes **chez le service photo**, qui te demande : « PhotoPrint veut lire tes photos, d’accord ? ». PhotoPrint reçoit un **jeton d’accès** limité, révocable, sans jamais voir ton mot de passe.',
+      ],
+      show: base,
+      states: { auth: { badge: 'PhotoPrint veut lire tes photos', status: 'ok' } },
+      packets: codeFlow(0),
+    },
+    {
+      short: 'Code',
+      title: 'Le flux avec code d’autorisation',
+      badge: 'À RETENIR',
+      body: [
+        '1) PhotoPrint te redirige vers le serveur d’autorisation. 2) Tu te connectes et acceptes. 3) Le serveur te redirige vers PhotoPrint avec un **code** à usage unique, valable quelques secondes. 4) PhotoPrint échange ce code contre un **jeton**, directement auprès du serveur. 5) Il appelle l’API avec le jeton.',
+        'Le jeton ne passe jamais par ton navigateur ni par une URL : il voyage de serveur à serveur.',
+      ],
+      show: base,
+      labels: [{ id: 'l-redirect', node: 'app', text: 'photoprint://retour?code=Xk9…&state=7f2', tone: 'code', dx: 0, dy: -110 }],
+      packets: codeFlow(0),
+    },
+    {
+      short: 'Interception',
+      title: 'Et si le code est intercepté ?',
+      badge: 'PROBLÈME',
+      body: [
+        'Sur mobile, une autre appli peut s’enregistrer pour la même adresse de redirection et **recevoir le code** à la place de PhotoPrint. Une appli mobile ne peut pas garder de secret : tout ce qui est dans son code peut être extrait.',
+        'L’ancien flux **implicite**, qui renvoyait directement le jeton dans l’URL, est encore pire : il est déconseillé.',
+      ],
+      show: withEvil,
+      states: { evil: { badge: 'code échangé !', status: 'hot' } },
+      packets: [{ path: ['user', 'evil'], kind: 'err', delay: 0, dur: 0.8 }, { path: ['evil', 'auth', 'evil'], kind: 'err', delay: 0.8, dur: 1.4 }],
+    },
+    {
+      short: 'PKCE',
+      title: 'PKCE : prouver qu’on a lancé la demande',
+      badge: 'À RETENIR',
+      body: [
+        'Avant la redirection, PhotoPrint tire un **secret aléatoire** et n’envoie que son **empreinte** (hachage). Pour échanger le code, il doit présenter le secret lui-même : l’appli malveillante, qui n’a que le code, ne peut rien en faire.',
+        'Et PhotoPrint demande un **scope** minimal (`photos.read`) : même un jeton volé ne permettrait pas de supprimer ton compte. PKCE est aujourd’hui recommandé pour toutes les applis, pas seulement mobiles.',
+      ],
+      show: withEvil,
+      states: { evil: { badge: 'code inutilisable', status: 'ok' }, auth: { badge: 'photos.read', status: 'ok' } },
+      packets: [...codeFlow(0), { path: ['evil', 'auth'], kind: 'err', delay: 1.2, dur: 0.9, stopAt: 0.85 }],
+    },
+    {
+      short: 'OIDC',
+      title: '« Se connecter avec… » : OpenID Connect',
+      badge: 'CONCEPT',
+      body: [
+        'OAuth délègue un **accès**, il ne dit pas **qui** tu es. **OpenID Connect** ajoute au même flux un **jeton d’identité** (un JWT signé : identifiant, e-mail, nom). C’est ce que font les boutons « Se connecter avec Google ».',
+        'En entreprise, c’est la **connexion unique** (SSO) : un fournisseur d’identité (Okta, Entra ID, Keycloak) pour toutes les applis internes. Un départ, un compte désactivé, et l’accès est coupé partout.',
+      ],
+      show: base,
+      labels: [{ id: 'l-idt', node: 'auth', text: 'id_token : { "sub": "u812", "email": "…" }', tone: 'code', dx: 0, dy: -110 }],
+      packets: codeFlow(0),
+    },
+    {
+      short: 'Quiz',
+      title: 'À toi de jouer',
+      badge: 'QUIZ',
+      body: ['Une question de vocabulaire.'],
+      show: base,
+      quiz: {
+        question: 'Ton application veut juste savoir **qui** est l’utilisateur, via son compte Google. Qu’utilises-tu ?',
+        choices: ['OAuth seul, avec un jeton d’accès', 'OpenID Connect, et son jeton d’identité', 'Le mot de passe Google de l’utilisateur', 'Un cookie tiers'],
+        answer: 1,
+        explanation:
+          'OAuth répond à « que peut faire cette appli ? ». OpenID Connect, construit dessus, répond à « qui est cet utilisateur ? » avec un jeton d’identité signé que l’application vérifie.',
+      },
+    },
+    {
+      short: 'Construis-le',
+      title: 'Construis-le : imprimer ses photos',
+      badge: 'EXERCICE',
+      body: [],
+      sandbox: oauthSim,
+    },
+    {
+      short: 'Fiche',
+      title: 'Fiche entretien',
+      badge: 'À RETENIR',
+      body: ['L’essentiel sur OAuth.'],
+      cheatsheet: {
+        title: 'OAuth 2.0 et SSO',
+        sections: [
+          {
+            heading: 'Rôles',
+            items: ['Propriétaire, client, serveur d’autorisation, serveur de ressources.', 'Jamais de mot de passe partagé.'],
+          },
+          {
+            heading: 'Flux',
+            items: ['**Code d’autorisation + PKCE** : le standard.', 'Implicite : déconseillé.', 'Client credentials : entre serveurs, sans utilisateur.'],
+          },
+          {
+            heading: 'Jetons',
+            items: ['Accès court, **scopes** minimaux.', 'Renouvellement révocable.', '`state` contre la falsification de redirection.'],
+          },
+          {
+            heading: 'Identité',
+            items: ['**OIDC** : jeton d’identité (JWT).', '**SSO** : un fournisseur pour toutes les applis.'],
+          },
+        ],
+        questions: [
+          {
+            q: 'Explique le flux OAuth avec code.',
+            a: 'Le client redirige l’utilisateur vers le serveur d’autorisation, où il se connecte et consent. Le serveur redirige vers le client avec un code à usage unique ; le client l’échange, de serveur à serveur et avec la preuve PKCE, contre un jeton d’accès limité par des scopes, qu’il présente à l’API.',
+          },
+          {
+            q: 'OAuth est-il un protocole d’authentification ?',
+            a: 'Non : il délègue une autorisation. L’authentification vient d’OpenID Connect, qui ajoute un jeton d’identité au même flux.',
+          },
+        ],
+      },
+    },
+  ],
+}

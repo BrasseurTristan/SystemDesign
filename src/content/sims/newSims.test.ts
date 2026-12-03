@@ -343,3 +343,37 @@ describe('compteurs', () => {
           )
   })
 })
+
+import { simulateTokens } from './tokensSim'
+import { simulateOauth } from './oauthSim'
+import { simulateSecrets } from './secretsSim'
+
+describe('jetons', () => {
+  it('passe seulement avec JWT court et cookie HttpOnly', () => {
+    for (const kind of ['session', 'jwt'])
+      for (const life of ['long', 'short'])
+        for (const client of ['storage', 'cookie'])
+          expect(simulateTokens({ placed: {}, settings: { kind, life, client } }).pass, `${kind} ${life} ${client}`).toBe(
+            kind === 'jwt' && life === 'short' && client === 'cookie',
+          )
+  })
+})
+
+describe('OAuth', () => {
+  it('passe seulement avec code + PKCE et photos.read', () => {
+    for (const flow of ['password', 'implicit', 'code', 'pkce'])
+      for (const scope of ['full', 'read'])
+        expect(simulateOauth({ placed: {}, settings: { flow, scope } }).pass, `${flow} ${scope}`).toBe(flow === 'pkce' && scope === 'read')
+  })
+})
+
+describe('secrets', () => {
+  it('passe seulement avec Argon2, coffre et chiffrement par enveloppe', () => {
+    for (const pw of ['plain', 'sha', 'argon'])
+      for (const secrets of ['repo', 'vault'])
+        for (const atRest of ['none', 'same', 'kms'])
+          expect(simulateSecrets({ placed: {}, settings: { pw, secrets, atRest } }).pass, `${pw} ${secrets} ${atRest}`).toBe(
+            pw === 'argon' && secrets === 'vault' && atRest === 'kms',
+          )
+  })
+})
