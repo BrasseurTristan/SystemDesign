@@ -105,7 +105,18 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
       else states[id] = { load, status: load > 0.9 ? 'hot' : undefined }
     }
     for (const id of frame.down) states[id] = { status: 'down' }
+    for (const [id, b] of Object.entries(frame.badges ?? {})) states[id] = { ...states[id], badge: b.text, status: b.status }
   }
+  const show = frame?.hidden?.length
+    ? (() => {
+        const hidden = new Set(frame.hidden)
+        return [
+          ...scene.nodes.filter((n) => !hidden.has(n.id)).map((n) => n.id),
+          ...scene.edges.filter((e) => !hidden.has(e.from) && !hidden.has(e.to)).map((e) => e.id),
+          ...scene.labels.filter((l) => !l.node || !hidden.has(l.node)).map((l) => l.id),
+        ]
+      })()
+    : undefined
 
   const place = (slotId: string, piece: string) => {
     const slot = scenario.slots.find((s) => s.id === slotId)
@@ -202,7 +213,7 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
     <div className="flex h-full flex-col gap-3 lg:flex-row">
       {/* Plateau */}
       <div className="relative min-h-[420px] flex-1 overflow-hidden rounded-xl border border-line">
-        <SceneView scene={scene} states={states} packets={phase === 'running' ? packets : []} t={t} overlay={overlay} padding={70} />
+        <SceneView scene={scene} show={show} states={states} packets={phase === 'running' ? packets : []} t={t} overlay={overlay} padding={70} />
         {/* métriques en direct */}
         <div className="pointer-events-none absolute left-3 right-16 top-3 flex flex-wrap gap-2">
           {metrics.map((m) => {
@@ -221,7 +232,9 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
           })}
           {(phase === 'running' || phase === 'done') && result && (
             <div className="chip self-center !normal-case !tracking-normal">
-              t = {Math.min(t, result.duration).toFixed(1)} s / {result.duration} s
+              {scenario.timeLabel
+                ? scenario.timeLabel(Math.min(t, result.duration), result.duration)
+                : `t = ${Math.min(t, result.duration).toFixed(1)} s / ${result.duration} s`}
             </div>
           )}
         </div>
@@ -299,6 +312,7 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
             <Verdict result={result!} done={phase === 'done'} onRetry={reset} />
           )}
         </div>
+        {scenario.pieces.length > 0 && (
         <div className="panel p-4">
           <div className="mb-2 flex items-center justify-between">
             <span className="eyebrow">Pièces</span>
@@ -339,6 +353,7 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
             <p className="mt-2 text-xs text-muted">Clique sur un emplacement libre pour poser la pièce.</p>
           )}
         </div>
+        )}
 
         {scenario.settings.map((s) => (
           <div key={s.id} className="panel p-4">

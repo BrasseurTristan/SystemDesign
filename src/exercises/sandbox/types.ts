@@ -39,6 +39,10 @@ export interface SimFrame {
   /** Charge par nœud (0..1+). */
   load: Record<string, number>
   down: string[]
+  /** Nœuds absents à cet instant (ex. serveurs pas encore créés). */
+  hidden?: string[]
+  /** Pastilles par nœud (ex. « démarrage… »). */
+  badges?: Record<string, { text: string; status?: 'ok' | 'warn' | 'hot' }>
 }
 
 export interface SimEvent {
@@ -80,5 +84,7 @@ export interface SandboxScenario {
   simulate: (config: SimConfig) => SimResult
   /** Vitesse de lecture (× temps réel). */
   speed: number
+  /** Affichage de l'horloge simulée (par défaut « t = 12.3 s / 30 s »). */
+  timeLabel?: (t: number, duration: number) => string
   hints: string[]
 }

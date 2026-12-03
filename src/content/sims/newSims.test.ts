@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import { simulateCdn } from './cdnWorld'
+import { simulateAutoscale } from './autoscale'
+
+const edges = (...ids: string[]) => Object.fromEntries(ids.map((id) => [`edge-${id}`, 'edge']))
+
+describe('cdnWorld', () => {
+  it('passe avec edges eu, as, oc et pages 1 min', () => {
+    const r = simulateCdn({ placed: edges('eu', 'as', 'oc'), settings: { policy: 'pages' } })
+    expect(r.checks).toEqual(r.checks.map((c) => ({ ...c, ok: true })))
+  })
+  it('échoue sans edge', () => {
+    expect(simulateCdn({ placed: {}, settings: { policy: 'pages' } }).pass).toBe(false)
+  })
+  it('échoue en cachant tout 1 jour', () => {
+    expect(simulateCdn({ placed: edges('eu', 'as', 'oc'), settings: { policy: 'all' } }).pass).toBe(false)
+  })
+  it('échoue avec seulement les statiques', () => {
+    expect(simulateCdn({ placed: edges('eu', 'as', 'oc'), settings: { policy: 'static' } }).pass).toBe(false)
+  })
+  it('échoue sans edge en Océanie', () => {
+    const r = simulateCdn({ placed: edges('eu', 'na', 'as'), settings: { policy: 'pages' } })
+    expect(r.pass).toBe(false)
+    expect(r.checks[0].ok).toBe(false)
+  })
+})
+
+const as = (target: string, min: string, preheat: string) => simulateAutoscale({ placed: {}, settings: { target, min, preheat } })
+
+describe('autoscale', () => {
+  it('passe avec 70 %, min 1, montée programmée', () => {
+    const r = as('70', '1', 'yes')
+    expect(r.checks.map((c) => c.detail)).toBeTruthy()
+    expect(r.pass, JSON.stringify(r.checks)).toBe(true)
+  })
+  it('échoue sans montée programmée', () => {
+    expect(as('70', '1', 'no').pass).toBe(false)
+    expect(as('50', '1', 'no').pass).toBe(false)
+  })
+  it('échoue avec un minimum de 5', () => {
+    expect(as('70', '5', 'yes').pass).toBe(false)
+  })
+  it('échoue avec une cible à 50 % (trop cher)', () => {
+    expect(as('50', '1', 'yes').pass).toBe(false)
+  })
+})
+
+import { simulateReplication } from './replicaLag'
+import { simulateSharding } from './shardKey'
+
+const reps = (n: number) => Object.fromEntries(['r1', 'r2', 'r3'].slice(0, n).map((r) => [r, 'replica']))
+
+describe('replication', () => {
+  it('passe avec 3 répliques, meneur après écriture, asynchrone', () => {
+    expect(simulateReplication({ placed: reps(3), settings: { routing: 'sticky', mode: 'async' } }).pass).toBe(true)
+  })
+  it('échoue avec 2 répliques', () => {
+    expect(simulateReplication({ placed: reps(2), settings: { routing: 'sticky', mode: 'async' } }).pass).toBe(false)
+  })
+  it('échoue en lisant toujours aux répliques', () => {
+    expect(simulateReplication({ placed: reps(3), settings: { routing: 'replicas', mode: 'async' } }).pass).toBe(false)
+  })
+  it('échoue en synchrone', () => {
+    expect(simulateReplication({ placed: reps(3), settings: { routing: 'replicas', mode: 'sync' } }).pass).toBe(false)
+  })
+  it('échoue en lisant au meneur ou sans réplique', () => {
+    expect(simulateReplication({ placed: reps(3), settings: { routing: 'leader', mode: 'async' } }).pass).toBe(false)
+    expect(simulateReplication({ placed: {}, settings: { routing: 'sticky', mode: 'async' } }).pass).toBe(false)
+  })
+})
+
+const shards = (n: number) => Object.fromEntries(['s1', 's2', 's3', 's4'].slice(0, n).map((s) => [s, 'shard']))
+
+describe('sharding', () => {
+  it('passe avec 4 shards et hash(user_id)', () => {
+    expect(simulateSharding({ placed: shards(4), settings: { key: 'user' } }).pass).toBe(true)
+  })
+  it('échoue avec 3 shards', () => {
+    expect(simulateSharding({ placed: shards(3), settings: { key: 'user' } }).pass).toBe(false)
+  })
+  it('échoue avec les autres clés', () => {
+    for (const key of ['date', 'country', 'msg']) expect(simulateSharding({ placed: shards(4), settings: { key } }).pass).toBe(false)
+  })
+})
