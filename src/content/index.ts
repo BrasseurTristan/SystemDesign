@@ -8,8 +8,11 @@ import { autoscaling } from './autoscaling'
 import { caching } from './caching'
 import { replication } from './replication'
 import { sharding } from './sharding'
+import { queues } from './queues'
+import { rateLimiting } from './rateLimiting'
+import { resilience } from './resilience'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, queues, rateLimiting, resilience]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
@@ -30,10 +33,6 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
   {
     title: 'Asynchrone & fiabilité',
     tagline: 'Découpler les services et encaisser les pannes.',
-    items: [
-      { id: 'queues', chapter: 'Asynchrone & fiabilité', title: 'Files de messages', summary: 'Absorber les pics et découpler producteurs et consommateurs.', soon: true },
-      { id: 'rate-limiting', chapter: 'Asynchrone & fiabilité', title: 'Limitation de débit', summary: 'Seau à jetons, fenêtres glissantes et 429.', soon: true },
-      { id: 'resilience', chapter: 'Asynchrone & fiabilité', title: 'Timeouts & disjoncteurs', summary: 'Empêcher une panne de se propager.', soon: true },
-    ],
+    items: [queues, rateLimiting, resilience],
   },
 ]

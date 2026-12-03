@@ -82,3 +82,39 @@ describe('sharding', () => {
     for (const key of ['date', 'country', 'msg']) expect(simulateSharding({ placed: shards(4), settings: { key } }).pass).toBe(false)
   })
 })
+
+import { simulateQueue } from './queueRush'
+import { simulateRateLimit } from './rateLimit'
+import { simulateCascade } from './cascade'
+
+const workers = (n: number) => Object.fromEntries(['w1', 'w2', 'w3'].slice(0, n).map((w) => [w, 'worker']))
+
+describe('files de messages', () => {
+  it('passe avec file, 3 workers, acquittement après envoi', () => {
+    expect(simulateQueue({ placed: { queue: 'queue', ...workers(3) }, settings: { ack: 'after' } }).pass).toBe(true)
+  })
+  it('échoue sans file, avec 2 workers ou en acquittant tout de suite', () => {
+    expect(simulateQueue({ placed: workers(3), settings: { ack: 'after' } }).pass).toBe(false)
+    expect(simulateQueue({ placed: { queue: 'queue', ...workers(2) }, settings: { ack: 'after' } }).pass).toBe(false)
+    expect(simulateQueue({ placed: { queue: 'queue', ...workers(3) }, settings: { ack: 'auto' } }).pass).toBe(false)
+  })
+})
+
+describe('limitation de débit', () => {
+  it('passe seulement avec un seau à jetons par client', () => {
+    expect(simulateRateLimit({ placed: { gate: 'limiter' }, settings: { algo: 'bucket' } }).pass).toBe(true)
+    for (const algo of ['global', 'window']) expect(simulateRateLimit({ placed: { gate: 'limiter' }, settings: { algo } }).pass).toBe(false)
+    expect(simulateRateLimit({ placed: {}, settings: { algo: 'bucket' } }).pass).toBe(false)
+  })
+})
+
+describe('timeouts et disjoncteurs', () => {
+  it('passe seulement avec 500 ms, disjoncteur et secours', () => {
+    for (const timeout of ['none', '30s', '500ms'])
+      for (const breaker of ['off', 'on'])
+        for (const fallback of ['none', 'popular']) {
+          const ok = timeout === '500ms' && breaker === 'on' && fallback === 'popular'
+          expect(simulateCascade({ placed: {}, settings: { timeout, breaker, fallback } }).pass, `${timeout} ${breaker} ${fallback}`).toBe(ok)
+        }
+  })
+})
