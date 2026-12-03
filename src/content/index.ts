@@ -14,11 +14,14 @@ import { consistency } from './consistency'
 import { queues } from './queues'
 import { rateLimiting } from './rateLimiting'
 import { resilience } from './resilience'
+import { observability } from './observability'
+import { deployments } from './deployments'
+import { slo } from './slo'
 import { urlShortener } from './urlShortener'
 import { newsFeed } from './newsFeed'
 import { chat } from './chat'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, urlShortener, newsFeed, chat]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, observability, deployments, slo, urlShortener, newsFeed, chat]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
@@ -45,6 +48,11 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     title: 'Asynchrone & fiabilité',
     tagline: 'Découpler les services et encaisser les pannes.',
     items: [queues, rateLimiting, resilience],
+  },
+  {
+    title: 'En production',
+    tagline: 'Voir ce qui se passe, livrer sans casser, tenir ses promesses.',
+    items: [observability, deployments, slo],
   },
   {
     title: 'Études de cas',

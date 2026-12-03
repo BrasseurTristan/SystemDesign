@@ -190,3 +190,44 @@ describe('coupure réseau', () => {
           )
   })
 })
+
+import { simulateIncident } from './incident'
+import { simulateDeploy } from './deploy'
+import { simulateSlo } from './sloBudget'
+
+describe('incident', () => {
+  it('passe seulement avec p99, alerte sur le symptôme et traces échantillonnées', () => {
+    for (const metric of ['avg', 'p99'])
+      for (const alert of ['cpu', 'symptom'])
+        for (const trace of ['off', 'full', 'tail'])
+          expect(simulateIncident({ placed: {}, settings: { metric, alert, trace } }).pass, `${metric} ${alert} ${trace}`).toBe(
+            metric === 'p99' && alert === 'symptom' && trace === 'tail',
+          )
+  })
+})
+
+describe('déploiement', () => {
+  it('passe seulement avec canari, retour automatique et migration en deux temps', () => {
+    for (const strategy of ['bigbang', 'bluegreen', 'canary'])
+      for (const rollback of ['manual', 'auto'])
+        for (const migration of ['breaking', 'expand'])
+          expect(simulateDeploy({ placed: {}, settings: { strategy, rollback, migration } }).pass, `${strategy} ${rollback} ${migration}`).toBe(
+            strategy === 'canary' && rollback === 'auto' && migration === 'expand',
+          )
+  })
+})
+
+describe('SLO', () => {
+  it('passe seulement avec 99,9 %, vraies requêtes et burn rate', () => {
+    for (const slo of ['99', '99.9', '99.99', '99.999'])
+      for (const sli of ['ping', 'requests'])
+        for (const alert of ['each', 'static', 'burn'])
+          expect(simulateSlo({ placed: {}, settings: { slo, sli, alert } }).pass, `${slo} ${sli} ${alert}`).toBe(
+            slo === '99.9' && sli === 'requests' && alert === 'burn',
+          )
+  })
+  it('le budget de 99,9 % suffit pour le mois', () => {
+    const r = simulateSlo({ placed: {}, settings: { slo: '99.9', sli: 'requests', alert: 'burn' } })
+    expect(r.frames.at(-1)!.metrics.budget).toBeGreaterThan(0)
+  })
+})
