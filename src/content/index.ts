@@ -14,6 +14,9 @@ import { consistency } from './consistency'
 import { queues } from './queues'
 import { rateLimiting } from './rateLimiting'
 import { resilience } from './resilience'
+import { consistentHashing } from './consistentHashing'
+import { consensus } from './consensus'
+import { sagas } from './sagas'
 import { observability } from './observability'
 import { deployments } from './deployments'
 import { slo } from './slo'
@@ -21,7 +24,7 @@ import { urlShortener } from './urlShortener'
 import { newsFeed } from './newsFeed'
 import { chat } from './chat'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, observability, deployments, slo, urlShortener, newsFeed, chat]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, observability, deployments, slo, urlShortener, newsFeed, chat]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
@@ -48,6 +51,11 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     title: 'Asynchrone & fiabilité',
     tagline: 'Découpler les services et encaisser les pannes.',
     items: [queues, rateLimiting, resilience],
+  },
+  {
+    title: 'Systèmes distribués',
+    tagline: 'Répartir les données, s’accorder entre machines, garder des transactions justes.',
+    items: [consistentHashing, consensus, sagas],
   },
   {
     title: 'En production',

@@ -231,3 +231,41 @@ describe('SLO', () => {
     expect(r.frames.at(-1)!.metrics.budget).toBeGreaterThan(0)
   })
 })
+
+import { simulateHashRing } from './hashRing'
+import { simulateElection } from './election'
+import { simulateSaga } from './saga'
+
+describe('hachage cohérent', () => {
+  it('passe seulement avec l’anneau et 200 nœuds virtuels', () => {
+    for (const method of ['modulo', 'ring'])
+      for (const vnodes of ['1', '200'])
+        expect(simulateHashRing({ placed: {}, settings: { method, vnodes } }).pass, `${method} ${vnodes}`).toBe(method === 'ring' && vnodes === '200')
+  })
+})
+
+describe('élection', () => {
+  it('passe seulement avec 5 nœuds, majorité et élection automatique', () => {
+    for (const n of ['2', '3', '5'])
+      for (const quorum of ['one', 'majority', 'all'])
+        for (const election of ['manual', 'auto'])
+          expect(simulateElection({ placed: {}, settings: { n, quorum, election } }).pass, `${n} ${quorum} ${election}`).toBe(
+            n === '5' && quorum === 'majority' && election === 'auto',
+          )
+  })
+  it('un quorum d’un nœud produit deux meneurs pendant la coupure', () => {
+    const r = simulateElection({ placed: {}, settings: { n: '5', quorum: 'one', election: 'auto' } })
+    expect(r.frames.some((f) => f.metrics.leaders > 1)).toBe(true)
+  })
+})
+
+describe('saga', () => {
+  it('passe seulement avec saga, compensations et idempotence', () => {
+    for (const approach of ['2pc', 'saga'])
+      for (const comp of ['none', 'refund'])
+        for (const idem of ['none', 'key'])
+          expect(simulateSaga({ placed: {}, settings: { approach, comp, idem } }).pass, `${approach} ${comp} ${idem}`).toBe(
+            approach === 'saga' && comp === 'refund' && idem === 'key',
+          )
+  })
+})
