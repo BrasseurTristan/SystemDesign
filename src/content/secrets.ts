@@ -52,16 +52,13 @@ export const secrets: Lesson = {
       title: 'Ne jamais stocker un mot de passe',
       badge: 'À RETENIR',
       body: [
-        'On stocke un **hachage**, jamais le mot de passe. Mais pas n’importe lequel : SHA-256 est conçu pour être **rapide**, une carte graphique en teste des milliards par seconde.',
+        'On stocke un **hachage**, jamais le mot de passe. Mais pas n’importe lequel : SHA-256 est conçu pour être **rapide** : une seule carte graphique récente en teste plus de 20 milliards par seconde.',
         'On utilise une fonction **volontairement lente** et gourmande en mémoire : **Argon2**, bcrypt ou scrypt, avec un **sel** aléatoire par utilisateur (deux mots de passe identiques donnent deux hachages différents).',
       ],
       show: base,
-      labels: [{ id: 'l-hash', node: 'db', text: '$argon2id$v=19$m=65536,t=3$sel$hachage', tone: 'code', dx: 230, dy: 0 }],
+      labels: [{ id: 'l-hash', node: 'db', text: '$argon2id$v=19$m=65536,t=3,p=4$sel$hachage', tone: 'code', dx: 230, dy: 0 }],
       packets: [req(0), req(1)],
-      metrics: [
-        { label: 'SHA-256', value: 62, unit: '% cassés en 24 h', tone: 'danger' },
-        { label: 'Argon2', value: 0, unit: '% cassés', tone: 'success' },
-      ],
+      metrics: [{ label: 'SHA-256 sur une RTX 4090', value: 22, unit: 'milliards d’essais/s', tone: 'danger' }],
     },
     {
       short: 'En transit',
@@ -103,8 +100,8 @@ export const secrets: Lesson = {
       title: 'Pas de secret dans le code',
       badge: 'PROBLÈME',
       body: [
-        'Une clé d’API écrite dans le code finit dans le dépôt, dans chaque copie, chaque branche, l’historique : impossible à retirer vraiment. Des robots parcourent les dépôts publics en quelques minutes.',
-        'Les secrets vivent dans un **coffre** (Vault, AWS Secrets Manager…), lus au démarrage par l’application avec sa propre identité. On les fait **tourner** régulièrement, et un outil bloque tout commit qui en contient.',
+        'Une clé d’API écrite dans le code finit dans le dépôt, dans chaque copie, chaque branche, l’historique : impossible à retirer vraiment. Des robots parcourent les dépôts publics : une clé AWS publiée sur GitHub peut être exploitée en moins de cinq minutes.',
+        'Les secrets vivent dans un **coffre** (Vault, AWS Secrets Manager…), lus au démarrage par l’application avec sa propre identité. On les fait **tourner** régulièrement, et un outil détecte et bloque les commits qui en contiennent.',
       ],
       show: leak,
       states: { repo: { badge: 'aucun secret', status: 'ok' }, vault: { badge: 'rotation tous les 30 j', status: 'ok' } },
@@ -157,7 +154,7 @@ export const secrets: Lesson = {
         sections: [
           {
             heading: 'Mots de passe',
-            items: ['**Argon2**, bcrypt, scrypt : lents et salés.', 'Jamais SHA-256 seul, jamais en clair.'],
+            items: ['**Argon2id** d’abord, sinon scrypt ; bcrypt pour l’existant : lents et salés.', 'Jamais SHA-256 seul, jamais en clair.'],
           },
           {
             heading: 'Chiffrement',
@@ -175,7 +172,7 @@ export const secrets: Lesson = {
         questions: [
           {
             q: 'Comment stockes-tu les mots de passe ?',
-            a: 'Hachés avec Argon2id (ou bcrypt), un sel aléatoire par utilisateur et des paramètres de coût réglés pour quelques centaines de millisecondes. Je ne stocke jamais le mot de passe, et je relève le coût avec le temps.',
+            a: 'Hachés avec Argon2id (ou bcrypt), un sel aléatoire par utilisateur et des paramètres de coût au moins égaux aux minimums d’OWASP (19 Mio de mémoire, 2 itérations), sous la seconde par calcul. Je ne stocke jamais le mot de passe, et je relève le coût avec le temps.',
           },
           {
             q: 'Qu’est-ce que le chiffrement par enveloppe ?',

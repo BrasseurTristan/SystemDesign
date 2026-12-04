@@ -41,7 +41,7 @@ export const slo: Lesson = {
       title: '« Il faut que ça marche tout le temps »',
       badge: 'PROBLÈME',
       body: [
-        'Viser 100 % de disponibilité est impossible : le réseau du client, son opérateur, les dépendances tombent parfois. Et chaque « 9 » supplémentaire coûte beaucoup plus cher que le précédent.',
+        'Viser 100 % de disponibilité est impossible : le réseau du client, son opérateur, les dépendances tombent parfois. Et chaque « 9 » supplémentaire peut coûter beaucoup plus cher que le précédent (jusqu’à 100 fois, selon le livre SRE de Google).',
         'Viser trop haut, c’est aussi ne plus rien livrer, par peur de casser. Il faut décider **combien de fiabilité suffit**, et le mesurer.',
       ],
       show: base,
@@ -105,7 +105,7 @@ export const slo: Lesson = {
       title: 'Alerter à chaque erreur ?',
       badge: 'PROBLÈME',
       body: [
-        'Une alerte par erreur, c’est 200 alertes par mois : l’astreinte ne les lit plus et rate la vraie panne. Un seuil fixe (« > 1 % pendant 5 min ») attrape la panne franche, mais pas la **fuite lente** à 0,4 % qui dure deux jours et vide le budget.',
+        'Une alerte par erreur, c’est 200 alertes par mois : l’astreinte ne les lit plus et rate la vraie panne. Un seuil fixe (« > 1 % pendant 5 min ») attrape la panne franche, mais pas la **fuite lente** à 0,4 % qui dure deux jours et mange plus d’un quart du budget d’un SLO à 99,9 %.',
       ],
       show: all,
       states: { oncall: { badge: 'encore une alerte', status: 'hot' } },
@@ -116,8 +116,8 @@ export const slo: Lesson = {
       title: 'Alerter sur la vitesse de consommation',
       badge: 'ASTUCE',
       body: [
-        'Le **burn rate** mesure à quelle vitesse le budget fond : 1 signifie « au rythme qui l’épuise pile en 30 jours ». On alerte quand il est trop haut, sur **deux fenêtres** : 14× sur 1 heure (une panne franche) et 6× sur 6 heures (une fuite).',
-        'Ainsi, une erreur isolée ne réveille personne, mais une fuite qui menace le mois est vue en quelques heures.',
+        'Le **burn rate** mesure à quelle vitesse le budget fond : 1 signifie « au rythme qui l’épuise pile en 30 jours ». Le SRE Workbook de Google recommande, pour 99,9 % : réveiller l’astreinte à **14,4× sur 1 heure** (2 % du budget brûlés, une panne franche) ou **6× sur 6 heures** (5 %), et ouvrir un ticket à **1× sur 3 jours** (10 %, une fuite lente).',
+        'Ainsi, une erreur isolée ne réveille personne, mais une fuite qui menace le mois est vue avant d’avoir vidé le budget.',
       ],
       show: all,
       states: { oncall: { badge: 'burn rate 6× sur 6 h', status: 'warn' } },
@@ -170,13 +170,13 @@ export const slo: Lesson = {
           },
           {
             heading: 'Alertes',
-            items: ['Sur le **burn rate**, pas sur chaque erreur.', 'Deux fenêtres : rapide (1 h) et lente (6 h).', 'Chaque alerte demande une action.'],
+            items: ['Sur le **burn rate**, pas sur chaque erreur.', 'SRE Workbook : 14,4× sur 1 h, 6× sur 6 h (alerte), 1× sur 3 jours (ticket).', 'Chaque alerte demande une action.'],
           },
         ],
         questions: [
           {
             q: 'Quel SLO choisirais-tu pour ce service ?',
-            a: 'Je pars de ce dont les utilisateurs ont besoin et de ce que permettent les dépendances, je reste au-dessus du SLA, et je mesure d’abord l’existant. Souvent 99,9 % pour une API de produit ; plus seulement si le coût est justifié.',
+            a: 'Je pars de ce dont les utilisateurs ont besoin et de ce que permettent les dépendances, je reste au-dessus du SLA, et je mesure d’abord l’existant. Par exemple 99,9 % pour une API de produit ; plus seulement si le coût est justifié.',
           },
           {
             q: 'Pourquoi ne pas viser 100 % ?',

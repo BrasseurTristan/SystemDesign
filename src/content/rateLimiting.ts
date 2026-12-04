@@ -71,7 +71,7 @@ export const rateLimiting: Lesson = {
       badge: 'CONCEPT',
       body: [
         'On place un **limiteur** (souvent dans la passerelle d’API) qui compte les requêtes de chaque client. Au-delà de son quota, il répond tout de suite **`429 Too Many Requests`**, sans déranger l’API.',
-        'La réponse indique quand réessayer (`Retry-After: 2`) et souvent le quota restant (`RateLimit-Remaining`).',
+        'La réponse peut indiquer quand réessayer (`Retry-After: 2`, prévu par la RFC 6585) et souvent le quota restant (`x-ratelimit-remaining` chez GitHub, par exemple).',
       ],
       show: limited,
       states: { gate: { badge: '429', status: 'warn' }, api: { load: 0.5 } },
@@ -96,7 +96,7 @@ export const rateLimiting: Lesson = {
       badge: 'CONCEPT',
       body: [
         'La **fenêtre glissante** regarde toujours **les 60 dernières secondes**, quelle que soit l’heure. Plus de double rafale à la frontière.',
-        'Version exacte : garder l’horodatage de chaque requête (coûteux). Version courante : pondérer le compteur de la minute précédente selon le temps écoulé. C’est très proche, avec deux nombres par client.',
+        'Version exacte : garder l’horodatage de chaque requête (coûteux). Version courante : pondérer le compteur de la minute précédente selon le temps écoulé. C’est très proche, avec deux nombres par client : Cloudflare n’y mesure que 0,003 % de décisions erronées.',
       ],
       show: limited,
       labels: [{ id: 'l-slide', node: 'gate', text: '60 dernières secondes', tone: 'code', dy: 90 }],
@@ -109,7 +109,7 @@ export const rateLimiting: Lesson = {
       body: [
         'Chaque client a un **seau** de jetons (capacité 20), rempli au rythme de **10 par seconde**. Une requête consomme un jeton ; seau vide, `429`.',
         'Le débit moyen est borné à 10/s, mais un client calme accumule des jetons et peut faire une **rafale** de 20 : le chargement d’une page, qui envoie 15 requêtes d’un coup, passe sans problème.',
-        'C’est l’algorithme le plus utilisé (AWS, Stripe…). Son cousin, le **seau qui fuit**, lisse au contraire le débit en sortie.',
+        'C’est un algorithme très répandu, utilisé notamment par AWS API Gateway et Stripe. Son cousin, le **seau qui fuit**, lisse au contraire le débit en sortie.',
       ],
       show: limited,
       states: { gate: { badge: 'seau 20 · +10/s', status: 'ok' } },
@@ -204,7 +204,7 @@ export const rateLimiting: Lesson = {
             items: [
               '**Fenêtre fixe** : simple, double rafale à la frontière.',
               '**Fenêtre glissante** : précise ; version pondérée à deux compteurs.',
-              '**Seau à jetons** : débit moyen + rafales tolérées. Le plus courant.',
+              '**Seau à jetons** : débit moyen + rafales tolérées. Très répandu (AWS, Stripe).',
               '**Seau qui fuit** : lisse le débit de sortie (file à vitesse constante).',
             ],
           },
@@ -228,7 +228,7 @@ export const rateLimiting: Lesson = {
             heading: 'Réponse',
             items: [
               '`429 Too Many Requests` + `Retry-After`.',
-              'En-têtes `RateLimit-Limit`, `RateLimit-Remaining`.',
+              'En-têtes de quota : `x-ratelimit-*` (usage courant), `RateLimit` (brouillon IETF).',
               'Clients : backoff exponentiel + jitter.',
             ],
           },

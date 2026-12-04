@@ -27,10 +27,10 @@ const NEEDS = [
     check: 'Sessions ≤ 2 ms à 50 000 lectures/s',
     best: 'kv',
     why: {
-      sql: 'chaque lecture passe par le moteur SQL : ~8 ms à cette charge',
+      sql: 'chaque lecture passe par le moteur SQL : ~8 ms à cette charge dans cet exercice',
       kv: 'lecture par clé en mémoire : < 1 ms',
-      doc: '~4 ms : on paie un moteur de requêtes dont on ne se sert pas',
-      wide: '~5 ms, optimisé pour l’écriture plutôt que la lecture à chaud',
+      doc: '~4 ms dans cet exercice : on paie un moteur de requêtes dont on ne se sert pas',
+      wide: '~5 ms dans cet exercice, optimisé pour l’écriture plutôt que la lecture à chaud',
     } as Record<string, string>,
   },
   {
@@ -51,7 +51,7 @@ const NEEDS = [
     check: '200 000 écritures/s de capteurs',
     best: 'wide',
     why: {
-      sql: 'les index B-tree d’une seule machine saturent vers 20 000 insertions/s',
+      sql: 'dans cet exercice, une seule machine et ses index B-tree ne suivent pas 200 000 insertions/s',
       kv: 'écrit vite, mais impossible de lire « les mesures du capteur X entre 8 h et 9 h »',
       doc: 'tient l’écriture difficilement, et stocke chaque mesure avec tous ses noms de champs',
       wide: 'écritures séquentielles (LSM), partition par capteur, tri par date',

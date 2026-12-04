@@ -20,7 +20,7 @@ export function simulateStream(config: SimConfig): SimResult {
 
   const start = !hls ? 6000 : abr ? 900 : 2800
   const rebuf = abr ? 0.3 : 9
-  const originPeak = cdn ? 3 : 400
+  const originPeak = cdn ? 3 : 5000 // 1 million de spectateurs × ~5 Mb/s
 
   const frames: SimFrame[] = []
   const events: SimEvent[] = []
@@ -54,7 +54,7 @@ export function simulateStream(config: SimConfig): SimResult {
   const checks = [
     { label: `Démarrage ≤ ${MAX_START / 1000} s`, ok: start <= MAX_START, detail: !hls ? 'il faut charger le début du gros fichier : 6 s' : abr ? 'premier segment en basse qualité : 0,9 s' : 'premier segment en 1080p sur un réseau lent : 2,8 s' },
     { label: `Chargements ≤ ${MAX_REBUF} % du temps`, ok: rebuf <= MAX_REBUF, detail: abr ? 'chaque lecteur suit son débit' : !hls ? 'un seul fichier, une seule qualité : le train coupe' : 'une seule qualité : 1080p ne passe pas dans le train' },
-    { label: `Origine ≤ ${ORIGIN_CAP} Gb/s`, ok: originPeak <= ORIGIN_CAP, detail: cdn ? '3 Gb/s : le CDN sert presque tout' : '400 Gb/s demandés à l’origine' },
+    { label: `Origine ≤ ${ORIGIN_CAP} Gb/s`, ok: originPeak <= ORIGIN_CAP, detail: cdn ? '3 Gb/s : le CDN sert presque tout' : '5 000 Gb/s (5 Tb/s) demandés à l’origine' },
   ]
   const pass = checks.every((c) => c.ok)
   return { duration: DURATION, frames, events, checks, pass, insight: streamInsight(format, ladder, delivery, pass) }
@@ -68,7 +68,7 @@ function streamInsight(format: string, ladder: string, delivery: string, pass: b
   if (ladder === 'single')
     return 'Tout le monde reçoit du 1080p : la fibre est contente, mais le train n’a pas le débit et passe son temps à charger. Encode plusieurs qualités et laisse chaque lecteur s’adapter.'
   if (delivery === 'origin')
-    return 'Un million de spectateurs tirent les segments directement depuis l’origine : 400 Gb/s, dix fois sa capacité. Les segments ne changent jamais : un CDN les garde au plus près des spectateurs.'
+    return 'Un million de spectateurs tirent les segments directement depuis l’origine : 5 Tb/s, plus de cent fois sa capacité. Les segments ne changent jamais : un CDN les garde au plus près des spectateurs.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 

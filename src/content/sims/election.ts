@@ -105,7 +105,7 @@ function electionInsight(n: number, quorum: string, election: string, split: boo
   if (split || quorum === 'one')
     return 'Avec un quorum d’un seul nœud, chaque côté de la coupure se croit seul et élit son meneur : deux versions de la vérité (split brain). Exige une majorité : deux majorités ne peuvent pas exister en même temps.'
   if (quorum === 'all') return 'Exiger tous les nœuds, c’est s’arrêter dès qu’un seul est injoignable. La majorité suffit à garantir qu’il n’y a qu’un meneur.'
-  if (election === 'manual') return 'Quand le meneur tombe, il faut attendre qu’un humain en désigne un autre : plusieurs minutes sans écriture. Les nœuds doivent élire eux-mêmes un remplaçant.'
+  if (election === 'manual') return 'Quand le meneur tombe, il faut attendre qu’un humain en désigne un autre : aucune écriture tant qu’il n’a pas réagi. Les nœuds doivent élire eux-mêmes un remplaçant.'
   if (n < 5)
     return `Avec ${n} nœuds, la majorité est ${Math.floor(n / 2) + 1} : après deux pannes, il n’en reste pas assez. Pour survivre à f pannes, il faut 2f + 1 nœuds.`
   return 'Presque ! Regarde la vérification qui échoue.'

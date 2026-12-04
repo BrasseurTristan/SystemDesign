@@ -47,7 +47,7 @@ export const sqlNosql: Lesson = {
       title: '« NoSQL, ça passe mieux à l’échelle »',
       badge: 'PROBLÈME',
       body: [
-        'En entretien, beaucoup choisissent MongoDB ou Cassandra « parce que ça scale ». Ce n’est pas une raison suffisante : PostgreSQL tient des téraoctets et des dizaines de milliers de requêtes par seconde.',
+        'En entretien, beaucoup choisissent MongoDB ou Cassandra « parce que ça scale ». Ce n’est pas une raison suffisante : PostgreSQL accepte des tables jusqu’à 32 To, et une seule machine bien dimensionnée va déjà très loin.',
         'Les bonnes questions portent sur **la forme des données** et **la façon de les lire** : faut-il des transactions ? lit-on par clé ou par critères ? le schéma change-t-il souvent ? combien d’écritures par seconde ?',
       ],
       show: only('sql'),
@@ -71,7 +71,7 @@ export const sqlNosql: Lesson = {
       badge: 'À RETENIR',
       body: [
         'Un virement débite un compte et en crédite un autre. **Atomicité** : les deux ou aucun. **Cohérence** : les contraintes restent vraies. **Isolation** : deux virements simultanés ne se mélangent pas. **Durabilité** : une fois confirmé, c’est écrit, même si le serveur s’éteint.',
-        'C’est la grande force des bases relationnelles, et la raison pour laquelle l’argent y vit presque toujours.',
+        'C’est la grande force des bases relationnelles, et la raison pour laquelle on y range souvent l’argent.',
       ],
       show: only('sql'),
       labels: [{ id: 'l-tx', node: 'sql', text: 'BEGIN · UPDATE −50 · UPDATE +50 · COMMIT', tone: 'code', dx: 0, dy: 95 }],
@@ -82,7 +82,7 @@ export const sqlNosql: Lesson = {
       title: 'Clé-valeur : le plus simple et le plus rapide',
       badge: 'CONCEPT',
       body: [
-        'Une seule opération : `GET clé` / `SET clé valeur`. Pas de requête par critère, pas de jointure. En échange, des lectures **en mémoire, sous la milliseconde**, et un partitionnement trivial par clé.',
+        'Une seule opération : `GET clé` / `SET clé valeur`. Pas de requête par critère, pas de jointure. En échange, avec un clé-valeur en mémoire comme Redis, des lectures **sous la milliseconde**, et un partitionnement trivial par clé.',
         'Parfait pour les sessions, les caches, les compteurs, les paniers. Inutilisable dès qu’on veut « tous les utilisateurs de Lyon ».',
       ],
       show: only('sql', 'kv'),
@@ -96,7 +96,7 @@ export const sqlNosql: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Chaque enregistrement est un **document JSON**, avec ses champs imbriqués : un produit et ses variantes, un article et ses commentaires. On lit l’objet entier en une fois, sans jointure.',
-        'Le schéma est **souple** : un vélo a une taille de cadre, un casque un tour de tête. Les jointures et les transactions entre documents sont plus limitées : on regroupe dans un document ce qu’on lit ensemble.',
+        'Le schéma est **souple** : un vélo a une taille de cadre, un casque un tour de tête. Les jointures (`$lookup` dans MongoDB) et les transactions entre documents existent mais coûtent plus cher : on regroupe dans un document ce qu’on lit ensemble.',
       ],
       show: only('sql', 'kv', 'doc'),
       labels: [{ id: 'l-doc', node: 'doc', text: '{ "nom": "Vélo", "cadre": "M", "variantes": [...] }', tone: 'code', dx: 0, dy: 95 }],
@@ -107,7 +107,7 @@ export const sqlNosql: Lesson = {
       title: 'Colonnes larges : écrire énormément',
       badge: 'CONCEPT',
       body: [
-        'Cassandra ou ScyllaDB rangent les lignes par **clé de partition**, triées à l’intérieur par une **clé de tri** : `(capteur_id) → mesures triées par date`. Les écritures sont séquentielles sur disque : des **centaines de milliers par seconde**, sur des dizaines de machines.',
+        'Cassandra ou ScyllaDB rangent les lignes par **clé de partition**, triées à l’intérieur par une **clé de tri** : `(capteur_id) → mesures triées par date`. Les écritures sont séquentielles sur disque, et le débit grandit avec le nombre de machines : en 2011, Netflix a dépassé **un million d’écritures par seconde** sur 288 nœuds.',
         'Contrepartie : on conçoit la table **pour une requête précise**. Une question imprévue (« les capteurs au-dessus de 40 °C ») n’a pas de réponse efficace.',
       ],
       show: all,
@@ -196,7 +196,7 @@ export const sqlNosql: Lesson = {
         questions: [
           {
             q: 'Pourquoi ne pas tout mettre dans MongoDB ?',
-            a: 'On peut, mais on perd les jointures et les contraintes d’intégrité, et les transactions entre documents restent plus coûteuses. Si les données sont très reliées (commandes, clients, paiements), on finit par recoder dans l’application ce que SQL faisait gratuitement.',
+            a: 'On peut, mais les jointures (`$lookup`) sont moins naturelles, il n’y a pas de clés étrangères, et les transactions entre documents restent plus coûteuses. Si les données sont très reliées (commandes, clients, paiements), on finit par recoder dans l’application ce que SQL faisait gratuitement.',
           },
           {
             q: 'Qu’est-ce que la persistance polyglotte ?',

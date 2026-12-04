@@ -68,7 +68,7 @@ function logInsight(partitions: string, key: string, commit: string, pass: boole
   if (pass)
     return 'Ça tient ! Les 12 partitions se répartissent entre les consommateurs, la clé de partition garde chaque commande dans le même ordre, et la position n’est enregistrée qu’après traitement : un redémarrage rejoue quelques événements, n’en perd aucun.'
   if (partitions === '1')
-    return 'Une partition ne peut être lue que par un consommateur du groupe : il traite 2 500 événements par seconde quand il en arrive 10 000. Ajouter des consommateurs ne sert à rien sans plus de partitions.'
+    return 'Dans un groupe de consommateurs, une partition n’est lue que par un seul membre : il traite 2 500 événements par seconde quand il en arrive 10 000. Ajouter des consommateurs ne sert à rien sans plus de partitions.'
   if (key === 'random')
     return 'Sans clé, les événements d’une même commande se dispersent entre partitions, lues en parallèle : « payée » peut passer avant « créée ». L’ordre n’est garanti que dans une partition : partitionne par identifiant de commande.'
   if (commit === 'before')

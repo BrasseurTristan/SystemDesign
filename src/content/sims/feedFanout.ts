@@ -79,7 +79,7 @@ function feedInsight(o: { cache: boolean; strategy: string; readP95: number; fan
   if (o.strategy === 'read')
     return 'Construire le fil à la lecture oblige à interroger les 300 comptes suivis et à fusionner : le p95 dépasse 400 ms, à chaque ouverture de l’app. Pré-calcule les fils.'
   if (!o.fanoutOk)
-    return '2 000 publications/s × 200 abonnés = 400 000 écritures/s : une base n’en encaisse que 50 000. Les fils pré-calculés vivent dans un cache en mémoire (Redis).'
+    return '2 000 publications/s × 200 abonnés = 400 000 écritures/s : la base de l’exercice n’en encaisse que 50 000. Les fils pré-calculés vivent dans un cache en mémoire (Redis).'
   if (o.strategy === 'write')
     return 'Une célébrité publie, et il faut écrire dans 50 millions de fils : plus d’une minute de travail pendant laquelle ses abonnés ne voient rien, et tous les autres fils prennent du retard. Les célébrités se lisent à la demande.'
   return 'Presque ! Regarde la vérification qui échoue.'

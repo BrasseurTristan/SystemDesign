@@ -5,7 +5,8 @@ import type { SandboxScenario, SimConfig, SimEvent, SimFrame, SimResult } from '
 const DURATION = 14
 const DT = 0.25
 const LEAK_AT = 5 // une sauvegarde et le dépôt de code fuitent
-const CRACKED: Record<string, number> = { plain: 100, sha: 62, argon: 0 } // % de mots de passe retrouvés en 24 h
+// Hypothèse de l’exercice (pas une mesure réelle) : part des mots de passe retrouvés en 24 h
+const CRACKED: Record<string, number> = { plain: 100, sha: 62, argon: 0 }
 
 export function simulateSecrets(config: SimConfig): SimResult {
   const pw = config.settings.pw ?? 'plain'
@@ -51,9 +52,9 @@ export function simulateSecrets(config: SimConfig): SimResult {
 
   const checks = [
     {
-      label: 'Mots de passe impossibles à retrouver',
+      label: 'Mots de passe trop coûteux à retrouver',
       ok: !backupReadable || cracked === 0,
-      detail: !backupReadable ? 'sauvegarde illisible' : pw === 'plain' ? 'stockés en clair' : pw === 'sha' ? '62 % retrouvés en 24 h sur une carte graphique' : 'Argon2 salé : des années par mot de passe',
+      detail: !backupReadable ? 'sauvegarde illisible' : pw === 'plain' ? 'stockés en clair' : pw === 'sha' ? 'dans ce scénario, 62 % retrouvés en 24 h sur une carte graphique' : 'Argon2 salé : chaque essai coûte cher, le cassage en masse devient impraticable',
     },
     { label: 'Aucun secret dans le dépôt de code', ok: !keysLeaked, detail: keysLeaked ? 'la clé de l’API de paiement est dans le code' : 'les secrets viennent du coffre au démarrage' },
     { label: 'Sauvegarde illisible sans la clé', ok: !backupReadable, detail: atRest === 'none' ? 'non chiffrée' : atRest === 'same' ? 'la clé est stockée à côté des données' : 'chiffrement par enveloppe, clé maître dans le KMS' },
@@ -66,10 +67,10 @@ export function simulateSecrets(config: SimConfig): SimResult {
 
 function secretsInsight(pw: string, secrets: string, atRest: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! La sauvegarde volée est chiffrée avec une clé que seul le KMS détient. Même si la base fuitait autrement, les mots de passe sont hachés avec Argon2 et un sel : inutilisables. Et le dépôt de code ne contient aucun secret.'
+    return 'Ça tient ! La sauvegarde volée est chiffrée avec une clé que seul le KMS détient. Même si la base fuitait autrement, les mots de passe sont hachés avec Argon2 et un sel : chaque essai coûte cher, les casser en masse devient impraticable. Et le dépôt de code ne contient aucun secret.'
   if (pw === 'plain') return 'Des mots de passe en clair : la moindre fuite les livre tous, et beaucoup servent ailleurs. On ne stocke jamais un mot de passe, seulement un hachage lent et salé.'
   if (pw === 'sha')
-    return 'SHA-256 est conçu pour être rapide : une carte graphique en teste des milliards par seconde. Il faut une fonction volontairement lente et salée (Argon2, bcrypt, scrypt).'
+    return 'SHA-256 est conçu pour être rapide : une seule carte graphique récente en teste plus de 20 milliards par seconde. Il faut une fonction volontairement lente et salée (Argon2, bcrypt, scrypt).'
   if (secrets === 'repo')
     return 'La clé de l’API de paiement est écrite dans le code : toute personne qui a accès au dépôt, ou à une copie qui fuit, peut l’utiliser. Les secrets vivent dans un coffre, injectés au démarrage.'
   if (atRest === 'none') return 'La sauvegarde n’est pas chiffrée : la voler, c’est voler toute la base.'

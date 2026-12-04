@@ -71,7 +71,7 @@ export const newsFeed: Lesson = {
       title: 'On lit beaucoup plus qu’on ne publie',
       badge: 'CONCEPT',
       body: [
-        '300 M d’utilisateurs actifs par jour, qui publient en moyenne 0,5 fois : **~2 000 publications/s** (plus au pic).',
+        'Supposons 300 M d’utilisateurs actifs par jour, qui publient en moyenne 0,5 fois : **~2 000 publications/s** (plus au pic).',
         'Ils ouvrent leur fil une dizaine de fois : **~35 000 lectures de fil/s**, et le triple au pic. Le système est dominé par la **lecture** : c’est elle qu’il faut rendre bon marché.',
       ],
       show: core,
@@ -118,7 +118,7 @@ export const newsFeed: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Approche **push** : quand l’auteur publie, des workers de **fan-out** lisent la liste de ses abonnés et ajoutent l’identifiant de la publication **en tête du fil de chacun**.',
-        'Chaque fil est une liste en mémoire (Redis), tronquée aux ~800 dernières entrées. Ouvrir son fil devient **une seule lecture** : 20 ms.',
+        'Chaque fil est une liste en mémoire (Redis), tronquée aux ~800 dernières entrées, comme chez Twitter en 2012. Ouvrir son fil devient **une seule lecture** : de l’ordre de 20 ms.',
         'On a déplacé le travail de la lecture (fréquente) vers l’écriture (rare). 200 abonnés → 200 écritures par publication, en arrière-plan.',
       ],
       show: push,
@@ -148,7 +148,7 @@ export const newsFeed: Lesson = {
       body: [
         'On combine : **push** pour les comptes ordinaires (l’immense majorité), **pull** pour les quelques comptes à très nombreux abonnés.',
         'À l’ouverture, l’app lit le fil pré-calculé, puis va chercher les dernières publications des **quelques célébrités** suivies, et fusionne. Quelques lectures en plus au lieu de 300, et plus aucune tempête d’écritures.',
-        'C’est, dans les grandes lignes, ce que décrivent les ingénieurs des grands réseaux sociaux.',
+        'C’est, dans les grandes lignes, ce que décrivait Twitter en 2012 : plus de fan-out pour les comptes les plus suivis, leurs tweets étant fusionnés à la lecture.',
       ],
       show: withCeleb,
       states: { celeb: { badge: 'lue à la demande', status: 'ok' } },

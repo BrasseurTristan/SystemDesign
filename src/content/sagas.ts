@@ -44,7 +44,7 @@ export const sagas: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un **coordinateur** demande d’abord à chacun : « peux-tu valider ? » (**préparation**). Chaque participant verrouille ses données et vote. Si tous disent oui, il envoie « validez » ; sinon, « annulez ».',
-        'C’est atomique : tout ou rien. Les bases relationnelles et certains gestionnaires de messages le savent faire (XA).',
+        'C’est atomique : tout ou rien. Plusieurs bases relationnelles le savent faire (`PREPARE TRANSACTION` dans PostgreSQL), pilotées par un gestionnaire de transactions externe, souvent via le standard XA.',
       ],
       show: all,
       states: { orders: { badge: 'coordinateur' } },
@@ -55,7 +55,7 @@ export const sagas: Lesson = {
       title: 'Le 2PC attend tout le monde',
       badge: 'PROBLÈME',
       body: [
-        'Entre le vote et la décision, les participants gardent leurs **verrous**. Si la livraison est lente ou en panne, le paiement et le stock restent bloqués. Si le coordinateur tombe à ce moment, ils attendent… indéfiniment.',
+        'Entre le vote et la décision, les participants gardent leurs **verrous**. Si la livraison est lente ou en panne, le paiement et le stock restent bloqués. Si le coordinateur tombe à ce moment, ils attendent… jusqu’à son retour.',
         'La disponibilité du tout devient celle du **plus fragile**. C’est pourquoi le 2PC est rare entre services indépendants.',
       ],
       show: all,
@@ -80,7 +80,7 @@ export const sagas: Lesson = {
       badge: 'CONCEPT',
       body: [
         '**Orchestration** : un service (ici Commandes) pilote la saga, appelle chaque étape et décide des compensations. Le déroulé est lisible à un seul endroit (outils : Temporal, Step Functions).',
-        '**Chorégraphie** : chaque service réagit aux événements des autres (« paiement accepté » → le stock réserve). Moins de couplage, mais le scénario complet n’est écrit nulle part : difficile à suivre au-delà de trois ou quatre étapes.',
+        '**Chorégraphie** : chaque service réagit aux événements des autres (« paiement accepté » → le stock réserve). Moins de couplage, mais le scénario complet n’est écrit nulle part : difficile à suivre quand les étapes se multiplient.',
       ],
       show: all,
       states: { orders: { badge: 'orchestrateur', status: 'ok' } },

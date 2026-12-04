@@ -167,7 +167,7 @@ export const caching: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Règle simple : **à chaque écriture en base, on supprime la clé du cache** (`DEL product:42`). La lecture suivante sera un miss, et ira chercher le bon prix.',
-        'Supprimer plutôt que mettre à jour évite qu’une écriture lente n’écrase une valeur plus récente.',
+        'Supprimer plutôt que mettre à jour : une suppression est **idempotente** (la rejouer ne casse rien), et on évite qu’une écriture lente n’écrase une valeur plus récente.',
         'On garde quand même un TTL : c’est un **filet de sécurité** si une invalidation se perd.',
       ],
       show: withCache,
@@ -189,8 +189,8 @@ export const caching: Lesson = {
       badge: 'CONCEPT',
       body: [
         'La mémoire coûte cher : le cache ne peut pas tout garder. Quand il est plein, il doit **évincer** des entrées pour faire de la place.',
-        'Stratégie la plus courante : **LRU** (Least Recently Used), on jette ce qui n’a pas été lu depuis le plus longtemps. Les produits populaires restent, les autres partent.',
-        'Grâce au 80/20, un cache qui contient **5 à 20 % des données** suffit souvent à absorber la grande majorité des lectures.',
+        'Stratégie classique : **LRU** (Least Recently Used), on jette ce qui n’a pas été lu depuis le plus longtemps. Les produits populaires restent, les autres partent.',
+        'Grâce au 80/20, un cache qui ne contient qu’**une petite partie des données** (les plus lues) peut absorber la majorité des lectures.',
       ],
       show: withCache,
       labels: [{ id: 'l-lru', node: 'cache', text: 'évince : product:7 (lu il y a 2 h)', tone: 'note', dx: 60, dy: -95 }],
@@ -238,7 +238,7 @@ export const caching: Lesson = {
       short: 'Quiz',
       title: 'À vous de jouer',
       badge: 'QUIZ',
-      body: ['Un cas réel, vu en production.'],
+      body: ['Un cas classique en production.'],
       show: withCache,
       quiz: {
         question:
@@ -274,7 +274,7 @@ export const caching: Lesson = {
             items: [
               '**Cache-aside** : l’app lit le cache, sinon la base, puis remplit le cache. Le plus courant.',
               '**Read-through** : le cache lit lui-même la base en cas de miss.',
-              '**Taux de hit** : la métrique à surveiller (viser > 80–90 %).',
+              '**Taux de hit** : la métrique à surveiller (plus il est haut, moins la base travaille).',
             ],
           },
           {

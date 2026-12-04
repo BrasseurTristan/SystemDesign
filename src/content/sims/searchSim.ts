@@ -62,7 +62,7 @@ export function simulateSearch(config: SimConfig): SimResult {
 function searchInsight(method: string, sync: string, analyzer: string, pass: boolean) {
   if (pass)
     return 'Ça tient ! Le moteur de recherche répond en quelques millisecondes grâce à son index inversé, sans toucher la base des commandes. Les mots sont normalisés à l’indexation comme à la recherche, et le flux de changements de la base garantit qu’aucun produit n’est oublié.'
-  if (method === 'like') return '`LIKE \'%velo%\'` ne peut utiliser aucun index : la base lit les 20 millions de produits à chaque recherche.'
+  if (method === 'like') return '`LIKE \'%velo%\'` ne peut pas utiliser un index B-tree classique : la base lit les 20 millions de produits à chaque recherche.'
   if (method === 'dbfts')
     return 'La recherche plein texte de la base est rapide, mais 3 000 recherches par seconde sur la base principale font monter sa charge au-dessus de 100 % : les commandes ralentissent. Déporte la recherche sur un moteur dédié.'
   if (analyzer === 'exact')

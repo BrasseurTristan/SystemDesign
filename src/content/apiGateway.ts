@@ -76,7 +76,7 @@ export const apiGateway: Lesson = {
       title: 'Un appel par écran',
       badge: 'CONCEPT',
       body: [
-        'Sur un réseau mobile, chaque aller-retour coûte ~150 ms. Plutôt que 4 appels depuis le téléphone, la passerelle expose `/ecran-accueil`, interroge les 4 services **sur le réseau interne** (quelques ms), et renvoie un seul résultat.',
+        'Sur un réseau 4G, chaque aller-retour coûte souvent de 30 à 100 ms, parfois bien plus (on compte ici ~150 ms). Plutôt que 4 appels depuis le téléphone, la passerelle expose `/ecran-accueil`, interroge les 4 services **sur le réseau interne** (quelques ms), et renvoie un seul résultat.',
         'C’est le motif **Backend for Frontend** : une passerelle par type de client (mobile, web), chacune taillée pour ses écrans. GraphQL répond au même besoin.',
       ],
       show: viaGw,
@@ -91,7 +91,7 @@ export const apiGateway: Lesson = {
       title: 'Les services bougent',
       badge: 'PROBLÈME',
       body: [
-        'Avec l’autoscaling et les déploiements, les instances apparaissent et disparaissent plusieurs fois par jour, avec de nouvelles adresses.',
+        'Avec l’autoscaling et les déploiements, les instances peuvent apparaître et disparaître plusieurs fois par jour, avec de nouvelles adresses.',
         'Des adresses écrites dans un fichier de configuration sont fausses au premier redéploiement : les appels partent vers des machines qui n’existent plus.',
       ],
       show: viaGw,
@@ -114,7 +114,7 @@ export const apiGateway: Lesson = {
       title: 'Entre services : le service mesh',
       badge: 'ASTUCE',
       body: [
-        'La passerelle gère le trafic qui **entre**. Pour les appels **entre** services, un **service mesh** (Istio, Linkerd) place un petit proxy à côté de chaque service : chiffrement mutuel (mTLS), délais, relances, métriques, sans toucher au code.',
+        'La passerelle gère le trafic qui **entre**. Pour les appels **entre** services, un **service mesh** (Istio, Linkerd) place un proxy à côté de chaque service (ou un par machine, comme le mode « ambient » d’Istio) : chiffrement mutuel (mTLS), délais, relances, métriques, sans toucher au code.',
         'Deux pièges : la passerelle est un point de passage unique, donc **répliquée** comme le reste ; et elle ne doit pas accumuler la logique métier, sinon on recrée un monolithe à l’entrée.',
       ],
       show: withRegistry,

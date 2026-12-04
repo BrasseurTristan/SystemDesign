@@ -190,7 +190,7 @@ export const autoscaleDay: SandboxScenario = {
       default: '90',
       options: [
         { value: '50', label: '50 %', hint: 'Beaucoup de marge, beaucoup de serveurs.' },
-        { value: '70', label: '70 %', hint: 'Le réglage courant.' },
+        { value: '70', label: '70 %', hint: 'Un compromis entre marge et coût.' },
         { value: '90', label: '90 %', hint: 'Économe, sans filet.' },
       ],
     },

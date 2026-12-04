@@ -81,7 +81,7 @@ export const cqrs: Lesson = {
       title: 'Des vues un peu en retard',
       badge: 'À RETENIR',
       body: [
-        'Les projections tournent en arrière-plan : la vue a **quelques centaines de millisecondes de retard**. L’écriture, elle, reste rapide. C’est une cohérence à terme.',
+        'Les projections tournent en arrière-plan : la vue a **un léger retard** (200 ms dans cet exemple). L’écriture, elle, reste rapide. C’est une cohérence à terme.',
         'Piège classique : le client paie, rafraîchit… et ne voit pas encore son achat. Parade : renvoyer le résultat dans la réponse à la commande, ou attendre que la vue ait atteint la version écrite avant d’afficher.',
       ],
       show: full,

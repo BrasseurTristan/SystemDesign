@@ -85,7 +85,7 @@ export const loadBalancing: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Une campagne marketing triple le trafic. Le serveur reçoit plus de requêtes qu’il ne peut en traiter : elles s’accumulent dans une **file d’attente**.',
-        'La latence explose, puis la file déborde : des requêtes sont **rejetées** (erreurs 503). Au-delà de ~80 % de charge, tout se dégrade très vite.',
+        'La latence explose, puis la file déborde : des requêtes sont **rejetées** (erreurs 503). Plus la charge approche 100 %, plus l’attente s’allonge vite : dans le modèle de file le plus simple (M/M/1), le temps de réponse est déjà multiplié par 5 à 80 % de charge.',
       ],
       show: one,
       states: { s2: { load: 1.3, status: 'hot', badge: '130 %' } },
@@ -100,8 +100,8 @@ export const loadBalancing: Lesson = {
       short: 'Scale up',
       title: 'Solution 1 : un plus gros serveur',
       body: [
-        'Le **scale up** (scaling vertical) : on remplace la machine par une plus puissante. 4× plus de CPU, la charge retombe à 65 %.',
-        'C’est simple, sans changer une ligne de code. Mais le prix grimpe plus vite que la puissance, il existe une **taille maximale**, et le changement demande souvent un redémarrage.',
+        'Le **scale up** (scaling vertical) : on remplace la machine par une plus puissante. 2× plus de CPU, la charge retombe à 65 %.',
+        'C’est simple, sans changer une ligne de code. Mais il existe une **taille maximale**, les plus grosses machines coûtent cher, et le changement demande souvent un redémarrage.',
       ],
       show: one,
       states: { s2: { scale: 1.4, title: 'Gros\nserveur', load: 0.65, status: 'ok', badge: '32 vCPU' } },
@@ -109,7 +109,7 @@ export const loadBalancing: Lesson = {
       metrics: [
         { label: 'Trafic', value: 65, unit: 'req/s' },
         { label: 'Charge', value: 65, unit: '%', tone: 'success' },
-        { label: 'Coût', value: 6, unit: '× / mois', tone: 'warn' },
+        { label: 'Coût', value: 2, unit: '× / mois', tone: 'warn' },
       ],
     },
     {
@@ -138,11 +138,11 @@ export const loadBalancing: Lesson = {
         'Les utilisateurs ne voient qu’une seule adresse, celle du LB. Lui choisit un serveur pour chaque requête. Besoin de plus de capacité ? On **ajoute un serveur**, sans rien couper.',
       ],
       show: farm,
-      states: { s1: { load: 0.72 }, s2: { load: 0.72 }, s3: { load: 0.72 } },
+      states: { s1: { load: 0.43 }, s2: { load: 0.43 }, s3: { load: 0.43 } },
       packets: viaLb(['s1', 's2', 's3', 's1', 's2', 's3', 's1', 's2', 's3']),
       metrics: [
         { label: 'Trafic', value: 65, unit: 'req/s' },
-        { label: 'Charge moy.', value: 72, unit: '%', tone: 'success' },
+        { label: 'Charge moy.', value: 43, unit: '%', tone: 'success' },
         { label: 'Coût', value: 3, unit: '× / mois', tone: 'success' },
       ],
     },
@@ -160,7 +160,7 @@ export const loadBalancing: Lesson = {
         { id: 'rr2', node: 's2', text: '2 · 5 · 8', dx: 130, dy: -10, tone: 'note' },
         { id: 'rr3', node: 's3', text: '3 · 6 · 9', dx: 130, dy: -10, tone: 'note' },
       ],
-      states: { s1: { load: 0.72 }, s2: { load: 0.72 }, s3: { load: 0.72 } },
+      states: { s1: { load: 0.43 }, s2: { load: 0.43 }, s3: { load: 0.43 } },
       packets: viaLb(['s1', 's2', 's3', 's1', 's2', 's3', 's1', 's2', 's3'], 0.55, 0, false),
     },
     {
@@ -203,11 +203,11 @@ export const loadBalancing: Lesson = {
       title: 'Health checks : écarter un serveur malade',
       badge: 'CONCEPT',
       body: [
-        'Toutes les quelques secondes, le LB interroge chaque serveur (`GET /health`). Le serveur 3 ne répond plus : après quelques échecs, le LB le **retire de la rotation**.',
+        'À intervalle régulier (toutes les 30 s par défaut sur un ALB d’AWS, souvent réglé plus court), le LB interroge chaque serveur (`GET /health`). Le serveur 3 ne répond plus : après quelques échecs consécutifs (2 par défaut sur un ALB), le LB le **retire de la rotation**.',
         'Le trafic se répartit sur les deux survivants. Quand le serveur 3 revient, il est réintégré automatiquement. C’est pour ça qu’on garde **une machine de marge** (N+1).',
       ],
       show: farm,
-      states: { s1: { load: 0.82 }, s2: { load: 0.82 }, s3: { status: 'down' } },
+      states: { s1: { load: 0.65 }, s2: { load: 0.65 }, s3: { status: 'down' } },
       labels: [{ id: 'hc', node: 'lb', text: 'GET /health · 5 s', icon: Activity, dy: -95 }],
       packets: [
         { path: ['lb', 's1', 'lb'], kind: 'hs', delay: 0, dur: 1.2 },
@@ -217,7 +217,7 @@ export const loadBalancing: Lesson = {
       ],
       metrics: [
         { label: 'Serveurs sains', value: 2, unit: '/ 3', tone: 'warn' },
-        { label: 'Charge moy.', value: 82, unit: '%', tone: 'warn' },
+        { label: 'Charge moy.', value: 65, unit: '%', tone: 'warn' },
         { label: 'Erreurs', value: 0, unit: '%', tone: 'success' },
       ],
     },

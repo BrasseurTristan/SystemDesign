@@ -37,7 +37,7 @@ function MetricValue({ m }: { m: Metric }) {
   const v = useAnimatedNumber(m.value, 0.8)
   return (
     <div className={`font-mono text-sm tabular-nums ${TONE[m.tone ?? 'default']} ${m.highlight ? 'font-semibold' : ''}`}>
-      {v.toFixed(m.decimals ?? 0)}
+      {v.toFixed(m.decimals ?? 0).replace('.', ',')}
       {m.unit && <span className="ml-1 text-muted">{m.unit}</span>}
     </div>
   )

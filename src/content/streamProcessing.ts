@@ -31,12 +31,12 @@ export const streamProcessing: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un calcul par lots attend d’avoir toutes les données d’une période, puis calcule. Mais des clics, des paiements, des capteurs arrivent **sans fin**, et certaines questions n’attendent pas : cette carte est-elle utilisée frauduleusement **maintenant** ?',
-        'Le **traitement de flux** (Flink, Kafka Streams, Spark Streaming) calcule au fil de l’eau : chaque événement met à jour un résultat en quelques secondes.',
+        'Le **traitement de flux** (Flink, Kafka Streams, Spark Structured Streaming) calcule au fil de l’eau : chaque événement met à jour un résultat en quelques secondes, voire moins.',
       ],
       show: base,
       packets: [click(0), show(1.4), click(0.5), show(1.9), click(1), show(2.4)],
       metrics: [
-        { label: 'Par lots', value: 3600, unit: 's de retard', tone: 'danger' },
+        { label: 'Lots horaires', value: 3600, unit: 's de retard', tone: 'danger' },
         { label: 'En flux', value: 3, unit: 's de retard', tone: 'success' },
       ],
     },
@@ -82,7 +82,7 @@ export const streamProcessing: Lesson = {
       badge: 'À RETENIR',
       body: [
         'On range chaque clic selon l’heure **où il a eu lieu** (event time), inscrite dedans. Mais quand fermer la minute de 12 h 00, si des retardataires peuvent encore arriver ?',
-        'Le **filigrane** (watermark) est une estimation : « je ne recevrai plus rien d’avant 12 h 00 ». On le fixe par exemple à 2 minutes derrière le clic le plus récent. Trop court : on rate des clics. Trop long : les résultats arrivent tard. Les très grands retardataires vont à part, pour une correction.',
+        'Le **filigrane** (watermark) est une affirmation du moteur : « je ne devrais plus rien recevoir d’avant 12 h 00 ». On le fixe par exemple à 2 minutes derrière le clic le plus récent vu. Trop court : on rate des clics. Trop long : les résultats arrivent tard. Les très grands retardataires vont à part, pour une correction.',
       ],
       show: base,
       labels: [{ id: 'l-wm', node: 'proc', text: 'filigrane = dernier clic − 2 min', tone: 'code', dx: 0, dy: -105 }],
@@ -95,7 +95,7 @@ export const streamProcessing: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Pour compter, le traitement garde un **état** : les compteurs de chaque fenêtre ouverte. Si la machine redémarre et que cet état n’existait qu’en mémoire, il est perdu, alors que la position dans le journal a avancé.',
-        'Les moteurs de flux font des **points de contrôle** : ils sauvegardent ensemble l’état **et** la position dans le journal. Au redémarrage, ils restaurent les deux et relisent depuis cette position : chaque clic compte exactement une fois.',
+        'Les moteurs de flux font des **points de contrôle** : ils sauvegardent ensemble l’état **et** la position dans le journal. Au redémarrage, ils restaurent les deux et relisent depuis cette position : chaque clic compte exactement une fois dans l’état.',
       ],
       show: withStore,
       states: { proc: { status: 'ok', badge: 'restauré' }, store: { badge: 'toutes les 10 s', status: 'ok' } },
@@ -107,7 +107,7 @@ export const streamProcessing: Lesson = {
       badge: 'ASTUCE',
       body: [
         'L’architecture **Lambda** fait tourner deux chaînes : un flux rapide mais approximatif, et des lots lents mais exacts qui corrigent chaque nuit. Deux codes à maintenir, qui divergent.',
-        'L’architecture **Kappa** garde une seule chaîne de flux sur un journal à longue rétention : pour recalculer, on **rejoue** le journal. Les moteurs modernes rendent ce choix courant.',
+        'L’architecture **Kappa** (proposée par Jay Kreps en 2014) garde une seule chaîne de flux sur un journal à longue rétention : pour recalculer, on **rejoue** le journal.',
       ],
       show: withStore,
       packets: [click(0), click(0.3), show(1.6)],
@@ -148,7 +148,7 @@ export const streamProcessing: Lesson = {
         sections: [
           {
             heading: 'Principe',
-            items: ['Calcul continu, résultats en secondes.', 'Flink, Kafka Streams, Spark Streaming.', 'Lit un journal, écrit vers un autre ou une base.'],
+            items: ['Calcul continu, résultats en secondes.', 'Flink, Kafka Streams, Spark Structured Streaming.', 'Lit un journal, écrit vers un autre ou une base.'],
           },
           {
             heading: 'Temps',
@@ -156,7 +156,7 @@ export const streamProcessing: Lesson = {
           },
           {
             heading: 'Fiabilité',
-            items: ['État + position sauvegardés ensemble.', '**Exactement une fois** grâce aux points de contrôle.', 'Sorties idempotentes ou transactionnelles.'],
+            items: ['État + position sauvegardés ensemble.', '**Exactement une fois** sur l’état grâce aux points de contrôle.', 'Sorties idempotentes ou transactionnelles.'],
           },
           {
             heading: 'Architecture',

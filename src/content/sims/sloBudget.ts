@@ -77,7 +77,7 @@ export function simulateSlo(config: SimConfig): SimResult {
             ? `${slo.toString().replace('.', ',')} % : plus que la base dont on dépend (${fr(DB_AVAIL, 2)} %)`
             : `budget de ${Math.round(budget)} min, ${Math.round(used)} min consommées`,
     },
-    { label: 'Erreurs du paiement détectées en < 1 jour', ok: detected, detail: detected ? 'repérées en 6 h' : 'repérées par les clients au bout de 2 jours' },
+    { label: 'Erreurs du paiement détectées en < 1 jour', ok: detected, detail: detected ? 'repérées dans la journée' : 'repérées par les clients au bout de 2 jours' },
     { label: `≤ ${MAX_PAGES} alertes dans le mois`, ok: pages <= MAX_PAGES, detail: `${pages} alerte${pages > 1 ? 's' : ''}` },
   ]
   const pass = checks.every((c) => c.ok)
@@ -86,7 +86,7 @@ export function simulateSlo(config: SimConfig): SimResult {
 
 function sloInsight(slo: number, sli: string, alert: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! 99,9 %, c’est 43 minutes d’erreurs permises par mois : assez pour vivre avec une base à 99,95 %. Mesuré sur les vraies requêtes, et avec une alerte sur la vitesse à laquelle le budget fond, la petite fuite du paiement est vue en quelques heures, sans réveiller personne pour une erreur isolée.'
+    return 'Ça tient ! 99,9 %, c’est 43 minutes d’erreurs permises par mois : assez pour vivre avec une base à 99,95 %. Mesuré sur les vraies requêtes, et avec une alerte sur la vitesse à laquelle le budget fond, la petite fuite du paiement est vue dans la journée, sans réveiller personne pour une erreur isolée.'
   if (slo > DB_AVAIL)
     return 'L’API dépend d’une base disponible à 99,95 % : elle ne peut pas faire mieux. Un objectif plus haut que ses dépendances sera raté chaque mois.'
   if (slo < CONTRACT) return 'L’objectif interne doit être plus exigeant que la promesse faite aux clients, pour avoir le temps de réagir avant de la rompre.'
@@ -157,7 +157,7 @@ export const sloBudget: SandboxScenario = {
       options: [
         { value: 'each', label: 'À chaque erreur' },
         { value: 'static', label: 'Erreurs > 1 % pendant 5 min' },
-        { value: 'burn', label: 'Budget qui fond trop vite', hint: 'Burn rate, sur 1 h et sur 6 h.' },
+        { value: 'burn', label: 'Budget qui fond trop vite', hint: 'Burn rate : 1 h et 6 h pour l’astreinte, 3 jours pour un ticket.' },
       ],
     },
   ],

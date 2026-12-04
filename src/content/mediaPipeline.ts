@@ -44,7 +44,7 @@ export const mediaPipeline: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Le fichier envoyé par un créateur n’est pas diffusable tel quel : format exotique, 4K de 3 Go, son mal réglé. Il faut le **transcoder** en plusieurs qualités (1080p, 720p, 480p, 360p), extraire des **miniatures**, parfois des sous-titres.',
-        'C’est un travail lourd : plusieurs minutes de calcul par minute de vidéo en haute qualité.',
+        'C’est un travail lourd en calcul, d’autant plus que la qualité visée est haute et la vidéo longue.',
       ],
       show: sync,
       packets: [upload(0), ...out(1.6, 4)],
@@ -92,15 +92,15 @@ export const mediaPipeline: Lesson = {
       title: 'Découper pour aller plus vite',
       badge: 'À RETENIR',
       body: [
-        'Un film de 2 heures transcodé par une seule machine prend des dizaines de minutes. On le **découpe en segments** de quelques secondes, transcodés **en parallèle** sur des dizaines de machines, puis recollés.',
-        'Le temps de traitement ne dépend plus de la durée de la vidéo, mais du nombre de machines disponibles.',
+        'Sur une seule machine, le temps de transcodage croît avec la durée du film. On le **découpe en morceaux** (chez Netflix, de 30 s à quelques minutes), transcodés **en parallèle** sur de nombreuses machines, puis recollés.',
+        'Le temps de traitement dépend alors surtout du nombre de machines disponibles, beaucoup moins de la durée de la vidéo.',
       ],
       show: async,
-      states: { workers: { badge: '700 segments en parallèle', status: 'ok' } },
+      states: { workers: { badge: '120 morceaux d’1 min en parallèle', status: 'ok' } },
       packets: [...job(0), ...out(1.9, 6)],
       metrics: [
-        { label: 'Film entier', value: 45, unit: 'min', tone: 'danger' },
-        { label: 'En segments', value: 4, unit: 'min', tone: 'success' },
+        { label: 'Film entier (exemple)', value: 45, unit: 'min', tone: 'danger' },
+        { label: 'En morceaux (exemple)', value: 4, unit: 'min', tone: 'success' },
       ],
     },
     {
@@ -109,7 +109,7 @@ export const mediaPipeline: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Un soir de lancement, 60 vidéos arrivent par minute au lieu de 15. La file **amortit** le pic : rien n’est perdu, les vidéos attendent.',
-        'Pour que l’attente reste courte, on ajuste le nombre de machines à la **longueur de la file**, pas au CPU. Des machines préemptibles (spot), bien moins chères, conviennent : un travail interrompu reprend ailleurs.',
+        'Pour que l’attente reste courte, on ajuste le nombre de machines à la **longueur de la file**, pas au CPU. Des machines préemptibles (spot, jusqu’à 90 % moins chères chez AWS) conviennent : un travail interrompu reprend ailleurs.',
       ],
       show: async,
       states: { queue: { badge: '240 en attente', status: 'warn' }, workers: { badge: '4 → 24 machines', status: 'ok', load: 0.7 } },

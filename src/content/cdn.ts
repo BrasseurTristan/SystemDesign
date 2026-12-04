@@ -48,8 +48,8 @@ export const cdn: Lesson = {
       title: 'L’origine est loin',
       badge: 'PROBLÈME',
       body: [
-        'La boutique est hébergée en **Virginie**. Un client à Paris est à **90 ms** d’aller-retour : la lumière dans la fibre ne va pas plus vite.',
-        'Et une page, ce n’est pas un aller-retour : connexion TCP, négociation TLS, puis la requête, soit **3 allers-retours** avant le premier octet. Puis une quarantaine d’images, de CSS et de JS.',
+        'La boutique est hébergée en **Virginie**. Un client à Paris est à environ **90 ms** d’aller-retour : la lumière dans la fibre ne va pas plus vite.',
+        'Et une page, ce n’est pas un aller-retour : connexion TCP, négociation TLS, puis la requête, soit **3 allers-retours** avant le premier octet. Puis des dizaines d’images, de CSS et de JS : la page médiane fait environ 70 requêtes.',
         'Résultat : **~300 ms avant que quoi que ce soit s’affiche**, et la page complète prend plus d’une seconde.',
       ],
       show: far,
@@ -68,7 +68,7 @@ export const cdn: Lesson = {
       title: 'Un serveur près de chez toi',
       badge: 'CONCEPT',
       body: [
-        'Un **CDN** (Content Delivery Network) possède des centaines de serveurs **edge** répartis dans le monde. Le DNS envoie chaque client vers l’edge le plus proche.',
+        'Un **CDN** (Content Delivery Network) possède des centaines de serveurs **edge** répartis dans le monde. Le DNS (ou l’anycast) envoie chaque client vers un edge proche.',
         'L’edge de Paris est à **5 ms**. Les poignées de main TCP et TLS se font avec lui : 3 allers-retours ne coûtent plus que 15 ms.',
       ],
       show: withEdge,
@@ -89,7 +89,7 @@ export const cdn: Lesson = {
       body: [
         'La première fois qu’on demande `logo.png` à Paris, l’edge ne l’a pas : c’est un **miss**. Il va le chercher à l’origine, le renvoie au client **et le garde**.',
         'Tous les visiteurs suivants de la région l’obtiennent directement depuis l’edge : c’est un **hit**.',
-        'Comme les edges sont nombreux, chacun fait ses propres miss. Beaucoup de CDN ajoutent un niveau intermédiaire, le **bouclier d’origine**, pour que l’origine ne reçoive qu’une demande par fichier.',
+        'Comme les edges sont nombreux, chacun fait ses propres miss. Beaucoup de CDN ajoutent un niveau intermédiaire, le **bouclier d’origine**, qui regroupe les miss : dans le meilleur cas, l’origine ne reçoit qu’une demande par fichier.',
       ],
       show: withEdge,
       labels: [{ id: 'l-miss', node: 'edge-paris', text: 'MISS', tone: 'danger', dx: 0, dy: -95 }],
@@ -103,7 +103,7 @@ export const cdn: Lesson = {
       short: 'Hit',
       title: 'Le monde entier, servi localement',
       body: [
-        'Même chose à Tokyo, à 160 ms de la Virginie : l’edge local répond aux hits en quelques millisecondes.',
+        'Même chose à Tokyo, à environ 150 ms de la Virginie : l’edge local répond aux hits en quelques millisecondes.',
         'Avec un taux de hit de 90 %, l’origine ne voit plus qu’**une requête sur dix**. Elle a besoin de moins de serveurs, et la facture de bande passante sortante s’effondre.',
       ],
       show: world,
@@ -139,9 +139,9 @@ export const cdn: Lesson = {
       title: 'Et les pages dynamiques ?',
       badge: 'CONCEPT',
       body: [
-        'Une fiche produit contient un prix et un stock : la cacher un jour, c’est afficher de vieux prix. Mais la cacher **quelques secondes** (`s-maxage=60`) absorbe déjà l’essentiel du trafic d’une page populaire.',
+        'Une fiche produit contient un prix et un stock : la cacher un jour, c’est afficher de vieux prix. Mais la cacher **une minute** (`s-maxage=60`) absorbe déjà l’essentiel du trafic d’une page populaire.',
         'Même ce qui ne se cache pas du tout (panier, paiement) profite de l’edge : il termine TLS près du client, et garde des **connexions chaudes** vers l’origine. Il reste un seul aller-retour long au lieu de trois.',
-        'Pour corriger une erreur tout de suite, on peut aussi **purger** une URL sur tous les edges en quelques secondes.',
+        'Pour corriger une erreur tout de suite, on peut aussi **purger** une URL sur tous les edges : Fastly et Cloudflare annoncent moins de 150 ms, d’autres CDN prennent plus longtemps.',
       ],
       show: withEdge,
       labels: [{ id: 'l-smax', node: 'origin', text: 'Cache-Control: s-maxage=60', tone: 'code', dy: -105 }],
@@ -204,7 +204,7 @@ export const cdn: Lesson = {
           {
             heading: 'Contrôle du cache',
             items: [
-              '`Cache-Control: max-age`, `s-maxage` (pour le CDN seul), `no-store`.',
+              '`Cache-Control: max-age`, `s-maxage` (caches partagés seulement, dont le CDN), `no-store`.',
               'Statiques : **nom avec empreinte** + cache d’un an + `immutable`.',
               'Pages : cache court ou `stale-while-revalidate`. Purge pour les urgences.',
             ],

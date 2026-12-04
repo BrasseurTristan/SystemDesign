@@ -50,7 +50,7 @@ export const deployments: Lesson = {
       badge: 'CONCEPT',
       body: [
         'On remplace les serveurs **un par un** : on en retire un du répartiteur, on le met à jour, on vérifie sa santé, on le remet, et on passe au suivant. Pas de coupure.',
-        'C’est le comportement par défaut de Kubernetes. Mais pendant le déploiement, **v1 et v2 tournent ensemble** : elles doivent être compatibles. Et revenir en arrière demande un nouveau déploiement complet.',
+        'C’est la stratégie par défaut des Deployments Kubernetes (`RollingUpdate`, 25 % de pods en plus ou en moins à la fois). Mais pendant le déploiement, **v1 et v2 tournent ensemble** : elles doivent être compatibles. Et revenir en arrière demande un nouveau déploiement progressif, dans l’autre sens.',
       ],
       show: both,
       states: { v1: { badge: '3 serveurs' }, v2: { badge: '1 serveur' } },
@@ -85,7 +85,7 @@ export const deployments: Lesson = {
       title: 'Revenir en arrière sans attendre un humain',
       badge: 'ASTUCE',
       body: [
-        'Si un humain doit remarquer le problème, comprendre, puis décider, il se passe facilement 20 minutes. Une **analyse automatique du canari** compare les métriques des deux versions et **annule le déploiement** dès qu’elles divergent.',
+        'Si un humain doit remarquer le problème, comprendre, puis décider, il se passe vite de longues minutes (20 dans l’exercice). Une **analyse automatique du canari** compare les métriques des deux versions et **annule le déploiement** dès qu’elles divergent.',
         'Règle d’or : savoir revenir en arrière **plus vite** qu’on ne sait corriger. On corrige ensuite, au calme.',
       ],
       show: both,

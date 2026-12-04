@@ -49,8 +49,8 @@ export const objectStorage: Lesson = {
       title: 'Le stockage objet',
       badge: 'CONCEPT',
       body: [
-        'Un stockage objet (Amazon S3, Google Cloud Storage, MinIO…) range des **objets** : un contenu, une clé (`videos/u812/v42.mp4`) et quelques métadonnées. Pas de dossiers ni de modification partielle : on écrit un objet entier, on le lit, on le supprime.',
-        'En échange : une capacité presque illimitée, un prix bas au Go, et une durabilité annoncée de « onze 9 » (99,999999999 %).',
+        'Un stockage objet (Amazon S3, Google Cloud Storage, MinIO…) range des **objets** : un contenu, une clé (`videos/u812/v42.mp4`) et quelques métadonnées. Pas de vrais dossiers (les « / » font partie de la clé) ni de modification partielle : on écrit un objet entier, on le lit, on le supprime.',
+        'En échange : une capacité presque illimitée, un prix bas au Go, et une durabilité de conception de « onze 9 » (99,999999999 %) annoncée par AWS pour S3.',
       ],
       show: proxy,
       labels: [{ id: 'l-key', node: 'storage', text: 'PUT /videos/u812/v42.mp4', tone: 'code', dx: 0, dy: 95 }],
@@ -73,7 +73,7 @@ export const objectStorage: Lesson = {
       title: 'L’URL présignée',
       badge: 'À RETENIR',
       body: [
-        'Le client demande à l’app la permission d’envoyer. L’app vérifie ses droits et lui renvoie une **URL présignée** : une adresse du stockage, signée avec la clé de l’app, valable quelques minutes et pour **un seul objet**.',
+        'Le client demande à l’app la permission d’envoyer. L’app vérifie ses droits et lui renvoie une **URL présignée** : une adresse du stockage, signée avec les identifiants de l’app, valable une durée courte qu’elle choisit (quelques minutes ; S3 accepte jusqu’à 7 jours) et pour **un seul objet** et une seule opération.',
         'Le client envoie le fichier **directement au stockage**. L’app ne voit passer que de petites requêtes. Même principe pour télécharger un fichier privé.',
       ],
       show: direct,
@@ -87,7 +87,7 @@ export const objectStorage: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Une vidéo de 500 Mo envoyée d’un bloc depuis un téléphone : la connexion coupe dans un tunnel, et tout est à refaire.',
-        'L’**envoi en plusieurs morceaux** (multipart upload) découpe le fichier en parties de 5 à 100 Mo, envoyées en parallèle. Une partie échoue ? On ne renvoie qu’elle. À la fin, le client demande au stockage d’assembler l’objet.',
+        'L’**envoi en plusieurs morceaux** (multipart upload) découpe le fichier en parties envoyées en parallèle (chez S3 : de 5 Mio à 5 Gio, 10 000 parties au plus, conseillé dès 100 Mo). Une partie échoue ? On ne renvoie qu’elle. À la fin, le client demande au stockage d’assembler l’objet.',
       ],
       show: direct,
       packets: [sign(0), put(1), put(1.2), put(1.4, 'err'), put(1.6), put(2.4)],
@@ -97,8 +97,8 @@ export const objectStorage: Lesson = {
       title: 'Ne jamais perdre un fichier',
       badge: 'À RETENIR',
       body: [
-        'Sur des centaines de milliers de disques, il en meurt **tous les jours**. Garder **trois copies** sur trois machines (ou trois zones) protège bien, mais triple la facture.',
-        'Le **codage à effacement** découpe chaque objet en 8 morceaux de données et calcule 4 morceaux de **parité**, répartis sur 12 disques. N’importe quels 8 morceaux suffisent pour tout reconstruire : on survit à 4 pertes pour seulement **+50 %** d’espace.',
+        'Sur des centaines de milliers de disques, il en meurt **tous les jours** : Backblaze a compté plus de 4 300 pannes en 2025 sur environ 340 000 disques. Garder **trois copies** sur trois machines (ou trois zones) protège bien, mais triple la facture.',
+        'Le **codage à effacement** découpe chaque objet en morceaux de données et calcule des morceaux de **parité**. Par exemple, sur 12 disques, MinIO fait par défaut 8 morceaux de données et 4 de parité. N’importe quels 8 morceaux suffisent pour tout reconstruire : on survit à 4 pertes pour seulement **+50 %** d’espace.',
       ],
       show: direct,
       states: { storage: { status: 'ok', badge: '8 + 4 morceaux' } },
@@ -155,7 +155,7 @@ export const objectStorage: Lesson = {
         sections: [
           {
             heading: 'Principe',
-            items: ['Objets immuables : clé + contenu + métadonnées.', 'Capacité illimitée, prix bas au Go.', 'Les métadonnées vivent dans la base.'],
+            items: ['Objets immuables : clé + contenu + métadonnées.', 'Capacité presque illimitée, prix bas au Go.', 'Les métadonnées vivent dans la base.'],
           },
           {
             heading: 'Envoi',
@@ -163,7 +163,7 @@ export const objectStorage: Lesson = {
           },
           {
             heading: 'Durabilité',
-            items: ['Trois copies : simple, ×3 d’espace.', '**Codage à effacement** : 8 + 4, +50 %.', 'Répartir sur plusieurs zones.'],
+            items: ['Trois copies : simple, ×3 d’espace.', '**Codage à effacement** : par ex. 8 + 4, +50 %.', 'Répartir sur plusieurs zones.'],
           },
           {
             heading: 'Coût',

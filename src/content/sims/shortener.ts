@@ -90,7 +90,7 @@ function shortenerInsight(o: { cache: boolean; gen: string; redirect: string; re
   if (o.failPct > 0)
     return 'Un compteur unique en base devient un goulot : chaque création attend le verrou de la même ligne. Pendant la campagne, des créations échouent. Réserve des plages de 1 000 IDs par serveur.'
   if (o.redirect === '301')
-    return 'Une redirection 301 est permanente : le navigateur la garde et ne repasse plus par le service. Moins de charge, mais 60 % des clics deviennent invisibles. Le client veut ses statistiques : 302.'
+    return 'Une redirection 301 est permanente : le navigateur peut la garder en cache et ne plus repasser par le service. Moins de charge, mais 60 % des clics deviennent invisibles. Le client veut ses statistiques : 302.'
   if (o.readP95 > 20)
     return '4 000 redirections/s pour une base qui en lit 2 000 : elle sature. Les liens populaires sont toujours les mêmes, un cache les absorbe.'
   return 'Presque ! Regarde la vérification qui échoue.'
@@ -135,7 +135,7 @@ export const shortener: SandboxScenario = {
       label: 'Code de redirection',
       default: '301',
       options: [
-        { value: '301', label: '301 Moved Permanently', hint: 'Le navigateur la garde en cache.' },
+        { value: '301', label: '301 Moved Permanently', hint: 'Le navigateur peut la garder en cache.' },
         { value: '302', label: '302 Found', hint: 'Chaque clic repasse par le service.' },
       ],
     },

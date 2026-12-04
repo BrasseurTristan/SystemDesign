@@ -55,7 +55,7 @@ export const sharding: Lesson = {
       title: 'Une base que rien ne peut contenir',
       badge: 'PROBLÈME',
       body: [
-        'La messagerie stocke **20 To** de messages et reçoit **2 000 écritures/s**. Aucune machine raisonnable ne tient ce volume, et les répliques n’aident pas : **chacune doit rejouer toutes les écritures** et stocker tout.',
+        'La messagerie stocke **20 To** de messages et reçoit **2 000 écritures/s**. Dans cet exemple, sa machine arrive au bout (disque plein à 96 %), et les répliques n’aident pas : **chacune doit rejouer toutes les écritures** et stocker tout.',
         'La réplication multiplie les lectures. Pour multiplier les **écritures** et le **stockage**, il faut **découper** les données.',
       ],
       show: mono,
@@ -73,7 +73,7 @@ export const sharding: Lesson = {
       body: [
         'On répartit les données sur **plusieurs bases indépendantes**, les **shards**. Chacune contient une partie des utilisateurs, et ne voit qu’une partie du trafic.',
         'Un **routeur** (une bibliothèque dans l’app, ou un proxy) sait, pour chaque requête, **quel shard** contient la donnée.',
-        'Quatre shards : quatre fois plus de stockage, quatre fois plus d’écritures.',
+        'Quatre shards : jusqu’à quatre fois plus de stockage et d’écritures, si la charge est bien répartie.',
       ],
       show: sharded,
       states: badges(['5 To', '5 To', '5 To', '5 To']),
@@ -135,7 +135,7 @@ export const sharding: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Avec `hash % N`, passer de 4 à 5 shards change le résultat pour **environ 80 % des clés** : presque toutes les données doivent déménager.',
-        'Le **hachage cohérent** place shards et clés sur un anneau ; une clé va au shard suivant sur l’anneau. Ajouter un shard ne déplace que **~1/N des clés**, prises à ses voisins.',
+        'Le **hachage cohérent** place shards et clés sur un anneau ; une clé va au shard suivant sur l’anneau. Ajouter un shard ne déplace qu’**une fraction des clés (de l’ordre de 1/N)**, prises à ses voisins sur l’anneau.',
         'En pratique, on découpe souvent en **beaucoup de petites partitions** (par exemple 1 024) réparties sur les machines : on rééquilibre en déplaçant des partitions entières.',
       ],
       show: sharded,
@@ -210,7 +210,7 @@ export const sharding: Lesson = {
         questions: [
           {
             q: 'Comment générer des identifiants uniques sur plusieurs shards ?',
-            a: 'Pas d’auto-incrément local, qui produirait des doublons. On utilise des UUID, ou des identifiants à la Snowflake : horodatage + numéro de machine + compteur, sur 64 bits, triables dans le temps et générés sans coordination.',
+            a: 'Pas d’auto-incrément local, qui produirait des doublons. On utilise des UUID, ou des identifiants à la Snowflake (Twitter) : horodatage + numéro de machine + compteur, sur 64 bits, à peu près triables dans le temps et générés sans coordination.',
           },
           {
             q: 'Comment faire une transaction qui touche deux shards ?',

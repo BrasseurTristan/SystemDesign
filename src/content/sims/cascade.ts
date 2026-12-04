@@ -102,7 +102,7 @@ function cascadeInsight(o: { timeoutKey: string; breaker: boolean; fallback: boo
   if (o.payPct < 99)
     return o.timeoutKey === 'none'
       ? 'Sans délai, chaque page attend les recommandations pour toujours. En 2 secondes, les 200 threads sont bloqués et même le paiement, qui n’a rien à voir, tombe. Une panne en cascade.'
-      : 'Un délai de 30 s ne sert à rien ici : 100 pages/s × 30 s = 3 000 threads nécessaires. Le délai doit être proche du temps de réponse normal du service.'
+      : 'Un délai de 30 s ne sert à rien ici : 100 pages/s × 30 s = 3 000 threads nécessaires. Le délai doit se régler d’après la latence normale du service (un percentile élevé), pas « au cas où ».'
   if (o.p95 > 300)
     return 'Le délai court sauve le site, mais chaque page attend encore 500 ms un service qu’on sait mort. Un disjoncteur arrête d’appeler après quelques échecs et répond tout de suite.'
   if (!o.fallback)

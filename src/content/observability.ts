@@ -91,7 +91,7 @@ export const observability: Lesson = {
       title: 'Les traces : le trajet d’une requête',
       badge: 'CONCEPT',
       body: [
-        'Une **trace** suit une requête à travers tous les services. Chaque étape est un **span**, avec son début et sa durée ; un identifiant de trace est transmis dans les en-têtes (standard **OpenTelemetry**).',
+        'Une **trace** suit une requête à travers tous les services. Chaque étape est un **span**, avec son début et sa durée ; un identifiant de trace est transmis dans les en-têtes (`traceparent`, standard **W3C Trace Context**, utilisé par défaut par **OpenTelemetry**).',
         'Affichée en cascade, elle montre d’un coup d’œil où le temps est passé : ici, 3 s sur 3,1 s chez le prestataire.',
       ],
       show: base,
@@ -118,8 +118,8 @@ export const observability: Lesson = {
       title: 'L’observabilité a un coût',
       badge: 'À RETENIR',
       body: [
-        'Tracer 100 % des requêtes et tout journaliser peut coûter plus cher que les serveurs eux-mêmes. On **échantillonne** : garder 1 % des traces au hasard, et **toutes** celles qui sont lentes ou en erreur (échantillonnage en fin de trace).',
-        'Attention aussi à la **cardinalité** des métriques : une étiquette `user_id` crée une série par utilisateur. Les étiquettes restent en petit nombre (service, route, code HTTP).',
+        'Tracer 100 % des requêtes et tout journaliser coûte cher (dans cet exemple, 12 000 € par mois). On **échantillonne** : garder 1 % des traces au hasard, et **toutes** celles qui sont lentes ou en erreur (échantillonnage en fin de trace).',
+        'Attention aussi à la **cardinalité** des métriques : une étiquette `user_id` crée une série par utilisateur. Prometheus déconseille ces étiquettes à valeurs illimitées : on garde service, route, code HTTP.',
       ],
       show: all,
       packets: [trip(0), trip(0.6), toOncall('gw', 0.3), toOncall('pay', 0.9)],

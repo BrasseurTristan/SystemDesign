@@ -41,7 +41,7 @@ export const eventLog: Lesson = {
       title: 'Une file ou un journal ?',
       badge: 'À RETENIR',
       body: [
-        'Dans une **file** classique, un message lu et acquitté **disparaît**. Dans un **journal** (Kafka, Pulsar, Kinesis), les événements sont **ajoutés à la fin** et **restent** pendant la durée de rétention (7 jours, ou pour toujours).',
+        'Dans une **file** classique, un message lu et acquitté **disparaît**. Dans un **journal** (Kafka, Kinesis), les événements sont **ajoutés à la fin** et **restent**, lus ou non, pendant la durée de rétention (7 jours par défaut dans Kafka, voire sans limite ; 24 h par défaut dans Kinesis).',
         'Chaque lecteur retient sa **position** (offset) : il peut lire en retard, relire depuis le début, et un nouveau service peut rejouer tout l’historique.',
       ],
       show: one,
@@ -65,7 +65,7 @@ export const eventLog: Lesson = {
       title: 'Les partitions',
       badge: 'À RETENIR',
       body: [
-        'Un sujet (topic) est découpé en **partitions** : plusieurs journaux indépendants, répartis sur plusieurs machines. Le producteur choisit la partition grâce à une **clé** : `hachage(clé) mod 12`.',
+        'Un sujet (topic) est découpé en **partitions** : plusieurs journaux indépendants, répartis sur plusieurs machines. Le producteur choisit la partition grâce à une **clé** : `hachage(clé) mod 12` (Kafka utilise le hachage murmur2).',
         'L’**ordre n’est garanti que dans une partition**. Avec la clé `commande_id`, tous les événements d’une commande tombent dans la même partition et restent dans l’ordre ; sans clé, « payée » peut être traitée avant « créée ».',
       ],
       show: all,
@@ -79,7 +79,7 @@ export const eventLog: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Les consommateurs d’un même **groupe** se partagent les partitions : chacune est lue par **un seul** membre du groupe. 12 partitions, 3 consommateurs : 4 chacun. Un consommateur tombe ? Ses partitions sont **réattribuées** aux autres.',
-        'Conséquence : on ne peut pas avoir plus de lecteurs utiles que de partitions. On en prévoit donc assez dès le départ. Un autre groupe (la facturation) relit tout de son côté, avec ses propres positions.',
+        'Conséquence : on ne peut pas avoir plus de lecteurs utiles que de partitions. On en prévoit donc assez dès le départ. Un autre groupe (la facturation) relit tout de son côté, avec ses propres positions. (Kafka 4 ajoute des « groupes de partage » qui lèvent cette limite, au prix de l’ordre.)',
       ],
       show: all,
       states: { c1: { badge: 'partitions 0 à 3', status: 'ok' }, c2: { badge: 'partitions 4 à 7', status: 'ok' }, c3: { badge: 'partitions 8 à 11', status: 'ok' } },
@@ -157,7 +157,7 @@ export const eventLog: Lesson = {
         questions: [
           {
             q: 'Kafka ou RabbitMQ ?',
-            a: 'RabbitMQ est une file : chaque message est une tâche, distribuée puis supprimée, avec du routage fin. Kafka est un journal : les événements restent, plusieurs groupes les relisent à leur rythme, avec un débit très élevé et un ordre par partition. Je prends Kafka pour diffuser des événements métier, une file pour répartir des tâches.',
+            a: 'RabbitMQ est d’abord une file (il propose aussi des « streams » en journal) : chaque message est une tâche, distribuée puis supprimée, avec du routage fin. Kafka est un journal : les événements restent, plusieurs groupes les relisent à leur rythme, avec un débit très élevé et un ordre par partition. Je prends Kafka pour diffuser des événements métier, une file pour répartir des tâches.',
           },
           {
             q: 'Comment garantir l’ordre des événements d’un utilisateur ?',

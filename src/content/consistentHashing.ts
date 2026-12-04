@@ -57,7 +57,7 @@ export const consistentHashing: Lesson = {
       title: 'L’anneau de hachage',
       badge: 'CONCEPT',
       body: [
-        'On imagine les valeurs de hachage disposées en **cercle**, de 0 à 2³² − 1. On place chaque **serveur** sur le cercle en hachant son nom, et chaque **clé** en hachant la clé.',
+        'On imagine les valeurs de hachage disposées en **cercle**, par exemple de 0 à 2³² − 1. On place chaque **serveur** sur le cercle en hachant son nom, et chaque **clé** en hachant la clé.',
         'Une clé appartient au **premier serveur rencontré** en tournant dans le sens des aiguilles d’une montre.',
       ],
       show: four,
@@ -97,7 +97,7 @@ export const consistentHashing: Lesson = {
       title: 'Les nœuds virtuels',
       badge: 'À RETENIR',
       body: [
-        'On place chaque serveur **à de nombreux endroits** du cercle : `cache-1#0`, `cache-1#1`… jusqu’à 100 ou 200 points. Les arcs se compensent et chaque serveur reçoit presque la même part.',
+        'On place chaque serveur **à de nombreux endroits** du cercle : `cache-1#0`, `cache-1#1`… des dizaines à des centaines de points (ici 200 ; Cassandra en met 16 par défaut depuis sa version 4.0, 256 avant). Les arcs se compensent et chaque serveur reçoit presque la même part.',
         'Quand un serveur part, ses clés se répartissent entre **tous** les autres. Et une machine deux fois plus puissante reçoit simplement deux fois plus de points.',
       ],
       show: five,
@@ -110,7 +110,7 @@ export const consistentHashing: Lesson = {
       title: 'Où on le retrouve',
       badge: 'ASTUCE',
       body: [
-        'Les clients **Memcached** et **Redis Cluster** (avec ses slots), **Cassandra** et **DynamoDB** pour répartir les partitions, les répartiteurs de charge qui veulent garder un client sur le même serveur, les **CDN**.',
+        'Les clients **Memcached** (algorithme ketama), **Cassandra** et **Dynamo** (le système d’Amazon décrit en 2007) pour répartir les partitions, les répartiteurs de charge comme **Envoy** qui veulent garder un client sur le même serveur, et les **caches web**, son usage d’origine (Karger et al., 1997). **Redis Cluster**, lui, ne l’utilise pas : il découpe les clés en 16 384 slots fixes.',
         'Pour la réplication, on stocke chaque clé sur les **N serveurs suivants** de l’anneau. Variante plus simple à coder : le **hachage de rendez-vous** (chaque clé choisit le serveur au meilleur score).',
       ],
       show: five,
@@ -159,11 +159,11 @@ export const consistentHashing: Lesson = {
           },
           {
             heading: 'Nœuds virtuels',
-            items: ['100 à 200 points par serveur : charge équilibrée.', 'Un serveur qui part répartit sa charge sur tous.', 'Poids : plus de points pour les grosses machines.'],
+            items: ['Des dizaines à des centaines de points par serveur : charge équilibrée.', 'Un serveur qui part répartit sa charge sur tous.', 'Poids : plus de points pour les grosses machines.'],
           },
           {
             heading: 'Usages',
-            items: ['Caches distribués, Cassandra, DynamoDB, CDN.', 'Réplication : N serveurs suivants sur l’anneau.', 'Alternative : hachage de rendez-vous.'],
+            items: ['Caches distribués (Memcached), Cassandra, Dynamo, Envoy.', 'Réplication : N serveurs suivants sur l’anneau.', 'Alternative : hachage de rendez-vous.'],
           },
         ],
         questions: [

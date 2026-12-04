@@ -49,7 +49,7 @@ export function simulateTokens(config: SimConfig): SimResult {
   }
 
   const checks = [
-    { label: 'Chaque service vérifie sans appel central', ok: !centralCalls, detail: centralCalls ? 'chaque requête relit la session : 12 ms et une base saturée' : 'signature vérifiée localement en 0,1 ms' },
+    { label: 'Chaque service vérifie sans appel central', ok: !centralCalls, detail: centralCalls ? 'chaque requête relit la session : dans ce scénario, 12 ms et une base saturée' : 'signature vérifiée localement (0,1 ms dans ce scénario)' },
     {
       label: `Jeton volé inutilisable en ≤ ${MAX_REVOKE} min`,
       ok: stolenMinutes <= MAX_REVOKE,
@@ -63,7 +63,7 @@ export function simulateTokens(config: SimConfig): SimResult {
 
 function tokensInsight(kind: string, life: string, client: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Chaque service vérifie la signature du jeton sans appeler personne. Le jeton d’accès ne vit que 15 minutes : une fois le renouvellement révoqué, un voleur est bloqué rapidement. Et le cookie HttpOnly est hors de portée d’un script injecté.'
+    return 'Ça tient ! Chaque service vérifie la signature du jeton sans appeler personne. Le jeton d’accès ne vit ici que 15 minutes : une fois le renouvellement révoqué, un voleur est bloqué rapidement. Et le cookie HttpOnly est hors de portée d’un script injecté.'
   if (kind === 'session')
     return 'Avec une session en base, chacun des 20 services relit la session à chaque requête : la base des sessions devient le point chaud du système. Un jeton signé se vérifie sur place.'
   if (life === 'long')
@@ -95,7 +95,7 @@ export const tokensSim: SandboxScenario = {
   id: 'tokens',
   title: 'Construis-le : rester connecté sans risque',
   situation: [
-    'Une application web : **20 services** doivent savoir qui fait chaque requête, 50 000 fois par seconde.',
+    'Une application web : **20 services** doivent savoir qui fait chaque requête, 50 000 fois par seconde. Hypothèse de l’exercice : sous cette charge, relire une session en base coûte 12 ms, vérifier une signature 0,1 ms.',
     'À t = 5 s, le jeton d’un client est **volé**. Le client se déconnecte de partout : il faut que le voleur soit bloqué vite.',
     'Choisis le type de jeton, sa durée de vie, et où le navigateur le garde.',
   ],

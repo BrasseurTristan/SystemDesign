@@ -100,7 +100,7 @@ export const autoscaling: Lesson = {
       title: 'Un serveur ne démarre pas en une seconde',
       badge: 'PROBLÈME',
       body: [
-        'À 20 h, une **vente flash** commence : le trafic double en trois minutes. L’autoscaler réagit tout de suite… mais une nouvelle machine met **3 à 5 minutes** à démarrer, charger l’application et passer les health checks.',
+        'À 20 h, une **vente flash** commence : le trafic double en trois minutes. L’autoscaler réagit tout de suite… mais une nouvelle machine met souvent **plusieurs minutes** à démarrer, charger l’application et passer les health checks.',
         'Pendant ce temps, les serveurs existants saturent et des requêtes échouent. L’autoscaling **réagit** ; il ne **prévoit** pas.',
       ],
       show: withMon(5),
@@ -125,7 +125,7 @@ export const autoscaling: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Si l’autoscaler retire un serveur dès que la charge baisse un instant, il le relance une minute plus tard : c’est le **flapping**, et chaque démarrage coûte.',
-        'On ajoute donc un **cooldown** : après une réduction, on attend (5 à 10 min) avant la suivante. On **monte vite et on descend lentement**.',
+        'On ajoute donc un **cooldown** : après une réduction, on attend quelques minutes avant la suivante (5 min par défaut pour le cooldown d’AWS Auto Scaling comme pour la fenêtre de stabilisation de Kubernetes). On **monte vite et on descend lentement**.',
       ],
       show: withMon(4),
       states: { ...loadAll(3, 0.55), s4: { badge: 'retrait dans 8 min', status: 'warn', load: 0.2 } },
@@ -192,8 +192,8 @@ export const autoscaling: Lesson = {
           {
             heading: 'Politiques',
             items: [
-              '**Suivi de cible** : garder le CPU (ou req/serveur) vers 60–70 %.',
-              '**Par paliers** : +2 au-dessus de 80 %, +4 au-dessus de 95 %.',
+              '**Suivi de cible** : garder le CPU (ou req/serveur) près d’une cible, par exemple 60–70 %.',
+              '**Par paliers** : par exemple +2 au-dessus de 80 %, +4 au-dessus de 95 %.',
               '**Programmée** : pour les pics connus. **Prédictive** : à partir de l’historique.',
             ],
           },

@@ -151,7 +151,7 @@ export const queues: Lesson = {
       body: [
         'Dans une **file**, chaque message est traité par **un** worker, puis disparaît.',
         'Avec la **publication/abonnement** (Kafka, SNS…), l’API publie un événement « commande 812 créée », et **chaque service abonné** en reçoit une copie : e-mail, stock, statistiques. Ajouter un abonné ne demande aucun changement dans l’API.',
-        'Kafka garde en plus les événements plusieurs jours : un nouveau service peut les **relire depuis le début**.',
+        'Kafka garde en plus les événements après leur lecture, pendant une durée réglable par topic (7 jours par défaut) : un nouveau service peut les **relire depuis le début** de cette période.',
       ],
       show: queued(3),
       labels: [

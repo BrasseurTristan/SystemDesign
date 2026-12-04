@@ -66,7 +66,7 @@ export const urlShortener: Lesson = {
       title: 'Les ordres de grandeur',
       badge: 'CONCEPT',
       body: [
-        '**100 M** de nouveaux liens par mois : 100 M ÷ 2,5 M s ≈ **40 créations/s**. On lit bien plus qu’on n’écrit : ratio **100 pour 1**, soit **4 000 redirections/s**.',
+        'Hypothèses de l’exercice : **100 M** de nouveaux liens par mois, soit 100 M ÷ 2,6 M s ≈ **40 créations/s**. On lit bien plus qu’on n’écrit : prenons un ratio **100 pour 1**, soit **4 000 redirections/s**.',
         'Sur 5 ans : 6 milliards de liens × ~500 octets = **3 To**. C’est un gros volume pour une seule machine, mais un petit pour un stockage clé-valeur distribué.',
       ],
       show: withDb,
@@ -98,7 +98,7 @@ export const urlShortener: Lesson = {
       title: 'Combien de caractères ?',
       badge: 'ASTUCE',
       body: [
-        'On encode en **base62** : `a-z`, `A-Z`, `0-9`, sans caractères ambigus pour une URL. Chaque caractère offre 62 possibilités.',
+        'On encode en **base62** : `a-z`, `A-Z`, `0-9`, aucun caractère à échapper dans une URL. Chaque caractère offre 62 possibilités.',
         '6 caractères : 62⁶ ≈ **57 milliards**. 7 caractères : 62⁷ ≈ **3 500 milliards**. Pour 6 milliards de liens, 7 caractères laissent une marge énorme.',
       ],
       show: withDb,
@@ -122,8 +122,8 @@ export const urlShortener: Lesson = {
       title: '301 ou 302 ?',
       badge: 'À RETENIR',
       body: [
-        '**301** (permanente) : le navigateur garde la redirection et ne repasse plus par le service. Moins de charge… mais **les clics suivants deviennent invisibles**.',
-        '**302** (temporaire) : chaque clic repasse par le service, qui peut le compter. C’est ce qu’utilisent les raccourcisseurs qui vendent des statistiques.',
+        '**301** (permanente) : la réponse peut être mise en cache par défaut ; le navigateur garde alors la redirection et ne repasse plus par le service. Moins de charge… mais **les clics suivants deviennent invisibles**.',
+        '**302** (temporaire) : elle n’est pas mise en cache sans en-tête explicite, donc chaque clic repasse par le service, qui peut le compter. C’est le choix logique quand on vend des statistiques.',
         'Le comptage ne doit pas ralentir la redirection : on envoie un événement **asynchrone** (dans une file) vers le stockage des clics.',
       ],
       show: [...withDb, 'stats', 'e-app-stats'],
@@ -134,8 +134,8 @@ export const urlShortener: Lesson = {
       title: 'Des redirections en quelques millisecondes',
       badge: 'CONCEPT',
       body: [
-        'Les clics suivent une loi de puissance : un lien partagé dans un tweet populaire reçoit des millions de clics, la plupart presque aucun.',
-        'Un **cache** (Redis, LRU) devant la base sert **~90 %** des redirections en 1 ms. La base ne reçoit plus que les liens froids.',
+        'Les clics sont très inégalement répartis : un lien partagé dans un tweet populaire peut recevoir des millions de clics, la plupart presque aucun.',
+        'Un **cache** (Redis, LRU) devant la base sert l’essentiel des redirections (**~90 %** dans cet exemple) en environ 1 ms. La base ne reçoit plus que les liens froids.',
       ],
       show: [...withDb, 'cache', 'e-app-cache'],
       states: { cache: { badge: '90 % hit', status: 'ok' }, db: { badge: '400 lectures/s' } },
@@ -147,7 +147,7 @@ export const urlShortener: Lesson = {
       title: 'Où ranger 6 milliards de liens',
       badge: 'CONCEPT',
       body: [
-        'Une base **clé-valeur** (DynamoDB, Cassandra) colle parfaitement : un accès par clé, des milliards de lignes, une croissance horizontale.',
+        'Une base **clé-valeur** ou orientée colonnes (DynamoDB, Cassandra) colle parfaitement : un accès par clé, des milliards de lignes, une croissance horizontale.',
         'On **sharde par code** : comme les codes sont répartis uniformément, la charge l’est aussi. Les clics vont dans un stockage analytique séparé.',
         'Bonus d’entretien : expiration des liens, codes personnalisés (`/promo-noel`, à vérifier contre les doublons), filtrage des URL malveillantes.',
       ],
@@ -207,7 +207,7 @@ export const urlShortener: Lesson = {
           {
             heading: 'Lecture',
             items: [
-              '**Cache** LRU devant la base (loi de puissance des clics).',
+              '**Cache** LRU devant la base (quelques liens concentrent les clics).',
               'Base **clé-valeur**, shardée par code.',
               '**302** pour compter ; événements de clic **asynchrones**.',
             ],

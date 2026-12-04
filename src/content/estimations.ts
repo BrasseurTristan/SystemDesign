@@ -77,8 +77,8 @@ export const estimations: Lesson = {
       title: 'Dimensionner pour le pic',
       badge: 'ASTUCE',
       body: [
-        'Le trafic n’est pas plat : le soir, il vaut **2 à 3 fois la moyenne**. On dimensionne pour le pic : 2 000 × 3 ≈ **6 000 req/s**.',
-        'Un serveur d’application traite de l’ordre de **1 000 req/s** pour une requête simple. Il faut donc ~6 serveurs, et on en prévoit **8 à 10** pour encaisser une panne ou un déploiement.',
+        'Le trafic n’est pas plat : faute d’historique, on suppose souvent que le pic vaut **2 à 3 fois la moyenne**. On dimensionne pour le pic : 2 000 × 3 ≈ **6 000 req/s**.',
+        'Hypothèse : un serveur d’application traite **1 000 req/s** pour une requête simple (le vrai chiffre dépend du code, il se mesure). Il faut donc ~6 serveurs, et on en prévoit **8 à 10** pour encaisser une panne ou un déploiement.',
       ],
       show: base,
       states: { app: { status: 'hot', badge: '× 8 serveurs' } },
@@ -95,7 +95,7 @@ export const estimations: Lesson = {
       title: 'Lectures contre écritures',
       badge: 'CONCEPT',
       body: [
-        'Sur un réseau social, on **regarde** beaucoup plus qu’on ne **publie** : un ratio de **100 lectures pour 1 écriture** est courant.',
+        'Sur un réseau social, on **regarde** beaucoup plus qu’on ne **publie** : supposons un ratio de **100 lectures pour 1 écriture** (une hypothèse à valider avec les vraies données).',
         'Sur 6 000 req/s au pic, cela fait ~60 écritures/s seulement. La base encaisse facilement les écritures ; ce sont les **lectures** qu’il faudra soulager (cache, répliques).',
         'Ce ratio oriente tout le reste de la conception : un système qui lit beaucoup et un système qui écrit beaucoup ne se construisent pas pareil.',
       ],
@@ -149,15 +149,15 @@ export const estimations: Lesson = {
       title: 'Les ordres de grandeur à connaître',
       badge: 'À RETENIR',
       body: [
-        'Lire en **mémoire** : ~100 ns. Lire sur **SSD** : ~100 µs (mille fois plus). Aller-retour **dans le même datacenter** : ~0,5 ms. **Paris ↔ New York** : ~80 ms.',
-        'Ces chiffres expliquent la plupart des choix : on met en cache en mémoire parce que c’est 1 000 fois plus rapide, et on rapproche les données des utilisateurs parce que la lumière ne va pas plus vite.',
+        'D’après les chiffres popularisés par Jeff Dean : lire en **mémoire** : ~100 ns. Lire 4 Ko au hasard sur **SSD** : ~150 µs (plus de mille fois plus). Aller-retour **dans le même datacenter** : ~0,5 ms. Mesuré : **Paris ↔ New York** ≈ 75 ms.',
+        'Ces chiffres expliquent la plupart des choix : on met en cache en mémoire parce que c’est plus de 1 000 fois plus rapide, et on rapproche les données des utilisateurs parce que la lumière ne va pas plus vite.',
       ],
       show: all,
       labels: [
         { id: 'l-ram', node: 'app', text: 'mémoire · 100 ns', tone: 'code', dy: 95 },
-        { id: 'l-ssd', node: 'db', text: 'SSD · 100 µs', tone: 'code', dy: 95 },
+        { id: 'l-ssd', node: 'db', text: 'SSD · 150 µs', tone: 'code', dy: 95 },
         { id: 'l-dc', node: 'objects', text: 'même DC · 0,5 ms', tone: 'code', dx: 150, dy: 0 },
-        { id: 'l-ocean', node: 'cdn', text: 'Paris ↔ NY · 80 ms', tone: 'code', dx: -150, dy: 0 },
+        { id: 'l-ocean', node: 'cdn', text: 'Paris ↔ NY · 75 ms', tone: 'code', dx: -150, dy: 0 },
       ],
     },
     {
@@ -215,9 +215,9 @@ export const estimations: Lesson = {
           {
             heading: 'Latences',
             items: [
-              'Mémoire **100 ns** · SSD **100 µs** · disque dur **10 ms**.',
-              'Même datacenter **0,5 ms** · même continent **20–40 ms** · intercontinental **80–200 ms**.',
-              'Un serveur web : **~1 000 req/s** simples ; une base SQL : quelques milliers de requêtes indexées/s.',
+              'Mémoire **100 ns** · SSD **150 µs** · disque dur **10 ms** (recherche).',
+              'Même datacenter **0,5 ms** · même continent **~15–50 ms** · intercontinental **~70–200 ms**.',
+              'Hypothèses d’entretien, à mesurer : un serveur web **~1 000 req/s** simples ; une base SQL, quelques milliers de requêtes indexées/s.',
             ],
           },
           {
@@ -236,7 +236,7 @@ export const estimations: Lesson = {
           },
           {
             q: 'Pourquoi arrondir 86 400 à 100 000 ?',
-            a: 'Pour calculer de tête sans perdre l’ordre de grandeur (l’erreur est de 15 %). En entretien, l’important est la démarche et les hypothèses, pas la troisième décimale.',
+            a: 'Pour calculer de tête sans perdre l’ordre de grandeur (l’écart est d’environ 15 %). En entretien, l’important est la démarche et les hypothèses, pas la troisième décimale.',
           },
         ],
       },

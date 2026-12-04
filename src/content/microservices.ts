@@ -65,7 +65,7 @@ export const microservices: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Avant de découper en services, on découpe **le code** : des modules aux frontières strictes, chacun avec ses tables, qui ne se parlent que par des interfaces publiques.',
-        'Beaucoup d’entreprises s’arrêtent là, avec succès. Et si un jour il faut extraire un service, les frontières sont déjà tracées.',
+        'Certaines entreprises s’arrêtent là, avec succès : Shopify a ainsi structuré son grand monolithe en composants plutôt que de le découper en microservices. Et si un jour il faut extraire un service, les frontières sont déjà tracées.',
       ],
       show: mono,
       states: { mono: { badge: 'catalogue · panier · commandes · recherche' } },
@@ -99,13 +99,13 @@ export const microservices: Lesson = {
       title: 'Ce que coûtent les microservices',
       badge: 'PROBLÈME',
       body: [
-        'Chaque appel passe par le **réseau** : plus lent, et il peut échouer. Si la commande appelle le catalogue, puis le panier, puis la recherche, à 99,9 % chacun, elle n’est plus qu’à ~99,6 %.',
+        'Chaque appel passe par le **réseau** : plus lent, et il peut échouer. Si la commande appelle le catalogue, puis le panier, puis la recherche, et que ces quatre services sont chacun disponibles à 99,9 %, elle n’est plus qu’à ~99,6 % (0,999⁴).',
         'Il faut aussi des traces distribuées, des déploiements automatisés, des sagas pour la cohérence… C’est un coût d’organisation autant que technique.',
       ],
       show: own,
       states: { cat: { status: 'down' }, order: { badge: 'attend le catalogue', status: 'hot' } },
       packets: [svcReq('order', 0, undefined, 'err'), { path: ['order', 'gw', 'cat'], kind: 'err', delay: 0.6, dur: 1, stopAt: 0.9 }],
-      metrics: [{ label: '4 appels à 99,9 %', value: 99.6, unit: '%', decimals: 1, tone: 'warn' }],
+      metrics: [{ label: '4 services à 99,9 %', value: 99.6, unit: '%', decimals: 1, tone: 'warn' }],
     },
     {
       short: 'Événements',
@@ -113,7 +113,7 @@ export const microservices: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Au lieu d’appeler le catalogue à chaque commande, le service Commandes **écoute** ses événements (« prix modifié ») et garde une **copie** des prix dont il a besoin.',
-        'Si le catalogue tombe, les commandes continuent. En échange, la copie peut avoir quelques secondes de retard : une cohérence à terme, acceptable pour beaucoup de données.',
+        'Si le catalogue tombe, les commandes continuent. En échange, la copie peut avoir un peu de retard (quelques secondes, par exemple) : une cohérence à terme, acceptable pour beaucoup de données.',
       ],
       show: evented,
       states: { cat: { status: 'down' }, order: { badge: 'copie locale des prix', status: 'ok' } },

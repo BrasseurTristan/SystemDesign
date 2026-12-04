@@ -71,17 +71,13 @@ export const authTokens: Lesson = {
       title: 'Le jeton signé (JWT)',
       badge: 'À RETENIR',
       body: [
-        'Un **JWT** contient l’identité et une date d’expiration, **signés** par le service d’authentification : `en-tête.contenu.signature`. Tout service qui connaît la clé publique vérifie la signature **sur place**, sans appel réseau.',
+        'Un **JWT** contient l’identité et une date d’expiration, **signés** par le service d’authentification : `en-tête.contenu.signature`. Avec une signature asymétrique (RS256, ES256…), tout service qui connaît la clé publique vérifie la signature **sur place**, sans appel réseau.',
         'Le contenu est encodé, **pas chiffré** : n’importe qui peut le lire. On n’y met donc rien de secret.',
       ],
       show: front,
       labels: [{ id: 'l-jwt', node: 'api', text: '{ "sub": "42", "role": "client", "exp": 1767225600 }', tone: 'code', dx: 150, dy: -115 }],
       states: { api: { badge: 'signature vérifiée sur place', status: 'ok' } },
       packets: jwtReq(0),
-      metrics: [
-        { label: 'Session en base', value: 12, unit: 'ms', tone: 'warn' },
-        { label: 'JWT', value: 0.1, unit: 'ms', decimals: 1, tone: 'success' },
-      ],
     },
     {
       short: 'Révoquer',
@@ -100,8 +96,8 @@ export const authTokens: Lesson = {
       title: 'Jeton court, renouvellement révocable',
       badge: 'À RETENIR',
       body: [
-        'Le **jeton d’accès** ne vit que **15 minutes**. Pour en obtenir un nouveau, le client présente un **jeton de renouvellement** (refresh token), gardé et vérifié par le service d’authentification seulement.',
-        'Révoquer, c’est refuser le renouvellement : le voleur est bloqué en 15 minutes au plus. Et à chaque renouvellement, on remplace le jeton de renouvellement : si un ancien est réutilisé, c’est un vol, on coupe tout.',
+        'Le **jeton d’accès** ne vit que quelques minutes, par exemple **15 minutes**. Pour en obtenir un nouveau, le client présente un **jeton de renouvellement** (refresh token), gardé et vérifié par le service d’authentification seulement.',
+        'Révoquer, c’est refuser le renouvellement : le voleur est bloqué en 15 minutes au plus. Et à chaque renouvellement, on remplace le jeton de renouvellement : si un ancien est réutilisé, c’est le signe d’un vol, on révoque le jeton actif.',
       ],
       show: withAttacker,
       states: { auth: { badge: 'renouvellement refusé', status: 'ok' }, attacker: { badge: 'expiré après 15 min', status: 'ok' } },
@@ -113,7 +109,7 @@ export const authTokens: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Dans `localStorage`, tout script de la page peut le lire : une seule faille **XSS** (un script injecté) et il part chez l’attaquant.',
-        'Dans un cookie **HttpOnly** (illisible en JavaScript), **Secure** (HTTPS seulement) et **SameSite** (pas envoyé depuis un autre site, contre le CSRF). Sur mobile, on utilise le trousseau sécurisé du système.',
+        'Dans un cookie **HttpOnly** (illisible en JavaScript), **Secure** (HTTPS seulement) et **SameSite** (pas envoyé, ou seulement sur une navigation simple, quand la requête vient d’un autre site : contre le CSRF). Sur mobile, on utilise le trousseau sécurisé du système.',
       ],
       show: withAttacker,
       labels: [{ id: 'l-cookie', node: 'client', text: 'Set-Cookie: at=…; HttpOnly; Secure; SameSite=Lax', tone: 'code', dx: 0, dy: -105 }],
@@ -163,7 +159,7 @@ export const authTokens: Lesson = {
           },
           {
             heading: 'Durée de vie',
-            items: ['Accès court (5 à 15 min).', 'Renouvellement révocable, remplacé à chaque usage.', 'Réutilisation d’un ancien = vol.'],
+            items: ['Accès court (quelques minutes).', 'Renouvellement révocable, remplacé à chaque usage.', 'Réutilisation d’un ancien = vol : on révoque.'],
           },
           {
             heading: 'Navigateur',

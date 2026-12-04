@@ -68,11 +68,11 @@ export const batchProcessing: Lesson = {
       title: 'Une machine ne suffit pas',
       badge: 'PROBLÈME',
       body: [
-        'Une machine lit au mieux quelques centaines de Mo par seconde : 2 To, c’est plus d’une heure **rien que pour lire**, et bien plus pour décoder et calculer.',
+        'Un disque cloud courant (volume EBS gp3 d’AWS) lit 125 Mio/s de base, 2 000 Mio/s au plus : 2 To, c’est entre un quart d’heure et plus de quatre heures **rien que pour lire**, et bien plus pour décoder et calculer.',
         'Quand les données grandissent, le calcul déborde sur la journée. Il faut faire travailler beaucoup de machines en même temps.',
       ],
       show: lakeOne,
-      states: { m1: { status: 'hot', badge: '40 h de calcul', load: 1 } },
+      states: { m1: { status: 'hot', badge: 'des heures de calcul', load: 1 } },
       packets: [scan('lake', 'm1', 0), scan('lake', 'm1', 0.6), scan('lake', 'm1', 1.2)],
     },
     {
@@ -81,7 +81,7 @@ export const batchProcessing: Lesson = {
       badge: 'À RETENIR',
       body: [
         'Les données sont déjà découpées en **blocs**. **Map** : chaque machine lit ses blocs et produit des paires `(produit, montant)`. **Shuffle** : les paires d’un même produit sont envoyées à la même machine. **Reduce** : chaque machine additionne ses produits.',
-        'Le calcul va aux données, pas l’inverse. Spark reprend l’idée en gardant les étapes intermédiaires en mémoire, bien plus vite que le MapReduce d’origine.',
+        'Le calcul va aux données, pas l’inverse. Spark reprend l’idée en gardant les étapes intermédiaires en mémoire : jusqu’à 20 fois plus vite que Hadoop MapReduce sur des calculs itératifs, selon l’article d’origine.',
       ],
       show: lakeAll,
       labels: [{ id: 'l-mr', node: 'm1', text: 'map → (vélo, 499) · shuffle · reduce → vélo : 1,2 M€', tone: 'code', dx: 0, dy: -105 }],
@@ -93,14 +93,14 @@ export const batchProcessing: Lesson = {
       badge: 'CONCEPT',
       body: [
         'En JSON ou CSV, chaque ligne contient toutes les colonnes : pour additionner un montant, on lit et décode **tout**. Un format **en colonnes** (Parquet, ORC) range chaque colonne à part, compressée : on ne lit que `produit`, `pays` et `montant`.',
-        'Et si les fichiers sont **rangés par date** (`date=2026-12-01/`), un rapport sur un mois ne touche que ce mois. Souvent dix fois moins d’octets lus.',
+        'Et si les fichiers sont **rangés par date** (`date=2026-12-01/`), un rapport sur un mois ne touche que ce mois. Dans un exemple publié par Databricks, la même requête lit 1,15 To en CSV et 2,5 Go en Parquet.',
       ],
       show: lakeAll,
       states: { lake: { badge: 'Parquet · par date', status: 'ok' } },
       packets: MACHINES.map((m, i) => scan('lake', m, i * 0.2)),
       metrics: [
-        { label: 'JSON', value: 2000, unit: 'Go lus', tone: 'danger' },
-        { label: 'Parquet', value: 140, unit: 'Go lus', tone: 'success' },
+        { label: 'CSV', value: 1150, unit: 'Go lus', tone: 'danger' },
+        { label: 'Parquet', value: 2.5, unit: 'Go lus', tone: 'success', decimals: 1 },
       ],
     },
     {
@@ -153,7 +153,7 @@ export const batchProcessing: Lesson = {
           },
           {
             heading: 'Calculer',
-            items: ['**MapReduce** : map, shuffle, reduce.', 'Spark : en mémoire, bien plus rapide.', 'Le calcul va aux données.'],
+            items: ['**MapReduce** : map, shuffle, reduce.', 'Spark : en mémoire, plus rapide quand les étapes s’enchaînent.', 'Le calcul va aux données.'],
           },
           {
             heading: 'Exploiter',

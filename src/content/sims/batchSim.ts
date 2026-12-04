@@ -77,9 +77,9 @@ function batchInsight(source: string, engine: string, format: string, pass: bool
   if (source === 'prod')
     return 'Le calcul lit 2 To directement dans la base de production : elle passe la nuit à servir ce scan, et les premiers clients du matin attendent. Les calculs lourds lisent une copie, dans un lac de données.'
   if (engine === 'single')
-    return 'Une seule machine lit 2 To à quelques centaines de Mo/s : des heures, même dans un bon format. Découpe les données en blocs traités en parallèle sur un cluster (map), puis regroupe les résultats (reduce).'
+    return 'Une seule machine doit lire 2 To, puis tout décoder et calculer : des heures, même dans un bon format. Découpe les données en blocs traités en parallèle sur un cluster (map), puis regroupe les résultats (reduce).'
   if (format === 'json')
-    return 'Le JSON brut oblige à lire et décoder chaque ligne entière, pour toutes les dates. Un format en colonnes (Parquet), compressé et rangé par date, ne lit que les colonnes et les jours utiles : dix fois moins d’octets.'
+    return 'Le JSON brut oblige à lire et décoder chaque ligne entière, pour toutes les dates. Un format en colonnes (Parquet), compressé et rangé par date, ne lit que les colonnes et les jours utiles : bien moins d’octets.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 

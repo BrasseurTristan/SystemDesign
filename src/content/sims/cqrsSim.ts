@@ -61,7 +61,7 @@ export function simulateCqrs(config: SimConfig): SimResult {
 
 function cqrsInsight(model: string, storage: string, update: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Les écritures ajoutent des événements à un journal, rapide et complet pour l’audit. Des projections construisent en arrière-plan les vues dont le tableau de bord a besoin : quelques centaines de millisecondes de retard, mais une lecture instantanée.'
+    return 'Ça tient ! Les écritures ajoutent des événements à un journal, rapide et complet pour l’audit. Des projections construisent en arrière-plan les vues dont le tableau de bord a besoin : 200 ms de retard ici, mais une lecture instantanée.'
   if (model === 'crud')
     return 'Une seule table sert à la fois aux écritures et aux tableaux de bord : chaque affichage refait 6 jointures sur des millions de lignes. Sépare le modèle d’écriture des vues de lecture.'
   if (storage === 'state')

@@ -53,7 +53,7 @@ export const counters: Lesson = {
       title: 'Additionner en mémoire, écrire par lots',
       badge: 'À RETENIR',
       body: [
-        'Chaque vue fait un `INCR` en mémoire (Redis, ou dans le processus), en quelques microsecondes. Une fois par seconde, on écrit le total en base : **une écriture par vidéo et par seconde** au lieu de 10 000.',
+        'Chaque vue fait un `INCR` en mémoire (Redis, ou dans le processus), une opération en O(1). Une fois par seconde, on écrit le total en base : **une écriture par vidéo et par seconde** au lieu de 10 000.',
         'Si le serveur plante, on perd au pire une seconde de vues : acceptable pour un compteur d’affichage, pas pour une facture. Variante en base : répartir le compteur sur N lignes et additionner à la lecture.',
       ],
       show: withRedis,
@@ -74,11 +74,11 @@ export const counters: Lesson = {
     },
     {
       short: 'HyperLogLog',
-      title: 'HyperLogLog : estimer en 12 Ko',
+      title: 'HyperLogLog : estimer en 12 Ko au plus',
       badge: 'À RETENIR',
       body: [
         'On hache chaque identifiant et on regarde le nombre de zéros au début du résultat. Voir passer un hachage qui commence par 20 zéros est rare : il a fallu environ un million de valeurs différentes pour y arriver. HyperLogLog affine cette idée sur des milliers de petits registres.',
-        'Résultat : **~0,8 % d’erreur dans 12 Ko**, quel que soit le nombre de visiteurs. Et deux HyperLogLog se **fusionnent** : les visiteurs de la semaine, c’est l’union des sept jours.',
+        'Dans Redis : **une erreur standard de 0,81 % dans 12 Ko au plus**, quel que soit le nombre de visiteurs. Et deux HyperLogLog se **fusionnent** : les visiteurs de la semaine, c’est l’union des sept jours.',
       ],
       show: withRedis,
       labels: [{ id: 'l-pf', node: 'redis', text: 'PFADD visiteurs:42 u812 · PFCOUNT → 1 204 311', tone: 'code', dx: 0, dy: -110 }],
@@ -101,11 +101,11 @@ export const counters: Lesson = {
       title: 'Le classement toujours à jour',
       badge: 'À RETENIR',
       body: [
-        '`ORDER BY vues DESC LIMIT 100` sur 10 millions de vidéos, à chaque affichage : près d’une seconde.',
-        'Un **ensemble trié** (sorted set de Redis) garde ses éléments rangés par score. Chaque vue fait `ZINCRBY`, en O(log n) ; lire le top 100 avec `ZREVRANGE 0 99` est immédiat. Idéal pour les classements de jeux.',
+        '`ORDER BY vues DESC LIMIT 100` sur 10 millions de vidéos, à chaque affichage : sans index, la base trie tout (près d’une seconde dans cet exemple) ; avec un index sur `vues`, chaque vue doit aussi le mettre à jour.',
+        'Un **ensemble trié** (sorted set de Redis) garde ses éléments rangés par score. Chaque vue fait `ZINCRBY`, en O(log n) ; lire le top 100 avec `ZRANGE top 0 99 REV` coûte O(log n + 100). Idéal pour les classements de jeux.',
       ],
       show: withRedis,
-      labels: [{ id: 'l-z', node: 'redis', text: 'ZINCRBY top 1 video:42 · ZREVRANGE top 0 99', tone: 'code', dx: 0, dy: -110 }],
+      labels: [{ id: 'l-z', node: 'redis', text: 'ZINCRBY top 1 video:42 · ZRANGE top 0 99 REV', tone: 'code', dx: 0, dy: -110 }],
       packets: [incr(0), board(0.4), incr(0.8), board(1.4)],
       metrics: [
         { label: 'ORDER BY', value: 900, unit: 'ms', tone: 'danger' },
@@ -134,7 +134,7 @@ export const counters: Lesson = {
         choices: ['Un ensemble de tous les identifiants', 'Un HyperLogLog par jour, fusionnés pour le mois', 'Un compteur incrémenté à chaque visite', 'Un filtre de Bloom'],
         answer: 1,
         explanation:
-          'Un compteur simple compterait plusieurs fois le même visiteur ; un ensemble exact prendrait des Go. Un HyperLogLog par jour pèse 12 Ko, et leur fusion donne les visiteurs uniques du mois à ~1 % près.',
+          'Un compteur simple compterait plusieurs fois le même visiteur ; un ensemble exact prendrait des Go. Un HyperLogLog par jour pèse au plus 12 Ko, et leur fusion donne les visiteurs uniques du mois à ~1 % près.',
       },
     },
     {
@@ -158,11 +158,11 @@ export const counters: Lesson = {
           },
           {
             heading: 'Estimer',
-            items: ['**HyperLogLog** : uniques, 12 Ko, ~1 %, fusionnable.', '**Count-Min Sketch** : fréquences, surestime.', '**Filtre de Bloom** : déjà vu ?'],
+            items: ['**HyperLogLog** : uniques, ≤ 12 Ko, ~1 %, fusionnable.', '**Count-Min Sketch** : fréquences, surestime.', '**Filtre de Bloom** : déjà vu ?'],
           },
           {
             heading: 'Classer',
-            items: ['**Ensemble trié** : `ZINCRBY`, `ZREVRANGE`.', 'Fenêtres glissantes : un classement par minute, fusionnés.'],
+            items: ['**Ensemble trié** : `ZINCRBY`, `ZRANGE … REV`.', 'Fenêtres glissantes : un classement par minute, fusionnés.'],
           },
           {
             heading: 'Règle',
@@ -171,7 +171,7 @@ export const counters: Lesson = {
         ],
         questions: [
           {
-            q: 'Comment compterais-tu les vues de YouTube ?',
+            q: 'Comment compterais-tu les vues d’une plateforme comme YouTube ?',
             a: 'Chaque vue est publiée dans un flux ; des agrégateurs additionnent en mémoire par vidéo et écrivent des totaux par lots. Les visiteurs uniques passent par HyperLogLog, les classements par ensembles triés ou agrégation par fenêtre. Les vues facturables aux annonceurs suivent un chemin exact et dédupliqué.',
           },
           {

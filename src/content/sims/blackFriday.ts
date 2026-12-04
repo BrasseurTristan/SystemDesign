@@ -205,7 +205,7 @@ function insight(config: SimConfig, servers: Srv[], pass: boolean, hottest: stri
       ? 'Ça tient — mais de justesse : le round-robin envoie autant à la vieille machine qu’aux autres.'
       : 'Ça tient ! L’algorithme tient compte de la vitesse réelle de chaque machine : la vieille reçoit moins de travail, et la panne est absorbée par les autres.'
   if (config.settings.algo === 'rr' && config.placed[hottest] === 'old')
-    return 'Le round-robin distribue les requêtes à parts égales, sans regarder la vitesse des machines. La vieille machine, 33 % plus lente, déborde dès que la panne réduit le nombre de serveurs. Essaie un algorithme qui tient compte de la charge ou de la capacité.'
+    return 'Le round-robin distribue les requêtes à parts égales, sans regarder la vitesse des machines. La vieille machine, qui traite un tiers de requêtes en moins, déborde dès que la panne réduit le nombre de serveurs. Essaie un algorithme qui tient compte de la charge ou de la capacité.'
   if (config.settings.algo === 'lc')
     return 'Mieux ! « Moins de connexions » évite les serveurs occupés. Mais quand tous ont autant de requêtes en cours, il les départage à tour de rôle : la vieille machine en reçoit encore trop. Un poids proportionnel à la capacité de chaque machine règle ce problème.'
   return 'La capacité est suffisante, mais la répartition n’est pas équilibrée : un serveur déborde. Change d’algorithme.'

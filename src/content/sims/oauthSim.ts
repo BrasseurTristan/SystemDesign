@@ -65,9 +65,9 @@ function oauthInsight(flow: string, scope: string, pass: boolean) {
   if (flow === 'password')
     return 'Donner son mot de passe à une autre appli, c’est lui donner tout le compte, pour toujours, sans pouvoir retirer l’accès sans changer de mot de passe. C’est précisément ce qu’OAuth évite.'
   if (flow === 'implicit')
-    return 'Le flux implicite renvoie le jeton directement dans l’URL : il finit dans l’historique, les journaux, et chez toute appli qui intercepte la redirection. Il est déconseillé ; utilise le flux avec code.'
+    return 'Le flux implicite renvoie le jeton directement dans l’URL : il peut finir dans l’historique du navigateur, et chez toute appli qui intercepte la redirection. Il est déconseillé ; utilise le flux avec code.'
   if (flow === 'code')
-    return 'Sur mobile, une autre appli peut s’enregistrer pour la même adresse de redirection et intercepter le code. Avec PKCE, l’appli d’origine garde un secret et seule elle peut échanger le code.'
+    return 'Sur mobile, une autre appli peut s’enregistrer pour la même adresse de redirection et intercepter le code. Avec PKCE, l’appli d’origine tire un secret à usage unique pour cette demande, et seule elle peut échanger le code.'
   if (scope === 'full') return 'Pour imprimer des photos, PhotoPrint n’a pas besoin de supprimer ton compte. Demande le minimum : le scope photos.read.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }

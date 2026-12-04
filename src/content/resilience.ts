@@ -61,7 +61,7 @@ export const resilience: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Deux secondes plus tard, les **200 threads** sont tous bloqués sur les recommandations. La boutique ne peut plus rien traiter… y compris le **paiement**, qui marche pourtant très bien.',
-        'Un service secondaire a fait tomber le site entier. C’est une **panne en cascade**, la façon la plus courante dont les systèmes distribués s’effondrent.',
+        'Un service secondaire a fait tomber le site entier. C’est une **panne en cascade** : une défaillance qui s’amplifie d’elle-même, à laquelle le livre SRE de Google consacre tout un chapitre.',
       ],
       show: all,
       states: { reco: { status: 'down' }, front: { status: 'hot', badge: '200 / 200 threads', load: 1.2 } },
@@ -73,7 +73,7 @@ export const resilience: Lesson = {
       title: 'Toujours un délai d’attente',
       badge: 'À RETENIR',
       body: [
-        'Beaucoup de clients HTTP attendent **indéfiniment** par défaut. Règle n° 1 : **chaque appel réseau a un délai d’attente** (timeout).',
+        'Beaucoup de clients HTTP attendent **indéfiniment** par défaut (c’est le cas de `requests` en Python). Règle n° 1 : **chaque appel réseau a un délai d’attente** (timeout).',
         'Pas n’importe lequel : les recos répondent en 40 ms d’habitude, donc 500 ms suffit largement. Avec 30 s, 100 pages/s bloqueraient 3 000 threads : autant ne rien mettre.',
         'Au bout du délai, la page s’affiche sans recommandations, et le thread est libéré.',
       ],
@@ -92,7 +92,7 @@ export const resilience: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un échec ponctuel se règle souvent en **réessayant**. Mais sur un service déjà saturé, chaque relance **ajoute** de la charge : c’est la **tempête de relances**.',
-        'Si chaque couche réessaie 3 fois, et qu’il y a 3 couches, un appel peut en devenir 27. Règles : peu de relances, **backoff exponentiel + jitter**, un **budget** (pas plus de 10 % de relances), et seulement sur les opérations idempotentes.',
+        'Si chaque couche fait 3 tentatives, et qu’il y a 3 couches, un appel peut en devenir 27 (243 avec 5 couches). Règles : peu de relances, **backoff exponentiel + jitter**, un **budget** (chez Google, pas plus de 10 % de relances par client), et seulement sur les opérations idempotentes.',
       ],
       show: all,
       states: { reco: { status: 'hot', badge: '× 3 relances' } },
@@ -184,7 +184,7 @@ export const resilience: Lesson = {
             heading: 'Délais',
             items: [
               '**Chaque** appel réseau a un timeout (connexion + lecture).',
-              'Le régler d’après la latence normale (p99 × 2 à 5), pas « au cas où ».',
+              'Le régler d’après la latence mesurée de l’appelé (par exemple son p99,9), pas « au cas où ».',
               'Propager une **échéance** : inutile de continuer si l’appelant a abandonné.',
             ],
           },

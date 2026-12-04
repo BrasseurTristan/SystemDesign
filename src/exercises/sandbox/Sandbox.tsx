@@ -225,7 +225,7 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
               >
                 <div className="text-[0.7rem] text-muted">{m.label}</div>
                 <div className={`font-mono text-sm tabular-nums ${danger ? 'text-danger' : ''}`}>
-                  {m.value.toFixed(m.unit === '%' && m.value < 10 && m.value > 0 ? 1 : 0)} <span className="text-muted">{m.unit}</span>
+                  {m.value.toFixed(m.unit === '%' && m.value < 10 && m.value > 0 ? 1 : 0).replace('.', ',')} <span className="text-muted">{m.unit}</span>
                 </div>
               </div>
             )
@@ -234,7 +234,7 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
             <div className="chip self-center !normal-case !tracking-normal">
               {scenario.timeLabel
                 ? scenario.timeLabel(Math.min(t, result.duration), result.duration)
-                : `t = ${Math.min(t, result.duration).toFixed(1)} s / ${result.duration} s`}
+                : `t = ${Math.min(t, result.duration).toFixed(1).replace('.', ',')} s / ${result.duration} s`}
             </div>
           )}
         </div>

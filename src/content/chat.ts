@@ -52,7 +52,7 @@ export const chat: Lesson = {
       badge: 'CONCEPT',
       body: [
         '« Conçois une messagerie comme WhatsApp. » Conversations à deux et en groupe, messages reçus **en temps réel**, **historique** sur tous les appareils, messages livrés même si le destinataire est **hors ligne**, accusés de lecture.',
-        'Ordres de grandeur : des dizaines de millions de connectés en même temps, des centaines de milliers de messages par seconde, une livraison en **moins d’une demi-seconde**.',
+        'Ordres de grandeur supposés pour l’exercice : des dizaines de millions de connectés en même temps, des centaines de milliers de messages par seconde, une livraison en **moins d’une demi-seconde**.',
       ],
       show: one,
       packets: [{ path: ['alice', 'g1', 'bob'], kind: 'req', delay: 0, dur: 1.6 }],
@@ -80,7 +80,7 @@ export const chat: Lesson = {
       title: 'Une connexion qui reste ouverte',
       badge: 'CONCEPT',
       body: [
-        'Avec une **WebSocket**, le client ouvre une connexion et la **garde ouverte**. Le serveur peut alors **pousser** le message à Bob dès qu’il arrive : quelques dizaines de millisecondes.',
+        'Avec une **WebSocket**, le client ouvre une connexion et la **garde ouverte**. Le serveur peut alors **pousser** le message à Bob dès qu’il arrive, le temps d’un trajet réseau : souvent quelques dizaines de millisecondes.',
         'Entre les deux, le **long polling** (le serveur retient la requête jusqu’à ce qu’il y ait quelque chose) est un repli utile quand les WebSockets sont bloquées par un proxy.',
       ],
       show: one,
@@ -93,7 +93,7 @@ export const chat: Lesson = {
       title: 'Des serveurs avec état',
       badge: 'CONCEPT',
       body: [
-        'Un serveur tient quelques centaines de milliers de connexions ouvertes. Pour des millions d’utilisateurs, il en faut **plusieurs** : Alice se retrouve sur le serveur 1, Bob sur le serveur 2.',
+        'Un serveur bien réglé tient des centaines de milliers de connexions ouvertes, voire plus (WhatsApp en annonçait 2 millions en 2012). Pour des millions d’utilisateurs, il en faut **plusieurs** : Alice se retrouve sur le serveur 1, Bob sur le serveur 2.',
         'Contrairement aux serveurs web habituels, ceux-ci ont un **état** : ils savent qui est connecté chez eux. Si l’un redémarre, ses clients se reconnectent ailleurs.',
       ],
       show: two,
@@ -118,8 +118,8 @@ export const chat: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un message n’est confirmé à Alice qu’une fois **écrit durablement**. Sinon, une panne au mauvais moment le perdrait.',
-        'Stockage : une base qui écrit vite et partitionne bien (Cassandra, HBase), avec la **conversation** comme clé de partition. Afficher l’historique d’une conversation ne touche qu’une partition.',
-        'L’**ordre** vient d’un numéro de séquence par conversation, pas de l’horloge des téléphones, qui n’est jamais fiable.',
+        'Stockage : une base qui écrit vite et partitionne bien (Cassandra chez Discord, HBase chez Facebook Messages), avec la **conversation** comme clé de partition. Afficher l’historique d’une conversation ne touche qu’une partition.',
+        'L’**ordre** vient d’un numéro de séquence par conversation, pas de l’horloge des téléphones, qui n’est pas fiable.',
       ],
       show: [...routed, 'store', 'e-bus-store'],
       labels: [{ id: 'l-seq', node: 'store', text: 'conv_42 · seq 1087', tone: 'code', dx: 0, dy: 95 }],

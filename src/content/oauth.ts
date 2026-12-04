@@ -67,8 +67,8 @@ export const oauth: Lesson = {
       title: 'Le flux avec code d’autorisation',
       badge: 'À RETENIR',
       body: [
-        '1) PhotoPrint te redirige vers le serveur d’autorisation. 2) Tu te connectes et acceptes. 3) Le serveur te redirige vers PhotoPrint avec un **code** à usage unique, valable quelques secondes. 4) PhotoPrint échange ce code contre un **jeton**, directement auprès du serveur. 5) Il appelle l’API avec le jeton.',
-        'Le jeton ne passe jamais par ton navigateur ni par une URL : il voyage de serveur à serveur.',
+        '1) PhotoPrint te redirige vers le serveur d’autorisation. 2) Tu te connectes et acceptes. 3) Le serveur te redirige vers PhotoPrint avec un **code** à usage unique et de courte durée (10 minutes au plus recommandées). 4) PhotoPrint échange ce code contre un **jeton**, directement auprès du serveur. 5) Il appelle l’API avec le jeton.',
+        'Le jeton ne passe jamais par ton navigateur ni par une URL : PhotoPrint le reçoit directement du serveur d’autorisation, dans la réponse à sa requête d’échange.',
       ],
       show: base,
       labels: [{ id: 'l-redirect', node: 'app', text: 'photoprint://retour?code=Xk9…&state=7f2', tone: 'code', dx: 0, dy: -110 }],
@@ -92,7 +92,7 @@ export const oauth: Lesson = {
       badge: 'À RETENIR',
       body: [
         'Avant la redirection, PhotoPrint tire un **secret aléatoire** et n’envoie que son **empreinte** (hachage). Pour échanger le code, il doit présenter le secret lui-même : l’appli malveillante, qui n’a que le code, ne peut rien en faire.',
-        'Et PhotoPrint demande un **scope** minimal (`photos.read`) : même un jeton volé ne permettrait pas de supprimer ton compte. PKCE est aujourd’hui recommandé pour toutes les applis, pas seulement mobiles.',
+        'Et PhotoPrint demande un **scope** minimal (`photos.read`) : même un jeton volé ne permettrait pas de supprimer ton compte. PKCE est aujourd’hui obligatoire pour les applis qui ne peuvent pas garder de secret, et recommandé pour toutes les autres.',
       ],
       show: withEvil,
       states: { evil: { badge: 'code inutilisable', status: 'ok' }, auth: { badge: 'photos.read', status: 'ok' } },
@@ -149,7 +149,7 @@ export const oauth: Lesson = {
           },
           {
             heading: 'Jetons',
-            items: ['Accès court, **scopes** minimaux.', 'Renouvellement révocable.', '`state` contre la falsification de redirection.'],
+            items: ['Accès court, **scopes** minimaux.', 'Renouvellement révocable.', '`state` (ou PKCE) contre la falsification de requête (CSRF).'],
           },
           {
             heading: 'Identité',
@@ -159,7 +159,7 @@ export const oauth: Lesson = {
         questions: [
           {
             q: 'Explique le flux OAuth avec code.',
-            a: 'Le client redirige l’utilisateur vers le serveur d’autorisation, où il se connecte et consent. Le serveur redirige vers le client avec un code à usage unique ; le client l’échange, de serveur à serveur et avec la preuve PKCE, contre un jeton d’accès limité par des scopes, qu’il présente à l’API.',
+            a: 'Le client redirige l’utilisateur vers le serveur d’autorisation, où il se connecte et consent. Le serveur redirige vers le client avec un code à usage unique ; le client l’échange directement auprès du serveur d’autorisation, avec la preuve PKCE, contre un jeton d’accès limité par des scopes, qu’il présente à l’API.',
           },
           {
             q: 'OAuth est-il un protocole d’authentification ?',

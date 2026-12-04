@@ -31,9 +31,13 @@ Chaque leçon contient :
 
 La progression est enregistrée dans le navigateur (`localStorage`). On navigue avec les flèches ← → du clavier.
 
+## Sources
+
+Les faits et les chiffres du cours sont vérifiés contre des documentations officielles, des RFC et des articles de référence : voir [SOURCES.md](SOURCES.md).
+
 ## Démarrer
 
-Il faut Node.js 20.19 ou plus récent.
+Il faut Node.js 22.12 ou plus récent, en version paire (22, 24…) : c'est ce qu'exigent Vite 8 et Vitest 5.
 
 ```bash
 npm install

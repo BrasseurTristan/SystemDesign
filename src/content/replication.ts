@@ -84,7 +84,7 @@ export const replication: Lesson = {
       badge: 'CONCEPT',
       body: [
         'La plupart des applications lisent beaucoup plus qu’elles n’écrivent. On envoie donc les **écritures au meneur** et les **lectures aux répliques**.',
-        'Avec deux répliques, on triple la capacité de lecture. Il suffit d’en ajouter pour lire encore plus.',
+        'Avec deux répliques, on double à peu près la capacité de lecture. Il suffit d’en ajouter pour lire encore plus (chacune doit quand même rejouer toutes les écritures).',
       ],
       show: reading,
       states: { r1: { load: 0.5 }, r2: { load: 0.5 }, leader: { load: 0.2 } },
@@ -100,7 +100,7 @@ export const replication: Lesson = {
       badge: 'CONCEPT',
       body: [
         'En général, le meneur répond « OK » **sans attendre** les répliques : c’est la réplication **asynchrone**. Les écritures restent rapides.',
-        'Conséquence : pendant un court instant (quelques millisecondes, parfois quelques secondes sous forte charge), les répliques ont **une version en retard**. C’est le **retard de réplication**.',
+        'Conséquence : pendant un court instant (en général moins d’une seconde, parfois des secondes voire des minutes sous forte charge ou en cas de souci réseau), les répliques ont **une version en retard**. C’est le **retard de réplication**.',
       ],
       show: reading,
       states: { r1: { badge: 'retard 0,5 s', status: 'warn' }, r2: { badge: 'retard 0,5 s', status: 'warn' } },
@@ -144,8 +144,8 @@ export const replication: Lesson = {
       title: 'Synchrone ou asynchrone ?',
       badge: 'CONCEPT',
       body: [
-        'En **synchrone**, le meneur attend que les répliques confirment avant de répondre : aucune donnée perdue s’il tombe, mais chaque écriture va **à la vitesse de la réplique la plus lente**, et une réplique en panne bloque tout.',
-        'Le compromis courant, **semi-synchrone** : attendre **une** réplique (la plus proche), les autres en asynchrone. On a toujours au moins deux copies à jour.',
+        'En **synchrone**, le meneur attend que les répliques confirment avant de répondre : aucune donnée perdue s’il tombe, mais chaque écriture va **à la vitesse de la réplique la plus lente** (dans cet exemple, 45 ms au lieu de 5), et une réplique en panne bloque tout.',
+        'Le compromis courant, **semi-synchrone** : attendre l’accusé d’**une** réplique (MySQL attend par défaut la première qui confirme), les autres en asynchrone. On a toujours au moins deux copies à jour.',
       ],
       show: reading,
       states: { r1: { badge: 'synchrone', status: 'ok' }, r2: { badge: 'asynchrone', status: 'warn' } },
@@ -165,7 +165,7 @@ export const replication: Lesson = {
       title: 'Quand le meneur tombe',
       badge: 'CONCEPT',
       body: [
-        'Le meneur ne répond plus. Après quelques secondes, le système **promeut une réplique** (la plus à jour) comme nouveau meneur, et l’application y envoie ses écritures : c’est le **basculement** (failover).',
+        'Le meneur ne répond plus. Passé un délai (par exemple 30 s), le système **promeut une réplique** (la plus à jour) comme nouveau meneur, et l’application y envoie ses écritures : c’est le **basculement** (failover).',
         'Danger : si l’ancien meneur n’était qu’isolé du réseau, il peut se croire encore meneur. Deux meneurs acceptent des écritures contradictoires : c’est le **split-brain**. On l’évite avec un vote à la majorité et en coupant l’accès de l’ancien (fencing).',
       ],
       show: [...reading],
@@ -181,7 +181,7 @@ export const replication: Lesson = {
       badge: 'CONCEPT',
       body: [
         '**Multi-meneur** : un meneur par région, chacun accepte les écritures localement. Rapide partout, mais deux régions peuvent modifier la même ligne : il faut **résoudre les conflits**.',
-        '**Sans meneur** (Cassandra, DynamoDB) : on écrit sur W copies et on lit sur R copies parmi N. Si **W + R > N**, chaque lecture croise au moins une copie à jour. Avec N = 3, W = 2, R = 2 : on tolère une panne sans rien perdre.',
+        '**Sans meneur** (Cassandra, Riak, dans l’esprit du papier Dynamo d’Amazon) : on écrit sur W copies et on lit sur R copies parmi N. Si **W + R > N**, chaque lecture croise au moins une copie à jour. Avec N = 3, W = 2, R = 2 : on tolère une panne sans rien perdre.',
       ],
       show: reading,
       labels: [{ id: 'l-quorum', node: 'r1', text: 'W + R > N', tone: 'code', dx: 140, dy: 0 }],
@@ -261,7 +261,7 @@ export const replication: Lesson = {
         questions: [
           {
             q: 'La réplication remplace-t-elle les sauvegardes ?',
-            a: 'Non. Une réplique copie aussi les erreurs : un `DELETE` accidentel est rejoué partout en quelques millisecondes. Il faut des sauvegardes régulières et le journal archivé pour revenir à un instant précis.',
+            a: 'Non. Une réplique copie aussi les erreurs : un `DELETE` accidentel est rejoué partout presque aussitôt. Il faut des sauvegardes régulières et le journal archivé pour revenir à un instant précis.',
           },
           {
             q: 'Comment faire évoluer une base très sollicitée en lecture ?',

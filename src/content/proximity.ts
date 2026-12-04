@@ -59,7 +59,7 @@ export const proximity: Lesson = {
       title: 'Le geohash',
       badge: 'CONCEPT',
       body: [
-        'On coupe le monde en 32 cases, chaque case en 32, et ainsi de suite. Chaque niveau ajoute un caractère : `u` (Europe de l’Ouest), `u09` (Île-de-France), `u09tvw` (un quartier de Paris).',
+        'On coupe le monde en 32 cases, chaque case en 32, et ainsi de suite. Chaque niveau ajoute un caractère : `u` (une grande partie de l’Europe), `u09` (Paris et ses environs), `u09tvw` (un quartier de Paris).',
         'Deux points dont le geohash commence pareil sont dans la même case : « autour de moi » devient une recherche par **préfixe**, que n’importe quel index B-tree sait faire.',
       ],
       show: withGeo,
@@ -71,7 +71,7 @@ export const proximity: Lesson = {
       title: 'Choisir la taille des cellules',
       badge: 'À RETENIR',
       body: [
-        'Chaque caractère divise la cellule : 4 caractères ≈ **39 km**, 5 ≈ 5 km, 6 ≈ **1,2 km**, 7 ≈ 150 m, 8 ≈ **38 m**.',
+        'Chaque caractère divise la cellule : 4 caractères ≈ **39 km**, 5 ≈ 5 km, 6 ≈ **1,2 km**, 7 ≈ 150 m, 8 ≈ **38 m** (largeurs à l’équateur : les cellules rétrécissent en allant vers les pôles).',
         'Trop grande, la cellule contient des milliers de restaurants à filtrer. Trop petite, il en faut des milliers pour couvrir le rayon. On choisit une cellule **de la taille du rayon cherché**.',
       ],
       show: withGeo,
@@ -99,8 +99,8 @@ export const proximity: Lesson = {
       title: 'S’adapter à la densité : le quadtree',
       badge: 'CONCEPT',
       body: [
-        'Paris a des milliers de restaurants par km², la campagne quelques-uns. Un **quadtree** coupe une case en quatre seulement quand elle contient trop de points : petites cases en ville, grandes cases ailleurs. On le garde souvent en mémoire.',
-        'Autres outils : **PostGIS** (index R-tree / GiST), et les grilles hiérarchiques **S2** (Google) et **H3** (Uber, des hexagones de taille uniforme).',
+        'Le centre d’une grande ville concentre énormément de restaurants, la campagne très peu. Un **quadtree** coupe une case en quatre seulement quand elle contient trop de points : petites cases en ville, grandes cases ailleurs. On le garde souvent en mémoire.',
+        'Autres outils : **PostGIS** (index R-tree / GiST), et les grilles hiérarchiques **S2** (Google) et **H3** (Uber, des hexagones de taille à peu près égale).',
       ],
       show: withGeo,
       states: { geo: { badge: 'quadtree', status: 'ok' } },
@@ -111,8 +111,8 @@ export const proximity: Lesson = {
       title: 'Quand les points bougent',
       badge: 'ASTUCE',
       body: [
-        'Les chauffeurs d’une appli de VTC envoient leur position toutes les **4 secondes** : 100 000 chauffeurs, 25 000 écritures par seconde. Inutile de les rendre durables : une position a 4 secondes de vie.',
-        'On les garde **en mémoire** (Redis `GEOADD` / `GEOSEARCH`, qui repose sur le geohash), avec expiration, et on ne stocke en base que les trajets.',
+        'Les chauffeurs d’une appli de VTC envoient leur position, par exemple toutes les **4 secondes** : 100 000 chauffeurs, 25 000 écritures par seconde. Inutile de les rendre durables : une position a 4 secondes de vie.',
+        'On les garde **en mémoire** (Redis `GEOADD` / `GEOSEARCH`, un ensemble trié indexé par geohash), on retire les positions trop anciennes (l’expiration de Redis s’applique à une clé entière, pas à un membre), et on ne stocke en base que les trajets.',
       ],
       show: withGeo,
       labels: [{ id: 'l-geoadd', node: 'geo', text: 'GEOSEARCH chauffeurs FROMLONLAT 2.35 48.85 BYRADIUS 1 km', tone: 'code', dx: 0, dy: -110 }],
@@ -166,13 +166,13 @@ export const proximity: Lesson = {
           },
           {
             heading: 'Objets mobiles',
-            items: ['Positions en mémoire (Redis GEO), avec expiration.', 'Seuls les trajets en base.'],
+            items: ['Positions en mémoire (Redis GEO), purge des positions périmées.', 'Seuls les trajets en base.'],
           },
         ],
         questions: [
           {
             q: 'Comment trouverais-tu les chauffeurs disponibles à moins de 2 km ?',
-            a: 'Les positions sont en mémoire, indexées par geohash (Redis GEO), mises à jour toutes les quelques secondes avec expiration. Je cherche dans la cellule de l’utilisateur et ses voisines, je calcule les distances exactes, je trie et je filtre les disponibles. Pour plus de volume, je répartis par région.',
+            a: 'Les positions sont en mémoire, indexées par geohash (Redis GEO), mises à jour toutes les quelques secondes, les positions périmées étant purgées. Je cherche dans la cellule de l’utilisateur et ses voisines, je calcule les distances exactes, je trie et je filtre les disponibles. Pour plus de volume, je répartis par région.',
           },
           {
             q: 'Geohash ou quadtree ?',

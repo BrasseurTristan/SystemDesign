@@ -57,13 +57,13 @@ export function simulateCounters(config: SimConfig): SimResult {
 
 function countersInsight(views: string, unique: string, top: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Les vues s’additionnent en mémoire et partent en base une fois par seconde. Un HyperLogLog estime les visiteurs uniques à 1 % près dans 12 Ko. Et l’ensemble trié garde le classement à jour à chaque vue : lire le top 100 ne coûte rien.'
+    return 'Ça tient ! Les vues s’additionnent en mémoire et partent en base une fois par seconde. Un HyperLogLog estime les visiteurs uniques à ~1 % près dans 12 Ko au plus. Et l’ensemble trié garde le classement à jour à chaque vue : lire le top 100 ne coûte rien.'
   if (views === 'row')
     return '10 000 vues par seconde sur la même vidéo, c’est 10 000 UPDATE sur la même ligne : ils attendent tous le même verrou. Additionne en mémoire et écris par lots.'
   if (unique === 'set')
-    return 'Garder chaque identifiant de visiteur pour chaque vidéo demande 48 Go par jour. Un HyperLogLog estime le nombre d’éléments distincts avec ~1 % d’erreur dans 12 Ko.'
+    return 'Garder chaque identifiant de visiteur pour chaque vidéo demande 48 Go par jour. Un HyperLogLog estime le nombre d’éléments distincts avec une erreur standard de 0,81 % dans 12 Ko au plus (Redis).'
   if (top === 'sql')
-    return 'Trier 10 millions de vidéos à chaque affichage du classement prend près d’une seconde. Un ensemble trié (sorted set) maintient l’ordre à chaque incrément.'
+    return 'Trier 10 millions de vidéos à chaque affichage du classement prend ici près d’une seconde. Un ensemble trié (sorted set) maintient l’ordre à chaque incrément.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -87,7 +87,7 @@ export const countersSim: SandboxScenario = {
   id: 'counters',
   title: 'Construis-le : vues, visiteurs et classement',
   situation: [
-    'La plateforme reçoit **50 000 vues par seconde**, dont **20 %** sur la vidéo du moment. Une seule ligne de la base supporte ~2 000 mises à jour par seconde.',
+    'La plateforme reçoit **50 000 vues par seconde**, dont **20 %** sur la vidéo du moment. Dans cet exercice, une seule ligne de la base supporte ~2 000 mises à jour par seconde.',
     'Il faut afficher le nombre de **visiteurs uniques** du jour (200 millions de personnes), et un **top 100** en direct, consulté sans arrêt.',
     'Choisis comment compter les vues, les visiteurs, et tenir le classement.',
   ],

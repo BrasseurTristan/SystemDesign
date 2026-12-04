@@ -80,7 +80,7 @@ export const consensus: Lesson = {
       title: 'Raft : l’élection',
       badge: 'CONCEPT',
       body: [
-        '**Raft** est l’algorithme de consensus le plus enseigné. Le temps est découpé en **mandats** numérotés. Le meneur envoie des battements de cœur ; un suiveur qui n’en reçoit plus pendant un délai **tiré au hasard** se déclare **candidat** pour le mandat suivant.',
+        '**Raft** est un algorithme de consensus conçu pour être facile à comprendre. Le temps est découpé en **mandats** numérotés. Le meneur envoie des battements de cœur ; un suiveur qui n’en reçoit plus pendant un délai **tiré au hasard** se déclare **candidat** pour le mandat suivant.',
         'Il demande les votes ; chaque nœud vote **une seule fois par mandat**. Avec la majorité, il devient meneur. Le hasard des délais évite que tout le monde se présente en même temps.',
       ],
       show: all,
@@ -116,8 +116,8 @@ export const consensus: Lesson = {
       title: 'Ne pas le coder soi-même',
       badge: 'À RETENIR',
       body: [
-        'Le consensus est notoirement difficile à implémenter correctement. On utilise **etcd** (Raft, au cœur de Kubernetes), **ZooKeeper** (ZAB) ou **Consul**, et Kafka embarque désormais son propre Raft.',
-        'Chaque écriture coûte un aller-retour vers une majorité : on garde le groupe petit (3 ou 5) et on y met des **métadonnées** (qui est meneur, configuration, verrous), pas le gros des données métier.',
+        'Le consensus est notoirement difficile à implémenter correctement. On utilise **etcd** (Raft, au cœur de Kubernetes), **ZooKeeper** (ZAB) ou **Consul** (Raft), et Kafka embarque son propre Raft (KRaft), seul mode possible depuis la version 4.0.',
+        'Chaque écriture coûte un aller-retour vers une majorité : on garde le groupe petit (3 ou 5 ; etcd déconseille d’aller au-delà de 7) et on y met des **métadonnées** (qui est meneur, configuration, verrous), pas le gros des données métier.',
       ],
       show: all,
       packets: write('n1', ['n2', 'n3', 'n4', 'n5'], 0),

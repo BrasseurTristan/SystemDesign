@@ -5,7 +5,7 @@ import type { SandboxScenario, SimConfig, SimEvent, SimFrame, SimResult } from '
 const DURATION = 20 // minutes simulées
 const DT = 0.25
 const PEAK_END = 10 // pic d'envois pendant les 10 premières minutes
-const FILM_MIN: Record<string, number> = { whole: 45, segments: 4 } // un film de 2 h
+const FILM_MIN: Record<string, number> = { whole: 45, segments: 4 } // un film de 2 h (hypothèse de l’exercice)
 const MAX_FILM = 10
 const MAX_WAIT = 5
 
@@ -40,7 +40,7 @@ export function simulateTranscode(config: SimConfig): SimResult {
       down: [],
       hidden: async ? [] : ['queue'],
       badges,
-      metrics: { response: async ? 0.4 : 300, wait: Math.round(wait), backlog: Math.round(backlog) },
+      metrics: { response: async ? 0.4 : 600, wait: Math.round(wait), backlog: Math.round(backlog) },
     })
     if (k % 4 === 0) {
       events.push({ t, path: ['users', 'api', 'storage'], kind: 'req', dur: 1.4 })
@@ -69,9 +69,9 @@ function transcodeInsight(mode: string, split: string, scale: string, pass: bool
   if (mode === 'sync')
     return 'L’API transcode la vidéo pendant la requête : le client attend des minutes, la connexion expire, et l’API ne sert plus personne. On répond « reçu » et on traite en arrière-plan.'
   if (split === 'whole')
-    return 'Un film de 2 h transcodé par une seule machine prend 45 minutes. Découpé en segments de quelques secondes, il se transcode sur des dizaines de machines à la fois.'
+    return 'Dans ce scénario, un film de 2 h transcodé par une seule machine prend 45 minutes. Découpé en segments de 10 s, il se transcode sur des dizaines de machines à la fois.'
   if (scale === 'fixed')
-    return 'Quatre machines traitent 16 vidéos par minute ; il en arrive 60 pendant le pic. La file s’allonge et l’attente dépasse l’heure. Le nombre de machines doit suivre la longueur de la file.'
+    return 'Quatre machines traitent 16 vidéos par minute ; il en arrive 60 pendant le pic. La file s’allonge et l’attente approche la demi-heure. Le nombre de machines doit suivre la longueur de la file.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -103,7 +103,7 @@ export const transcodeSim: SandboxScenario = {
   title: 'Construis-le : la soirée de lancement',
   situation: [
     'Une plateforme de vidéos ouvre aux créateurs : **60 vidéos envoyées par minute** pendant les 10 premières minutes, puis 15. Parmi elles, des films de **2 heures**.',
-    'Chaque vidéo doit être convertie en 4 qualités. Une machine transcode **4 vidéos courtes par minute** ; on démarre avec 4 machines.',
+    'Chaque vidéo doit être convertie en 4 qualités. Hypothèses de l’exercice : une machine transcode **4 vidéos courtes par minute**, et un film de 2 h entier lui prend 45 min ; on démarre avec 4 machines.',
     'Choisis quand transcoder, comment découper le travail et combien de machines utiliser.',
   ],
   goal: 'Réponse ≤ 1 s, un film prêt en ≤ 10 min, attente ≤ 5 min pendant le pic.',

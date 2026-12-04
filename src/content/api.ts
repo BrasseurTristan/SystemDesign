@@ -51,7 +51,7 @@ export const api: Lesson = {
       body: [
         '`GET` lit, `POST` crée, `PUT` remplace, `PATCH` modifie en partie, `DELETE` supprime.',
         'Les codes de réponse disent au client quoi faire : **2xx** c’est bon (`201 Created`), **4xx** c’est ta faute, inutile de réessayer tel quel (`400`, `404`, `409 Conflict`), **5xx** c’est la nôtre, tu peux réessayer plus tard (`503`).',
-        'Un client bien écrit **réessaie les 5xx et les timeouts, jamais les 4xx**.',
+        'Un client bien écrit **réessaie les 5xx et les timeouts, pas les 4xx**, sauf `429 Too Many Requests`, après le délai indiqué. Et il ne rejoue un `POST` que s’il le sait sans danger (voir plus loin).',
       ],
       show: all,
       labels: [
@@ -76,7 +76,7 @@ export const api: Lesson = {
       states: { db: { status: 'hot', badge: 'lit 10 020 lignes' } },
       labels: [{ id: 'l-offset', node: 'gateway', text: '?offset=10000&limit=20', tone: 'code', dy: 90 }],
       packets: [{ path: ['client', 'gateway', 'svc', 'db', 'svc', 'gateway', 'client'], kind: 'req', returnKind: 'res', delay: 0, dur: 4.2 }],
-      metrics: [{ label: 'Page 500', value: 380, unit: 'ms', tone: 'danger' }],
+      metrics: [{ label: 'Page 500 (exemple)', value: 380, unit: 'ms', tone: 'danger' }],
     },
     {
       short: 'Curseur',
@@ -91,7 +91,7 @@ export const api: Lesson = {
       states: { db: { status: 'ok', badge: 'lit 20 lignes' } },
       labels: [{ id: 'l-cursor', node: 'gateway', text: '?after=ord_8f3a&limit=20', tone: 'code', dy: 90 }],
       packets: [{ path: ['client', 'gateway', 'svc', 'db', 'svc', 'gateway', 'client'], kind: 'req', returnKind: 'res', delay: 0, dur: 2.4 }],
-      metrics: [{ label: 'Page 500', value: 4, unit: 'ms', tone: 'success' }],
+      metrics: [{ label: 'Page 500 (exemple)', value: 4, unit: 'ms', tone: 'success' }],
     },
     {
       short: 'Réponse perdue',
@@ -173,7 +173,7 @@ export const api: Lesson = {
         choices: ['GET et POST', 'GET, PUT et DELETE', 'POST et PATCH', 'Toutes, si le serveur est bien codé'],
         answer: 1,
         explanation:
-          '`GET` ne change rien, `PUT` remplace par la même valeur, `DELETE` supprime une ressource déjà supprimée : rejouer ne change pas le résultat. `POST` crée à chaque appel, d’où la clé d’idempotence.',
+          '`GET` ne change rien, `PUT` remplace par la même valeur, `DELETE` supprime une ressource déjà supprimée : rejouer ne change pas l’état final sur le serveur (RFC 9110). `POST` crée à chaque appel, d’où la clé d’idempotence.',
       },
     },
     {
@@ -208,7 +208,7 @@ export const api: Lesson = {
             items: [
               'Ressources au pluriel : `/users/{id}/orders`.',
               '`GET` lire · `POST` créer · `PUT` remplacer · `PATCH` modifier · `DELETE` supprimer.',
-              '**2xx** succès · **4xx** erreur du client (ne pas réessayer) · **5xx** erreur serveur (réessayer avec backoff).',
+              '**2xx** succès · **4xx** erreur du client (ne pas réessayer, sauf `429`) · **5xx** erreur serveur (réessayer avec backoff).',
             ],
           },
           {
@@ -239,7 +239,7 @@ export const api: Lesson = {
         questions: [
           {
             q: 'Comment éviter de débiter deux fois un client qui réessaie ?',
-            a: 'Le client génère une clé d’idempotence unique par paiement et l’envoie avec la requête. Le serveur stocke (clé → résultat) de manière atomique avec le débit ; si la clé revient, il renvoie le résultat stocké sans redébiter. Les clés expirent après 24 h environ.',
+            a: 'Le client génère une clé d’idempotence unique par paiement et l’envoie avec la requête. Le serveur stocke (clé → résultat) de manière atomique avec le débit ; si la clé revient, il renvoie le résultat stocké sans redébiter. Les clés finissent par expirer : chez Stripe, elles peuvent être purgées au bout de 24 h.',
           },
           {
             q: 'REST, GraphQL ou gRPC ?',

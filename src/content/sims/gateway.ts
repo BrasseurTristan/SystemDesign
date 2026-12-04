@@ -120,7 +120,7 @@ export const gateway: SandboxScenario = {
   id: 'gateway',
   title: 'Construis-le : l’écran d’accueil mobile',
   situation: [
-    'L’écran d’accueil de l’application mobile a besoin de **4 services** : profil, catalogue, panier, recommandations. Le réseau 4G ajoute ~**150 ms** par aller-retour.',
+    'L’écran d’accueil de l’application mobile a besoin de **4 services** : profil, catalogue, panier, recommandations. Dans cet exercice, le réseau 4G ajoute ~**150 ms** par aller-retour.',
     'À t = 8 s, le catalogue et le panier sont **redéployés** sur de nouvelles machines : leurs adresses changent.',
     'Choisis le point d’entrée, où vérifier l’identité, et comment trouver les services.',
   ],

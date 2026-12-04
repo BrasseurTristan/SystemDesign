@@ -48,7 +48,7 @@ export const fullTextSearch: Lesson = {
       badge: 'À RETENIR',
       body: [
         'Comme l’index à la fin d’un livre : pour **chaque mot**, la liste des documents qui le contiennent. `velo → [12, 812, 4051…]`, `electrique → [812, 977…]`.',
-        'Chercher « velo electrique », c’est lire deux listes et les **croiser** : quelques millisecondes, quelle que soit la taille du catalogue.',
+        'Chercher « velo electrique », c’est lire deux listes et les **croiser** : quelques millisecondes, sans parcourir tout le catalogue.',
       ],
       show: withEs,
       labels: [{ id: 'l-inv', node: 'es', text: 'velo → 12, 812, 4051 · electrique → 812, 977', tone: 'code', dx: 0, dy: -115 }],
@@ -60,7 +60,7 @@ export const fullTextSearch: Lesson = {
       title: 'Analyser les mots',
       badge: 'CONCEPT',
       body: [
-        'Avant d’indexer, un **analyseur** découpe le texte en mots et les normalise : minuscules, accents retirés, pluriels ramenés à la **racine** (« Vélos électriques » → `velo`, `electr`). On peut ajouter des **synonymes** (« VAE » → vélo électrique).',
+        'Avant d’indexer, un **analyseur** découpe le texte en mots et les normalise : minuscules, accents retirés, pluriels ramenés à la **racine** (« Vélos électriques » → par exemple `velo`, `electr`, selon le stemmer choisi). On peut ajouter des **synonymes** (« VAE » → vélo électrique).',
         'La même analyse s’applique à la recherche. Ainsi « velo electrique » et « Vélos Électriques » se retrouvent.',
       ],
       show: withEs,
@@ -72,7 +72,7 @@ export const fullTextSearch: Lesson = {
       title: 'Les meilleurs résultats d’abord',
       badge: 'CONCEPT',
       body: [
-        'Un mot **rare** compte plus qu’un mot courant, un mot répété dans un **court** titre compte plus que dans une longue description. C’est l’idée de **BM25**, le score par défaut des moteurs.',
+        'Un mot **rare** compte plus qu’un mot courant, un mot répété dans un **court** titre compte plus que dans une longue description. C’est l’idée de **BM25**, le score par défaut d’Elasticsearch.',
         'On y ajoute des signaux métier : poids du titre, popularité, stock disponible. Et la **tolérance aux fautes** (« vleo ») par distance d’édition.',
       ],
       show: withEs,
@@ -83,7 +83,7 @@ export const fullTextSearch: Lesson = {
       title: 'Un moteur de recherche dédié',
       badge: 'À RETENIR',
       body: [
-        'Les bases savent faire du plein texte (PostgreSQL `tsvector`), utile pour commencer. À 3 000 recherches par seconde, on déporte la recherche sur **Elasticsearch** ou **OpenSearch** : l’index est réparti en **fragments** (shards), chacun **répliqué**, et la base principale reste libre pour les commandes.',
+        'Les bases savent faire du plein texte (PostgreSQL `tsvector`), utile pour commencer. Quand la recherche pèse lourd (3 000 par seconde dans notre exemple), on déporte la recherche sur **Elasticsearch** ou **OpenSearch** : l’index est réparti en **fragments** (shards), chacun **répliqué**, et la base principale reste libre pour les commandes.',
         'Le moteur n’est **pas la source de vérité** : c’est une copie, qu’on peut reconstruire à partir de la base.',
       ],
       show: withEs,
@@ -96,7 +96,7 @@ export const fullTextSearch: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Si l’API écrit dans la base **puis** dans le moteur, un plantage entre les deux laisse un produit jamais indexé. L’ordre inverse laisse un produit fantôme.',
-        'On fait plutôt suivre le moteur par le **flux de changements** de la base (CDC : Debezium lit le journal de la base) ou par une outbox. Il reprend où il s’était arrêté : rien ne se perd, avec une à deux secondes de retard.',
+        'On fait plutôt suivre le moteur par le **flux de changements** de la base (CDC : Debezium lit le journal de la base) ou par une outbox. Il reprend où il s’était arrêté : rien ne se perd, au prix d’un léger retard (Elasticsearch rend lui-même un document cherchable en environ une seconde).',
       ],
       show: withCdc,
       packets: [write(0), cdc(0.9), write(1.4), cdc(2.3)],
@@ -107,7 +107,7 @@ export const fullTextSearch: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Pour suggérer dès « vel… », on indexe les **préfixes** de chaque mot (`v`, `ve`, `vel`…, des « edge n-grams »), ou on garde un **trie** des recherches populaires en mémoire.',
-        'Chaque frappe envoie une requête : on attend 100 à 200 ms sans frappe avant d’envoyer (debounce), et on met en cache les préfixes courants.',
+        'Chaque frappe envoie une requête : on attend une courte pause dans la frappe (par exemple 150 ms) avant d’envoyer (debounce), et on met en cache les préfixes courants.',
       ],
       show: withCdc,
       labels: [{ id: 'l-pre', node: 'es', text: 'vel → vélo, vélo électrique, velours', tone: 'code', dx: 0, dy: -115 }],
@@ -149,7 +149,7 @@ export const fullTextSearch: Lesson = {
         sections: [
           {
             heading: 'Index inversé',
-            items: ['Mot → liste de documents.', 'Croiser les listes : rapide à toute échelle.', '`LIKE \'%x%\'` : parcours complet.'],
+            items: ['Mot → liste de documents.', 'Croiser les listes, sans tout parcourir.', '`LIKE \'%x%\'` : pas d’index B-tree, parcours complet.'],
           },
           {
             heading: 'Analyse et score',
@@ -161,7 +161,7 @@ export const fullTextSearch: Lesson = {
           },
           {
             heading: 'Synchronisation',
-            items: ['Pas de double écriture depuis l’API.', '**CDC** ou outbox : rien ne se perd.', 'Quelques secondes de retard acceptées.'],
+            items: ['Pas de double écriture depuis l’API.', '**CDC** ou outbox : rien ne se perd.', 'Un léger retard accepté.'],
           },
         ],
         questions: [
@@ -171,7 +171,7 @@ export const fullTextSearch: Lesson = {
           },
           {
             q: 'Pourquoi ne pas chercher directement dans la base ?',
-            a: 'LIKE ne peut pas utiliser d’index, et le plein texte de la base convient pour un petit volume. À fort trafic, la recherche consommerait les ressources de la base principale ; un moteur dédié se met à l’échelle à part et offre analyse et pertinence avancées.',
+            a: 'LIKE \'%…%\' ne peut pas utiliser un index B-tree (il faut une extension comme pg_trgm), et le plein texte de la base convient pour un petit volume. À fort trafic, la recherche consommerait les ressources de la base principale ; un moteur dédié se met à l’échelle à part et offre analyse et pertinence avancées.',
           },
         ],
       },

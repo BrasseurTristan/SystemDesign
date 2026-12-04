@@ -103,7 +103,7 @@ export const requestLifecycle: Lesson = {
       body: [
         'Un navigateur ne sait pas joindre « shop.example » : il lui faut une **adresse IP** (par exemple `203.0.113.42`). C’est le rôle du **DNS**, l’annuaire d’Internet.',
         'Le navigateur interroge un **résolveur** (souvent celui de votre FAI). S’il ne connaît pas la réponse, le résolveur demande aux serveurs racine, puis à ceux de `.example`, puis à ceux du domaine.',
-        'Première visite : **~40 ms** avant même d’avoir contacté la boutique.',
+        'Première visite, dans notre exemple : **~40 ms** avant même d’avoir contacté la boutique.',
       ],
       show: withDns,
       labels: [paris[0]],
@@ -176,7 +176,7 @@ export const requestLifecycle: Lesson = {
       title: 'Le serveur interroge la base',
       body: [
         'Le serveur ne connaît pas la liste des produits par cœur : il la demande à la **base de données**, via une requête SQL.',
-        'Le serveur et la base sont dans le même centre de données : l’aller-retour est **rapide (~1 ms)**, mais la requête elle-même prend ~10 ms.',
+        'Le serveur et la base sont dans le même centre de données : l’aller-retour est **rapide (~0,5 ms)**, mais la requête elle-même prend ici ~10 ms.',
         'C’est souvent ici que naissent les lenteurs « mystérieuses » : une requête sans index, ou cent petites requêtes au lieu d’une.',
       ],
       show: [...all, 'l-sql'],
@@ -229,7 +229,7 @@ export const requestLifecycle: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Même page, mais l’utilisateur est à **Sydney** et le serveur en **Virginie** : chaque aller-retour prend environ **200 ms** au lieu de 20.',
-        'Deux allers-retours de poignée de main, plus celui de la requête, et le slow start qui en ajoute un pour le téléchargement : **705 ms** avant que la page ne s’affiche.',
+        'Deux allers-retours de poignée de main, plus celui de la requête, plus le téléchargement : dans cet exemple, **705 ms** avant que la page ne s’affiche.',
         'Le serveur n’est pas plus lent. C’est la **vitesse de la lumière** dans la fibre (~200 000 km/s) qui fixe la limite : on ne l’optimise pas, on la contourne.',
       ],
       show: [...all, 'l-sql'],
@@ -285,10 +285,10 @@ export const requestLifecycle: Lesson = {
             heading: 'Ordres de grandeur',
             items: [
               'Même centre de données : **~0,5 ms** d’aller-retour.',
-              'Même continent : **20–50 ms**.',
-              'Transatlantique : **~80–100 ms**.',
+              'Même continent : **~15–50 ms**.',
+              'Transatlantique : **~70–110 ms**.',
               'Sydney ↔ Virginie : **~200 ms**.',
-              'Requête SQL indexée : **1–10 ms**.',
+              'Requête SQL indexée : **1–10 ms**, à titre indicatif (à mesurer sur votre base).',
             ],
           },
           {

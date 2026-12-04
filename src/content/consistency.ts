@@ -205,11 +205,11 @@ export const consistency: Lesson = {
         questions: [
           {
             q: 'Ta base est-elle CP ou AP ?',
-            a: 'Ça dépend souvent de la configuration. Cassandra avec QUORUM en lecture et écriture se comporte de façon plutôt cohérente ; avec ONE, plutôt disponible. Une base relationnelle avec un meneur unique et un basculement prudent est CP. On répond pour un cas d’usage précis, pas pour un produit.',
+            a: 'Ça dépend souvent de la configuration. Cassandra avec QUORUM en lecture et écriture se comporte de façon plutôt cohérente ; avec ONE, plutôt disponible. Une base à meneur unique n’est pas disponible au sens de CAP (le côté coupé du meneur ne peut plus écrire), mais ses lectures sur répliques asynchrones ne sont pas non plus strictement cohérentes. On répond pour un cas d’usage précis, pas pour un produit.',
           },
           {
             q: 'Comment Amazon garde-t-il les paniers toujours disponibles ?',
-            a: 'Le panier est stocké en mode AP : chaque réplique accepte les écritures, même pendant une partition. Les versions divergentes sont détectées (horloges vectorielles) et fusionnées par union. Un article supprimé peut réapparaître, mais un article ajouté n’est jamais perdu : c’est le compromis voulu.',
+            a: 'D’après le papier Dynamo (2007) : le panier est stocké en mode AP, chaque réplique accepte les écritures, même pendant une partition. Les versions divergentes sont détectées (horloges vectorielles) et fusionnées par l’application. Un article supprimé peut réapparaître, mais un ajout au panier n’est jamais perdu : c’est le compromis voulu.',
           },
         ],
       },

@@ -68,10 +68,10 @@ export const indexes: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un **index** est une structure à part, **triée** par la colonne indexée, qui pointe vers les lignes. Le plus courant est l’**arbre B** (B-tree) : chaque nœud en contient des centaines d’autres.',
-        'Pour 50 millions de lignes, l’arbre n’a que **4 niveaux** : 4 lectures pour trouver n’importe quel client, au lieu de 50 millions. Le temps ne grandit plus qu’avec le logarithme de la taille.',
+        'Pour 50 millions de lignes, l’arbre n’a que **3 ou 4 niveaux** : quelques lectures pour trouver n’importe quel client, au lieu de 50 millions. Le temps ne grandit plus qu’avec le logarithme de la taille.',
       ],
       show: withIdx,
-      states: { idx: { badge: '4 niveaux', status: 'ok' } },
+      states: { idx: { badge: '3–4 niveaux', status: 'ok' } },
       labels: [{ id: 'l-create', node: 'idx', text: 'CREATE INDEX ON orders (customer_id)', tone: 'code', dx: 0, dy: -100 }],
       packets: [...viaIdx(0), ...viaIdx(1.6)],
       metrics: [{ label: 'Requête', value: 3, unit: 'ms', tone: 'success' }],
@@ -114,7 +114,7 @@ export const indexes: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Même avec le bon index, la base doit ensuite aller chercher chaque ligne dans la table pour lire les autres colonnes (`total`, `status`).',
-        'Si on **ajoute ces colonnes à l’index** (`INCLUDE (total, status)`), l’index contient tout ce que la requête demande : la table n’est plus touchée. C’est un **index couvrant**.',
+        'Si on **ajoute ces colonnes à l’index** (`INCLUDE (total, status)`), l’index contient tout ce que la requête demande : la table n’est presque plus lue (PostgreSQL ne la consulte que pour les pages récemment modifiées). C’est un **index couvrant**.',
       ],
       show: withIdx,
       labels: [{ id: 'l-incl', node: 'idx', text: '… INCLUDE (total, status)', tone: 'code', dx: 0, dy: -100 }],
@@ -140,7 +140,7 @@ export const indexes: Lesson = {
       title: 'Tous les index ne servent pas',
       badge: 'ASTUCE',
       body: [
-        'Un index sur `status` (« payée » pour 95 % des lignes) ne sert presque à rien : il pointe vers la moitié de la table, et la base préfère la lire en entier. Un index est utile quand il est **sélectif**.',
+        'Un index sur `status` (« payée » pour 95 % des lignes) ne sert presque à rien : il pointe vers presque toute la table, et la base préfère la lire en entier. Un index est utile quand il est **sélectif**.',
         'Exception : un **index partiel** sur les 5 % qui intéressent (`WHERE status = \'en_attente\'`) est petit et très efficace.',
       ],
       show: withIdx,
@@ -201,7 +201,7 @@ export const indexes: Lesson = {
             heading: 'Bien indexer',
             items: [
               '**Composite** : égalité d’abord, puis plage ou tri.',
-              '**Couvrant** (`INCLUDE`) : la table n’est plus lue.',
+              '**Couvrant** (`INCLUDE`) : la table n’est (presque) plus lue.',
               '**Partiel** : seulement les lignes intéressantes.',
               'Colonnes **sélectives** uniquement.',
             ],
