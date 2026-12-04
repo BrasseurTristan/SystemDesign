@@ -414,3 +414,40 @@ describe('diffusion vidéo', () => {
           )
   })
 })
+
+import { simulateLog } from './logSim'
+import { simulateBatch } from './batchSim'
+import { simulateFlow } from './flowSim'
+
+describe('journal', () => {
+  it('passe seulement avec 12 partitions, clé de commande et position après traitement', () => {
+    for (const partitions of ['1', '12'])
+      for (const key of ['random', 'order'])
+        for (const commit of ['before', 'after'])
+          expect(simulateLog({ placed: {}, settings: { partitions, key, commit } }).pass, `${partitions} ${key} ${commit}`).toBe(
+            partitions === '12' && key === 'order' && commit === 'after',
+          )
+  })
+})
+
+describe('batch', () => {
+  it('passe seulement avec le lac, un cluster et Parquet', () => {
+    for (const source of ['prod', 'lake'])
+      for (const engine of ['single', 'cluster'])
+        for (const format of ['json', 'parquet'])
+          expect(simulateBatch({ placed: {}, settings: { source, engine, format } }).pass, `${source} ${engine} ${format}`).toBe(
+            source === 'lake' && engine === 'cluster' && format === 'parquet',
+          )
+  })
+})
+
+describe('flux', () => {
+  it('passe seulement en flux, sur l’heure du clic, avec points de contrôle', () => {
+    for (const mode of ['batch', 'stream'])
+      for (const time of ['processing', 'event'])
+        for (const state of ['memory', 'checkpoint'])
+          expect(simulateFlow({ placed: {}, settings: { mode, time, state } }).pass, `${mode} ${time} ${state}`).toBe(
+            mode === 'stream' && time === 'event' && state === 'checkpoint',
+          )
+  })
+})
