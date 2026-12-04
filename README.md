@@ -4,7 +4,7 @@ Un cours interactif de **System Design**, en français. Chaque leçon avance ét
 
 ## Le parcours
 
-33 leçons réparties en 11 chapitres :
+36 leçons réparties en 12 chapitres :
 
 | Chapitre | Leçons |
 |---|---|
@@ -17,6 +17,7 @@ Un cours interactif de **System Design**, en français. Chaque leçon avance ét
 | Architecture | Monolithe ou microservices · Passerelle d'API et découverte de services · CQRS et event sourcing |
 | Données spécialisées | La recherche plein texte · La recherche de proximité · Compteurs et classements |
 | Sécurité | Sessions et jetons · OAuth 2.0 et connexion unique · Secrets et chiffrement |
+| Fichiers & médias | Le stockage objet · Traiter les médias · Diffuser de la vidéo |
 | En production | Observabilité : logs, métriques, traces · Déployer sans casser · SLI, SLO et budget d'erreur |
 | Études de cas | Concevoir un raccourcisseur d'URL · Concevoir un fil d'actualité · Concevoir une messagerie |
 

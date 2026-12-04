@@ -377,3 +377,40 @@ describe('secrets', () => {
           )
   })
 })
+
+import { simulateUpload } from './uploadSim'
+import { simulateTranscode } from './transcodeSim'
+import { simulateStream } from './streamSim'
+
+describe('stockage objet', () => {
+  it('passe seulement avec URL présignée, envoi en morceaux et codage à effacement', () => {
+    for (const path of ['proxy', 'presigned'])
+      for (const upload of ['single', 'multipart'])
+        for (const durability of ['single', 'replica3', 'erasure'])
+          expect(simulateUpload({ placed: {}, settings: { path, upload, durability } }).pass, `${path} ${upload} ${durability}`).toBe(
+            path === 'presigned' && upload === 'multipart' && durability === 'erasure',
+          )
+  })
+})
+
+describe('transcodage', () => {
+  it('passe seulement en arrière-plan, par segments, avec des machines à la demande', () => {
+    for (const mode of ['sync', 'async'])
+      for (const split of ['whole', 'segments'])
+        for (const scale of ['fixed', 'auto'])
+          expect(simulateTranscode({ placed: {}, settings: { mode, split, scale } }).pass, `${mode} ${split} ${scale}`).toBe(
+            mode === 'async' && split === 'segments' && scale === 'auto',
+          )
+  })
+})
+
+describe('diffusion vidéo', () => {
+  it('passe seulement avec HLS, qualités adaptatives et CDN', () => {
+    for (const format of ['mp4', 'hls'])
+      for (const ladder of ['single', 'abr'])
+        for (const delivery of ['origin', 'cdn'])
+          expect(simulateStream({ placed: {}, settings: { format, ladder, delivery } }).pass, `${format} ${ladder} ${delivery}`).toBe(
+            format === 'hls' && ladder === 'abr' && delivery === 'cdn',
+          )
+  })
+})

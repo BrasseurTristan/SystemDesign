@@ -26,6 +26,9 @@ import { counters } from './counters'
 import { authTokens } from './authTokens'
 import { oauth } from './oauth'
 import { secrets } from './secrets'
+import { objectStorage } from './objectStorage'
+import { mediaPipeline } from './mediaPipeline'
+import { videoStreaming } from './videoStreaming'
 import { observability } from './observability'
 import { deployments } from './deployments'
 import { slo } from './slo'
@@ -33,7 +36,7 @@ import { urlShortener } from './urlShortener'
 import { newsFeed } from './newsFeed'
 import { chat } from './chat'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, microservices, apiGateway, cqrs, fullTextSearch, proximity, counters, authTokens, oauth, secrets, observability, deployments, slo, urlShortener, newsFeed, chat]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, microservices, apiGateway, cqrs, fullTextSearch, proximity, counters, authTokens, oauth, secrets, objectStorage, mediaPipeline, videoStreaming, observability, deployments, slo, urlShortener, newsFeed, chat]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
@@ -80,6 +83,11 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     title: 'Sécurité',
     tagline: 'Savoir qui appelle, déléguer un accès, protéger les secrets.',
     items: [authTokens, oauth, secrets],
+  },
+  {
+    title: 'Fichiers & médias',
+    tagline: 'Stocker des fichiers, les transformer, les diffuser au monde entier.',
+    items: [objectStorage, mediaPipeline, videoStreaming],
   },
   {
     title: 'En production',
