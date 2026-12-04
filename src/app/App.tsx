@@ -49,7 +49,7 @@ function Header() {
           <span className="text-ok">
             <Logo />
           </span>
-          Archipel
+          Blueprint
         </Link>
         {lesson && (
           <>

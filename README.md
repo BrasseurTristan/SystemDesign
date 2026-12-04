@@ -1,4 +1,4 @@
-# Archipel
+# Blueprint
 
 Un cours interactif de **System Design**, en français. Chaque leçon avance étape par étape sur un schéma isométrique animé : on voit les requêtes circuler, les serveurs saturer, les pannes se propager. Elle se termine par un exercice où l'on construit soi-même le système.
 

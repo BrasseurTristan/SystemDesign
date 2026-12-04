@@ -34,6 +34,6 @@ export const useProgress = create<ProgressState>()(
       toggleDark: () => set((s) => ({ dark: !s.dark })),
       reset: () => set({ seen: {}, quiz: {}, wins: {} }),
     }),
-    { name: 'archipel-progress' },
+    { name: 'archipel-progress' }, // clé d’origine conservée pour garder la progression déjà enregistrée
   ),
 )
