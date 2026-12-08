@@ -191,11 +191,26 @@ body {
   }
 }
 
+/* Marges à zéro : le navigateur n'imprime plus sa date, son titre ni l'URL.
+   La marge de la feuille est redonnée par le padding, répété sur chaque page. */
+@page {
+  margin: 0;
+}
+
 @media print {
   .no-print {
     display: none !important;
   }
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+  }
   body {
     background: white;
+    padding: 14mm 16mm;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 }

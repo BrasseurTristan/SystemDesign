@@ -67,9 +67,9 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
   const isScene = !step.sandbox && !step.cheatsheet
 
   return (
-    <div className="relative h-full overflow-hidden bg-paper">
+    <div className="relative h-full overflow-hidden bg-paper print:h-auto print:overflow-visible">
       {/* progression fine en haut */}
-      <div className="absolute inset-x-0 top-0 z-20 h-[2px] bg-line/60">
+      <div className="no-print absolute inset-x-0 top-0 z-20 h-[2px] bg-line/60">
         <motion.div className="h-full bg-ink" animate={{ width: `${((index + 1) / lesson.steps.length) * 100}%` }} />
       </div>
 
@@ -80,7 +80,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
       )}
 
       {/* barre du haut */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-3">
+      <div className="no-print pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-3">
         <div className="relative flex items-start justify-between gap-3">
           <div className="pointer-events-auto flex flex-col gap-2">
             <div className="flex items-center gap-2">
@@ -116,14 +116,14 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
         </div>
       )}
       {step.cheatsheet && (
-        <div className="absolute inset-0 pt-14">
+        <div className="absolute inset-0 pt-14 print:static print:pt-0">
           <CheatSheet sheet={step.cheatsheet} />
         </div>
       )}
 
       {/* narration en bas à gauche */}
       {!step.sandbox && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10">
+        <div className="no-print pointer-events-none absolute inset-x-0 bottom-0 z-10">
           {isScene && <div className="h-16 bg-gradient-to-t from-paper/80 to-transparent" />}
           <div className={`flex items-end justify-between gap-6 px-6 pb-6 md:px-8 ${isScene ? 'bg-paper/80' : ''}`}>
             {isScene ? (

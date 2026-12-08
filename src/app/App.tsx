@@ -13,9 +13,9 @@ export function App() {
   }, [dark])
   return (
     <HashRouter>
-      <div className="flex h-full flex-col">
+      <div className="flex h-full flex-col print:block print:h-auto">
         <Header />
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        <main className="min-h-0 flex-1 overflow-y-auto print:overflow-visible">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/lecon/:id/:step" element={<LessonPlayer />} />
