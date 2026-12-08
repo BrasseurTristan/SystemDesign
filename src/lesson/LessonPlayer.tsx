@@ -248,7 +248,7 @@ function Legend() {
         return (
           <span key={k} className="flex items-center gap-1.5">
             <span
-              className="inline-block h-2 w-2 rounded-full"
+              className={c.diamond ? 'inline-block h-[7px] w-[7px] rotate-45' : 'inline-block h-2 w-2 rounded-full'}
               style={c.ring ? { border: `1.5px solid ${c.fill}` } : { background: c.fill }}
             />
             {label}

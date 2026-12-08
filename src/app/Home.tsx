@@ -22,7 +22,7 @@ export function Home() {
     <div className="mx-auto max-w-6xl px-5 pb-20 pt-10 md:px-8">
       <section className="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr]">
         <div>
-          <div className="eyebrow mb-4">Cours interactif · System Design</div>
+          <div className="eyebrow mb-4">System Design</div>
           <h1 className="text-4xl font-semibold leading-[1.1] tracking-tight md:text-[2.75rem]">
             Comprendre pourquoi les systèmes cassent à grande échelle,
             <span className="text-muted"> puis construire ceux qui tiennent.</span>

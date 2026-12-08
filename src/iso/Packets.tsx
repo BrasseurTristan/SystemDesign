@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { PacketKind } from './types'
 import { pointAlong, polyLength, type XY } from './projection'
 
-export const PACKET_COLORS: Record<PacketKind, { fill: string; ring?: boolean; r?: number }> = {
+export const PACKET_COLORS: Record<PacketKind, { fill: string; ring?: boolean; diamond?: boolean; r?: number }> = {
   req: { fill: 'var(--fg)' },
   res: { fill: 'var(--fg)', ring: true },
-  hs: { fill: 'var(--muted)', ring: true, r: 3.5 },
+  hs: { fill: 'var(--muted)', diamond: true, r: 5 },
   err: { fill: 'var(--danger)' },
   hit: { fill: 'var(--ok)' },
 }
@@ -93,7 +93,18 @@ function PacketDot({ item, progress }: { item: PacketItem; progress: number }) {
         trail.map((p, i) => (
           <circle key={i} cx={p.x} cy={p.y} r={3 - i} fill={c.fill} opacity={0.25 - i * 0.1} />
         ))}
-      {c.ring ? (
+      {c.diamond ? (
+        <rect
+          x={pos.x - (c.r ?? 4.5) / Math.SQRT2}
+          y={pos.y - (c.r ?? 4.5) / Math.SQRT2}
+          width={((c.r ?? 4.5) * 2) / Math.SQRT2}
+          height={((c.r ?? 4.5) * 2) / Math.SQRT2}
+          transform={`rotate(45 ${pos.x} ${pos.y})`}
+          fill={c.fill}
+          stroke="var(--bg)"
+          strokeWidth={1.5}
+        />
+      ) : c.ring ? (
         <circle cx={pos.x} cy={pos.y} r={c.r ?? 4.5} fill="var(--bg)" stroke={c.fill} strokeWidth={1.6} />
       ) : (
         <circle cx={pos.x} cy={pos.y} r={c.r ?? 4.5} fill={c.fill} stroke="var(--bg)" strokeWidth={1.5} />
