@@ -351,6 +351,29 @@ Le primer ne couvre pas la sécurité (jetons, OAuth, secrets), les médias, le 
 - <https://www.rfc-editor.org/rfc/rfc7932>
 - <https://opensource.googleblog.com/2015/09/introducing-brotli-new-compression.html>
 
+## Paiements
+
+### Le grand livre
+- <https://docs.python.org/3/tutorial/floatingpoint.html> (0,1 n’est pas représentable exactement, module `decimal`)
+- <https://docs.stripe.com/currencies> (montants dans la plus petite unité, devises sans décimales)
+- <https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html> (SIX, agence de maintenance d’ISO 4217) et sa liste officielle : <https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml> (décimales par devise)
+- <https://developer.squareup.com/blog/books-an-immutable-double-entry-accounting-database-service/> (transactions équilibrées à zéro, seulement des `INSERT`, corrections par nouvelle écriture)
+- <https://www.moderntreasury.com/journal/accounting-for-developers-part-i> (débits = crédits, soldes calculés à partir des transactions)
+
+### Débiter une seule fois
+- <https://stripe.com/blog/idempotency> (trois façons d’échouer, backoff en 2ⁿ, jitter)
+- <https://docs.stripe.com/api/idempotent_requests> (`Idempotency-Key`, 255 caractères, UUID v4, clés effacées après au moins 24 h)
+- <https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/> (brouillon IETF : 400, 409, 422)
+- <https://docs.stripe.com/payments/paymentintents/lifecycle> (statuts d’un PaymentIntent)
+- <https://docs.stripe.com/payments/place-a-hold-on-a-payment-method> (autorisation de 7 jours en général, exceptions)
+
+### Webhooks et réconciliation
+- <https://docs.stripe.com/webhooks> (3 jours de nouveaux essais, doublons, ordre non garanti, 2xx rapide, `Stripe-Signature`, tolérance de 5 min)
+- <https://docs.adyen.com/development-resources/webhooks/troubleshoot> (nouveaux essais pendant 30 jours)
+- <https://docs.adyen.com/development-resources/webhooks/handle-webhook-events> (accuser réception avant la logique métier)
+- <https://docs.stripe.com/reports/payout-reconciliation> (rapprocher les virements des paiements)
+- <https://www.uber.com/blog/ubers-advanced-settlement-accounting-system/> (réconciliation entre prestataires et relevés bancaires)
+
 ## Études de cas
 
 ### Concevoir un raccourcisseur d’URL

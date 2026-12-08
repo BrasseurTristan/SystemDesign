@@ -525,3 +525,38 @@ describe('HTTP/2 et HTTP/3', () => {
           )
   })
 })
+
+import { simulateLedger } from './ledgerSim'
+import { simulatePayOnce } from './payOnceSim'
+import { simulateWebhook } from './webhookSim'
+
+describe('grand livre', () => {
+  it('passe seulement en centimes, avec des écritures équilibrées', () => {
+    for (const amount of ['float', 'cents'])
+      for (const model of ['balance', 'entries'])
+        for (const check of ['none', 'balanced'])
+          expect(simulateLedger({ placed: {}, settings: { amount, model, check } }).pass, `${amount} ${model} ${check}`).toBe(
+            amount === 'cents' && model === 'entries' && check === 'balanced',
+          )
+  })
+})
+
+describe('débiter une seule fois', () => {
+  it('passe seulement avec backoff et la commande comme clé', () => {
+    for (const retry of ['none', 'immediate', 'backoff'])
+      for (const key of ['none', 'per-attempt', 'per-order'])
+        expect(simulatePayOnce({ placed: {}, settings: { retry, key } }).pass, `${retry} ${key}`).toBe(retry === 'backoff' && key === 'per-order')
+  })
+})
+
+describe('webhooks et réconciliation', () => {
+  it('passe seulement avec signature, file, dédoublonnage et réconciliation', () => {
+    for (const verify of ['none', 'signature'])
+      for (const handling of ['sync', 'queue'])
+        for (const dedupe of ['none', 'event-id'])
+          for (const recon of ['none', 'daily'])
+            expect(simulateWebhook({ placed: {}, settings: { verify, handling, dedupe, recon } }).pass, `${verify} ${handling} ${dedupe} ${recon}`).toBe(
+              verify === 'signature' && handling === 'queue' && dedupe === 'event-id' && recon === 'daily',
+            )
+  })
+})

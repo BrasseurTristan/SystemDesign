@@ -41,11 +41,14 @@ import { disasterRecoveryLesson } from './disasterRecoveryLesson'
 import { connectionPools } from './connectionPools'
 import { tailLatency } from './tailLatency'
 import { httpVersions } from './httpVersions'
+import { ledgerLesson } from './ledgerLesson'
+import { payOnce } from './payOnce'
+import { webhooksLesson } from './webhooksLesson'
 import { urlShortener } from './urlShortener'
 import { newsFeed } from './newsFeed'
 import { chat } from './chat'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, microservices, apiGateway, cqrs, fullTextSearch, proximity, counters, authTokens, oauth, secrets, objectStorage, mediaPipeline, videoStreaming, eventLog, batchProcessing, streamProcessing, observability, deployments, slo, geoRouting, multiRegionData, disasterRecoveryLesson, connectionPools, tailLatency, httpVersions, urlShortener, newsFeed, chat]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, microservices, apiGateway, cqrs, fullTextSearch, proximity, counters, authTokens, oauth, secrets, objectStorage, mediaPipeline, videoStreaming, eventLog, batchProcessing, streamProcessing, observability, deployments, slo, geoRouting, multiRegionData, disasterRecoveryLesson, connectionPools, tailLatency, httpVersions, ledgerLesson, payOnce, webhooksLesson, urlShortener, newsFeed, chat]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
@@ -117,6 +120,11 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     title: 'Performance',
     tagline: 'Réutiliser les connexions, dompter les requêtes lentes, charger une page plus vite.',
     items: [connectionPools, tailLatency, httpVersions],
+  },
+  {
+    title: 'Paiements',
+    tagline: 'Compter l’argent juste, débiter une seule fois, ne perdre aucun paiement.',
+    items: [ledgerLesson, payOnce, webhooksLesson],
   },
   {
     title: 'Études de cas',

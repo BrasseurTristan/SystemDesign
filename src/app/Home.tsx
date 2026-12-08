@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRight, Check, RotateCcw } from 'lucide-react'
 import { chapters, lessons } from '../content'
 import { SceneView, buildPackets } from '../iso/Scene'
 import { useClock } from '../iso/Packets'
@@ -13,6 +13,7 @@ const LEVEL: Record<string, string> = { Débutant: 'Débutant', Intermédiaire: 
 export function Home() {
   const seen = useProgress((s) => s.seen)
   const wins = useProgress((s) => s.wins)
+  const reset = useProgress((s) => s.reset)
   const totalSteps = lessons.reduce((a, l) => a + l.steps.length, 0)
   const seenSteps = lessons.reduce((a, l) => a + (seen[l.id]?.length ?? 0), 0)
   const next = lessons.find((l) => (seen[l.id]?.length ?? 0) < l.steps.length) ?? lessons[0]
@@ -40,6 +41,16 @@ export function Home() {
             <span className="font-mono text-xs text-muted">
               {seenSteps}/{totalSteps} étapes · {winCount} défi{winCount > 1 ? 's' : ''} réussi{winCount > 1 ? 's' : ''}
             </span>
+            {(seenSteps > 0 || winCount > 0) && (
+              <button
+                className="inline-flex items-center gap-1.5 font-mono text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
+                onClick={() => {
+                  if (window.confirm('Effacer toute ta progression (étapes vues, réponses aux quiz et défis réussis) ? C’est définitif.')) reset()
+                }}
+              >
+                <RotateCcw size={12} /> Tout recommencer
+              </button>
+            )}
           </div>
         </div>
         <HeroScene />
