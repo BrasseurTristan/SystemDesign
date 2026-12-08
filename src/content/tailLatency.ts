@@ -1,0 +1,193 @@
+import { Laptop } from 'lucide-react'
+import type { Lesson } from '../lesson/types'
+import type { PacketSpec } from '../iso/types'
+import { SHARD_NODES, tail, tailNodes } from './sims/tailSim'
+
+const edges = tail.edges({ placed: {}, settings: {} })
+const all = ['users', 'agg', 'l-users', 'l-shards', 'e-users', ...SHARD_NODES, ...SHARD_NODES.map((s) => `e-${s}`)]
+
+const fanOut = (delay: number, slow?: string): PacketSpec[] => [
+  { path: ['users', 'agg'], kind: 'req', delay, dur: 0.6 },
+  ...SHARD_NODES.map((s, i) =>
+    s === slow
+      ? ({ path: ['agg', s, 'agg'], kind: 'req', returnKind: 'res', delay: delay + 0.6, dur: 4 } as PacketSpec)
+      : ({ path: ['agg', s, 'agg'], kind: 'req', returnKind: 'res', delay: delay + 0.6, dur: 1 + i * 0.05 } as PacketSpec),
+  ),
+  { path: ['agg', 'users'], kind: 'res', delay: delay + (slow ? 4.6 : 1.8), dur: 0.6 },
+]
+
+export const tailLatency: Lesson = {
+  id: 'tail-latency',
+  chapter: 'Performance',
+  chapterIndex: 14,
+  title: 'La latence de queue',
+  summary: 'Pourquoi une requête sur cent, multipliée par cent serveurs, finit par toucher presque tout le monde.',
+  minutes: 12,
+  level: 'Avancé',
+  scene: { nodes: tailNodes, edges, labels: tail.labels ?? [{ id: 'l-users', node: 'users', text: 'utilisateurs', icon: Laptop, dy: 80 }] },
+  objectives: [
+    { text: 'Moyenne et percentiles', atStep: 3 },
+    { text: 'L’effet d’éventail', atStep: 4 },
+    { text: 'Requêtes relancées et liées', atStep: 7 },
+  ],
+  steps: [
+    {
+      short: 'La moyenne',
+      title: 'La moyenne cache les lents',
+      badge: 'PROBLÈME',
+      body: [
+        'Le tableau de bord affiche une latence **moyenne** de 100 ms. Tout va bien ? Le livre SRE de Google prévient : à 1 000 requêtes par seconde avec 100 ms de moyenne, 1 % des requêtes peuvent facilement prendre **5 secondes**.',
+        'Une moyenne mélange tout le monde. Ceux qui attendent, eux, ne sont pas dans la moyenne : ils sont dans la **queue** de la distribution.',
+      ],
+      show: all,
+      states: { s2: { status: 'hot', badge: 'pause' } },
+      packets: fanOut(0, 's2'),
+      metrics: [
+        { label: 'Moyenne', value: 100, unit: 'ms', tone: 'success' },
+        { label: '1 % des requêtes', value: 5000, unit: 'ms', tone: 'danger' },
+      ],
+    },
+    {
+      short: 'Percentiles',
+      title: 'Parler en percentiles',
+      badge: 'CONCEPT',
+      body: [
+        'Le **p50** (médiane) est la latence en dessous de laquelle se trouve la moitié des requêtes. Le **p99** : 99 % des requêtes. Le **p99,9** : 999 sur 1 000.',
+        'Les percentiles décrivent la forme de la distribution, là où la moyenne l’écrase. C’est pourquoi on écrit les objectifs ainsi : « 99 % des requêtes en moins de 300 ms ».',
+      ],
+      show: all,
+      metrics: [
+        { label: 'p50', value: 8, unit: 'ms' },
+        { label: 'p99', value: 1000, unit: 'ms', tone: 'danger' },
+      ],
+      packets: fanOut(0),
+    },
+    {
+      short: 'Éventail',
+      title: 'L’effet d’éventail',
+      badge: 'À RETENIR',
+      body: [
+        'Une recherche interroge **100 serveurs** en parallèle et attend le plus lent. Dans l’article *The Tail at Scale* (Dean et Barroso, Google), chaque serveur répond en général en 10 ms, mais son p99 est d’**une seconde**.',
+        'La probabilité qu’aucun des 100 ne soit lent est 0,99¹⁰⁰ ≈ 37 %. Donc **63 %** des recherches prennent plus d’une seconde : le p99 d’un serveur est devenu la médiane de l’utilisateur.',
+      ],
+      show: all,
+      states: { s3: { status: 'hot', badge: '1 sur 100' }, agg: { status: 'warn', badge: 'attend le plus lent' } },
+      packets: fanOut(0, 's3'),
+      metrics: [
+        { label: 'Un serveur lent', value: 1, unit: '%' },
+        { label: 'Une recherche lente', value: 63, unit: '%', tone: 'danger' },
+      ],
+    },
+    {
+      short: 'Causes',
+      title: 'D’où viennent les pauses',
+      badge: 'CONCEPT',
+      body: [
+        'Rien n’est « cassé » : un ramasse-miettes qui s’arrête, une tâche de fond, une compaction, une file d’attente, un voisin qui occupe le même disque. À grande échelle, ces aléas sont **inévitables**.',
+        'L’article de Dean et Barroso en tire la conclusion : plutôt que d’espérer éliminer toute variabilité, il faut construire des systèmes **tolérants à la latence**, comme on construit des systèmes tolérants aux pannes.',
+      ],
+      show: all,
+      states: { s1: { badge: 'ramasse-miettes', status: 'warn' }, s4: { badge: 'compaction', status: 'warn' } },
+      packets: fanOut(0, 's1'),
+    },
+    {
+      short: 'Relancer',
+      title: 'Relancer celles qui tardent',
+      badge: 'ASTUCE',
+      body: [
+        'Une **requête relancée** (*hedged request*) : si un serveur n’a pas répondu au bout de son **p95**, on envoie la même requête à une autre copie, et on garde la première réponse. Le surcoût reste d’environ **5 %**.',
+        'Dans un essai de Google (1 000 clés lues sur 100 serveurs BigTable), relancer après 10 ms fait passer le p99,9 de **1 800 ms à 74 ms**, pour seulement **2 %** de requêtes en plus.',
+      ],
+      show: all,
+      states: { s2: { status: 'hot', badge: 'pause' }, agg: { badge: 'relance après 10 ms', status: 'ok' } },
+      packets: [
+        { path: ['users', 'agg'], kind: 'req', delay: 0, dur: 0.6 },
+        ...SHARD_NODES.filter((s) => s !== 's2').map((s) => ({ path: ['agg', s, 'agg'], kind: 'req', returnKind: 'res', delay: 0.6, dur: 1 }) as PacketSpec),
+        { path: ['agg', 's2'], kind: 'err', delay: 0.6, dur: 2, stopAt: 0.9 },
+        { path: ['agg', 's3', 'agg'], kind: 'hs', delay: 1.1, dur: 1 },
+        { path: ['agg', 'users'], kind: 'res', delay: 2.2, dur: 0.6 },
+      ],
+      metrics: [
+        { label: 'p99,9 avant', value: 1800, unit: 'ms', tone: 'danger' },
+        { label: 'p99,9 après', value: 74, unit: 'ms', tone: 'success' },
+      ],
+    },
+    {
+      short: 'Liées',
+      title: 'Les requêtes liées',
+      badge: 'CONCEPT',
+      body: [
+        'Variante : la **requête liée** (*tied request*). On l’envoie tout de suite à deux serveurs, chacun sachant que l’autre l’a reçue. Le premier qui **commence** à la traiter prévient l’autre, qui l’annule.',
+        'La requête n’attend plus dans la file la plus encombrée, et le travail fait en double reste minime. Sur un cluster peu chargé, l’article mesure ainsi un p99,9 qui passe de 98 à 61 ms.',
+      ],
+      show: all,
+      packets: [
+        { path: ['agg', 's1'], kind: 'req', delay: 0, dur: 1 },
+        { path: ['agg', 's2'], kind: 'req', delay: 0, dur: 1 },
+        { path: ['s1', 'agg', 's2'], kind: 'hs', delay: 1, dur: 1.2 },
+        { path: ['s1', 'agg'], kind: 'res', delay: 1.4, dur: 1 },
+      ],
+    },
+    {
+      short: 'Quiz',
+      title: 'À toi de jouer',
+      badge: 'QUIZ',
+      body: ['Une question de percentiles.'],
+      show: all,
+      quiz: {
+        question: 'Chaque serveur dépasse 1 s une fois sur 100. Une page interroge 100 serveurs et attend tout le monde. Quelle part des pages dépasse 1 s ?',
+        choices: ['1 %', 'Environ 10 %', 'Environ 63 %', '100 %'],
+        answer: 2,
+        explanation: 'La page est rapide seulement si les 100 serveurs le sont : 0,99¹⁰⁰ ≈ 37 %. Les 63 % restants attendent au moins un serveur lent.',
+      },
+    },
+    {
+      short: 'Construis-le',
+      title: 'Construis-le : la recherche qui interroge 100 serveurs',
+      badge: 'EXERCICE',
+      body: [],
+      sandbox: tail,
+    },
+    {
+      short: 'Fiche',
+      title: 'Fiche entretien',
+      badge: 'À RETENIR',
+      body: ['L’essentiel sur la latence de queue.'],
+      cheatsheet: {
+        title: 'La latence de queue',
+        sections: [
+          {
+            heading: 'Mesurer',
+            items: ['La moyenne cache les lents.', 'p50, p99, p99,9 : la forme de la distribution.', 'Histogrammes plutôt que moyennes.'],
+          },
+          {
+            heading: 'Éventail',
+            items: ['Attendre N serveurs : 1 − (1 − p)ᴺ de lents.', '1 % lent × 100 serveurs → 63 % de requêtes lentes.'],
+          },
+          {
+            heading: 'Remèdes',
+            items: [
+              '**Requête relancée** après le p95 : ~5 % de charge en plus.',
+              '**Requête liée** : deux serveurs, annulation dès que l’un commence.',
+              'Réponse partielle si la qualité le permet.',
+            ],
+          },
+          {
+            heading: 'Causes',
+            items: ['Ramasse-miettes, tâches de fond, files d’attente.', 'Ressources partagées entre services.', 'Inévitables : il faut les tolérer.'],
+          },
+        ],
+        questions: [
+          {
+            q: 'Ton service a un bon p50 mais un p99 terrible. Que regardes-tu ?',
+            a: 'D’abord l’éventail : combien de serveurs chaque requête attend, car il multiplie la probabilité d’en croiser un lent. Ensuite les causes de pauses (ramasse-miettes, tâches de fond, files). Puis je limite l’effet : requêtes relancées après le p95, requêtes liées, ou réponses partielles quand c’est acceptable.',
+          },
+          {
+            q: 'Pourquoi ne pas envoyer chaque requête en double ?',
+            a: 'Ça efface la queue mais double la charge de tous les serveurs, qui deviennent eux-mêmes plus lents. Relancer seulement les requêtes qui dépassent le p95 obtient presque le même gain pour environ 5 % de requêtes en plus.',
+          },
+        ],
+      },
+    },
+  ],
+}

@@ -488,3 +488,37 @@ describe('reprise après sinistre', () => {
           )
   })
 })
+
+import { simulatePool } from './poolSim'
+import { simulateTail } from './tailSim'
+import { simulateHttp } from './httpSim'
+
+describe('pool de connexions', () => {
+  it('passe seulement avec un pool de 20 et PgBouncer', () => {
+    for (const connect of ['per-request', 'pool'])
+      for (const size of ['4', '20'])
+        for (const proxy of ['none', 'bouncer'])
+          expect(simulatePool({ placed: {}, settings: { connect, size, proxy } }).pass, `${connect} ${size} ${proxy}`).toBe(
+            connect === 'pool' && size === '20' && proxy === 'bouncer',
+          )
+  })
+})
+
+describe('latence de queue', () => {
+  it('passe seulement en attendant tout le monde et en relançant après le p95', () => {
+    for (const wait of ['all', 'partial'])
+      for (const hedge of ['none', 'always', 'p95'])
+        expect(simulateTail({ placed: {}, settings: { wait, hedge } }).pass, `${wait} ${hedge}`).toBe(wait === 'all' && hedge === 'p95')
+  })
+})
+
+describe('HTTP/2 et HTTP/3', () => {
+  it('passe seulement en HTTP/3, sur un domaine, avec Brotli', () => {
+    for (const protocol of ['h1', 'h2', 'h3'])
+      for (const domains of ['one', 'shard'])
+        for (const compression of ['none', 'brotli'])
+          expect(simulateHttp({ placed: {}, settings: { protocol, domains, compression } }).pass, `${protocol} ${domains} ${compression}`).toBe(
+            protocol === 'h3' && domains === 'one' && compression === 'brotli',
+          )
+  })
+})

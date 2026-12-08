@@ -308,6 +308,34 @@ Quelques liens sont des notes de lecture ou des miroirs, faute d’accès à l�
 - <https://www.cisa.gov/sites/default/files/publications/data_backup_options.pdf> (règle 3-2-1)
 - <https://sre.google/sre-book/data-integrity/>
 
+## Performance
+
+### Les pools de connexions
+- <https://www.postgresql.org/docs/current/connect-estab.html> (un processus serveur par connexion)
+- <https://www.postgresql.org/docs/current/runtime-config-connection.html> (`max_connections`)
+- <https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing>
+- <https://wiki.postgresql.org/wiki/Number_Of_Database_Connections>
+- <https://doi.org/10.1287/opre.9.3.383> (loi de Little)
+- <https://www.pgbouncer.org/features.html>
+- <https://www.pgbouncer.org/config.html> (`max_client_conn`, `default_pool_size`)
+
+### La latence de queue
+- <https://www.barroso.org/publications/TheTailAtScale.pdf> (Dean et Barroso, *The Tail at Scale*, CACM 2013)
+- <https://sre.google/sre-book/monitoring-distributed-systems/>
+- <https://sre.google/sre-book/service-level-objectives/>
+
+### HTTP/2 et HTTP/3
+- <https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Connection_management_in_HTTP_1.x>
+- <https://chromium.googlesource.com/chromium/src/+/main/net/socket/client_socket_pool_manager.cc> (6 connexions par hôte)
+- <https://www.rfc-editor.org/rfc/rfc9112>
+- <https://www.rfc-editor.org/rfc/rfc9113>
+- <https://www.rfc-editor.org/rfc/rfc7541>
+- <https://www.rfc-editor.org/rfc/rfc9114>
+- <https://www.rfc-editor.org/rfc/rfc9000>
+- <https://www.rfc-editor.org/rfc/rfc9001>
+- <https://www.rfc-editor.org/rfc/rfc7932>
+- <https://opensource.googleblog.com/2015/09/introducing-brotli-new-compression.html>
+
 ## Études de cas
 
 ### Concevoir un raccourcisseur d’URL

@@ -38,11 +38,14 @@ import { slo } from './slo'
 import { geoRouting } from './geoRouting'
 import { multiRegionData } from './multiRegionData'
 import { disasterRecoveryLesson } from './disasterRecoveryLesson'
+import { connectionPools } from './connectionPools'
+import { tailLatency } from './tailLatency'
+import { httpVersions } from './httpVersions'
 import { urlShortener } from './urlShortener'
 import { newsFeed } from './newsFeed'
 import { chat } from './chat'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, microservices, apiGateway, cqrs, fullTextSearch, proximity, counters, authTokens, oauth, secrets, objectStorage, mediaPipeline, videoStreaming, eventLog, batchProcessing, streamProcessing, observability, deployments, slo, geoRouting, multiRegionData, disasterRecoveryLesson, urlShortener, newsFeed, chat]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, microservices, apiGateway, cqrs, fullTextSearch, proximity, counters, authTokens, oauth, secrets, objectStorage, mediaPipeline, videoStreaming, eventLog, batchProcessing, streamProcessing, observability, deployments, slo, geoRouting, multiRegionData, disasterRecoveryLesson, connectionPools, tailLatency, httpVersions, urlShortener, newsFeed, chat]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
@@ -109,6 +112,11 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     title: 'Multi-région',
     tagline: 'Servir chaque continent de près, répartir les données, survivre à la perte d’une région.',
     items: [geoRouting, multiRegionData, disasterRecoveryLesson],
+  },
+  {
+    title: 'Performance',
+    tagline: 'Réutiliser les connexions, dompter les requêtes lentes, charger une page plus vite.',
+    items: [connectionPools, tailLatency, httpVersions],
   },
   {
     title: 'Études de cas',
