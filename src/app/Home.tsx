@@ -61,6 +61,7 @@ export function Home() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.05 }}
+                  className="h-full"
                 >
                   {'soon' in item ? <SoonCard item={item} /> : <LessonCard lesson={item} />}
                 </motion.div>
@@ -104,12 +105,12 @@ function LessonCard({ lesson }: { lesson: Lesson }) {
   return (
     <Link
       to={`/lecon/${lesson.id}/1`}
-      className="group block overflow-hidden rounded-xl border border-line bg-card transition hover:border-muted"
+      className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-card transition hover:border-muted"
     >
-      <div className="pointer-events-none h-40 border-b border-line">
+      <div className="pointer-events-none h-40 shrink-0 border-b border-line">
         <SceneView scene={lesson.scene} show={thumbStep.show} interactive={false} padding={24} />
       </div>
-      <div className="p-4">
+      <div className="flex flex-1 flex-col p-4">
         <div className="mb-2 flex items-center gap-2">
           <span className="chip">{LEVEL[lesson.level]}</span>
           <span className="font-mono text-[0.68rem] text-muted">
@@ -123,7 +124,7 @@ function LessonCard({ lesson }: { lesson: Lesson }) {
         </div>
         <h3 className="font-semibold">{lesson.title}</h3>
         <p className="mt-1 text-sm text-muted">{lesson.summary}</p>
-        <div className="mt-4 flex items-center gap-3">
+        <div className="mt-auto flex items-center gap-3 pt-4">
           <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-line">
             <motion.div className="h-full bg-ink" initial={{ width: 0 }} animate={{ width: `${pct * 100}%` }} />
           </div>

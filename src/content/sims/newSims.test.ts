@@ -451,3 +451,40 @@ describe('flux', () => {
           )
   })
 })
+
+import { simulateGeoRoute } from './geoRoute'
+import { simulateMultiRegion } from './multiRegion'
+import { simulateDisasterRecovery } from './disasterRecovery'
+
+describe('routage géographique', () => {
+  it('passe seulement avec la latence, des contrôles de santé et un TTL de 60 s', () => {
+    for (const routing of ['single', 'latency'])
+      for (const health of ['none', 'checks'])
+        for (const ttl of ['3600', '60'])
+          expect(simulateGeoRoute({ placed: {}, settings: { routing, health, ttl } }).pass, `${routing} ${health} ${ttl}`).toBe(
+            routing === 'latency' && health === 'checks' && ttl === '60',
+          )
+  })
+})
+
+describe('données multi-région', () => {
+  it('passe seulement avec la région d’attache, en asynchrone, notes partagées écrites chez elles', () => {
+    for (const writes of ['primary', 'everywhere', 'home'])
+      for (const replication of ['sync', 'async'])
+        for (const shared of ['local', 'home'])
+          expect(simulateMultiRegion({ placed: {}, settings: { writes, replication, shared } }).pass, `${writes} ${replication} ${shared}`).toBe(
+            writes === 'home' && replication === 'async' && shared === 'home',
+          )
+  })
+})
+
+describe('reprise après sinistre', () => {
+  it('passe seulement avec un standby à chaud, une réplication continue et des exercices', () => {
+    for (const strategy of ['backup', 'pilot', 'warm', 'active'])
+      for (const data of ['daily', 'continuous'])
+        for (const drills of ['never', 'quarterly'])
+          expect(simulateDisasterRecovery({ placed: {}, settings: { strategy, data, drills } }).pass, `${strategy} ${data} ${drills}`).toBe(
+            strategy === 'warm' && data === 'continuous' && drills === 'quarterly',
+          )
+  })
+})

@@ -46,7 +46,7 @@ L'interface est sobre et monochrome. La couleur ne sert qu'à signaler un état 
 
 ## Le parcours
 
-39 leçons réparties en 13 chapitres, des bases jusqu'aux études de cas :
+42 leçons réparties en 14 chapitres, des bases jusqu'aux études de cas :
 
 | | Chapitre | Leçons |
 |---|---|---|
@@ -62,7 +62,8 @@ L'interface est sobre et monochrome. La couleur ne sert qu'à signaler un état 
 | 10 | Fichiers & médias | Le stockage objet · Traiter les médias · Diffuser de la vidéo |
 | 11 | Traitement de données | Le journal d'événements · Le traitement par lots · Le traitement de flux |
 | 12 | En production | Observabilité : logs, métriques, traces · Déployer sans casser · SLI, SLO et budget d'erreur |
-| 13 | Études de cas | Concevoir un raccourcisseur d'URL · Concevoir un fil d'actualité · Concevoir une messagerie |
+| 13 | Multi-région | Servir le monde entier · Des données sur plusieurs régions · Reprise après sinistre |
+| 14 | Études de cas | Concevoir un raccourcisseur d'URL · Concevoir un fil d'actualité · Concevoir une messagerie |
 
 La progression est enregistrée dans le navigateur, si bien qu'on reprend là où on s'était arrêté. On navigue au clavier avec les flèches ← →.
 

@@ -35,11 +35,14 @@ import { streamProcessing } from './streamProcessing'
 import { observability } from './observability'
 import { deployments } from './deployments'
 import { slo } from './slo'
+import { geoRouting } from './geoRouting'
+import { multiRegionData } from './multiRegionData'
+import { disasterRecoveryLesson } from './disasterRecoveryLesson'
 import { urlShortener } from './urlShortener'
 import { newsFeed } from './newsFeed'
 import { chat } from './chat'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, microservices, apiGateway, cqrs, fullTextSearch, proximity, counters, authTokens, oauth, secrets, objectStorage, mediaPipeline, videoStreaming, eventLog, batchProcessing, streamProcessing, observability, deployments, slo, urlShortener, newsFeed, chat]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, microservices, apiGateway, cqrs, fullTextSearch, proximity, counters, authTokens, oauth, secrets, objectStorage, mediaPipeline, videoStreaming, eventLog, batchProcessing, streamProcessing, observability, deployments, slo, geoRouting, multiRegionData, disasterRecoveryLesson, urlShortener, newsFeed, chat]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
@@ -101,6 +104,11 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     title: 'En production',
     tagline: 'Voir ce qui se passe, livrer sans casser, tenir ses promesses.',
     items: [observability, deployments, slo],
+  },
+  {
+    title: 'Multi-région',
+    tagline: 'Servir chaque continent de près, répartir les données, survivre à la perte d’une région.',
+    items: [geoRouting, multiRegionData, disasterRecoveryLesson],
   },
   {
     title: 'Études de cas',

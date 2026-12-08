@@ -281,6 +281,33 @@ Quelques liens sont des notes de lecture ou des miroirs, faute d’accès à l�
 - <https://sre.google/sre-book/embracing-risk/>
 - <https://sre.google/workbook/error-budget-policy/>
 
+## Multi-région
+
+### Servir le monde entier
+- <https://www.commscope.com/globalassets/digizuite/2799-latency-in-optical-fiber-systems-wp-111432-en.pdf> (≈ 5 µs/km dans la fibre)
+- <https://wondernetwork.com/pings/Paris/New%20York> (aller-retour mesuré, relevé de décembre 2026)
+- <https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html>
+- <https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html>
+- <https://www.rfc-editor.org/rfc/rfc4786>
+- <https://docs.cloud.google.com/load-balancing/docs/https>
+- <https://developers.cloudflare.com/fundamentals/concepts/cloudflare-ip-addresses/>
+- <https://docs.aws.amazon.com/Route53/latest/APIReference/API_HealthCheckConfig.html>
+- <https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html>
+- <https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-failover.html> (TTL ≤ 60 s avec un contrôle de santé)
+
+### Des données sur plusieurs régions
+- <https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html>
+- <https://www.postgresql.org/docs/current/warm-standby.html#SYNCHRONOUS-REPLICATION>
+- <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html>
+- <https://aws.amazon.com/about-aws/whats-new/2025/06/amazon-dynamo-db-global-tables-multi-region-strong-consistency-generally-available>
+
+### Reprise après sinistre
+- <https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/business-continuity-plan-bcp.html> (définitions du RTO et du RPO)
+- <https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html>
+- <https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_planning_for_recovery_disaster_recovery.html> (RPO et RTO de chaque stratégie)
+- <https://www.cisa.gov/sites/default/files/publications/data_backup_options.pdf> (règle 3-2-1)
+- <https://sre.google/sre-book/data-integrity/>
+
 ## Études de cas
 
 ### Concevoir un raccourcisseur d’URL
