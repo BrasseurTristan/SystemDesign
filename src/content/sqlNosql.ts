@@ -82,7 +82,7 @@ export const sqlNosql: Lesson = {
       title: 'Clé-valeur : le plus simple et le plus rapide',
       badge: 'CONCEPT',
       body: [
-        'Une seule opération : `GET clé` / `SET clé valeur`. Pas de requête par critère, pas de jointure. En échange, avec un clé-valeur en mémoire comme Redis, des lectures **sous la milliseconde**, et un partitionnement trivial par clé.',
+        'Surtout deux opérations : `GET clé` / `SET clé valeur` (certains gardent les clés triées et lisent aussi par plage). Pas de requête par critère, pas de jointure. En échange, avec un clé-valeur en mémoire comme Redis, des lectures **sous la milliseconde**, et un partitionnement trivial par clé.',
         'Parfait pour les sessions, les caches, les compteurs, les paniers. Inutilisable dès qu’on veut « tous les utilisateurs de Lyon ».',
       ],
       show: only('sql', 'kv'),
@@ -96,7 +96,7 @@ export const sqlNosql: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Chaque enregistrement est un **document JSON**, avec ses champs imbriqués : un produit et ses variantes, un article et ses commentaires. On lit l’objet entier en une fois, sans jointure.',
-        'Le schéma est **souple** : un vélo a une taille de cadre, un casque un tour de tête. Les jointures (`$lookup` dans MongoDB) et les transactions entre documents existent mais coûtent plus cher : on regroupe dans un document ce qu’on lit ensemble.',
+        'Le schéma est **souple** : un vélo a une taille de cadre, un casque un tour de tête. Les jointures (`$lookup` dans MongoDB) et les transactions entre documents existent mais coûtent plus cher : on regroupe dans un document ce qu’on lit ensemble. C’est de la **dénormalisation** : une donnée copiée à plusieurs endroits doit être mise à jour partout.',
       ],
       show: only('sql', 'kv', 'doc'),
       labels: [{ id: 'l-doc', node: 'doc', text: '{ "nom": "Vélo", "cadre": "M", "variantes": [...] }', tone: 'code', dx: 0, dy: 95 }],
@@ -119,7 +119,7 @@ export const sqlNosql: Lesson = {
       title: 'Ce qu’on échange vraiment',
       badge: 'À RETENIR',
       body: [
-        'Les bases NoSQL ont souvent été conçues pour se **répartir sur beaucoup de machines** dès le départ. Pour y arriver, elles ont renoncé à une partie de ce qui est difficile à distribuer : **jointures**, **transactions** larges, requêtes libres.',
+        'Les bases NoSQL ont souvent été conçues pour se **répartir sur beaucoup de machines** dès le départ. Pour y arriver, elles ont renoncé à une partie de ce qui est difficile à distribuer : **jointures**, **transactions** larges, requêtes libres. Beaucoup privilégient la disponibilité et une cohérence **à terme** (on parle de BASE, par opposition à ACID).',
         'Le relationnel sait aussi se répartir (répliques, sharding, Vitess, CockroachDB…), avec plus d’efforts. Le vrai choix : **la souplesse des requêtes et la cohérence**, ou **un modèle taillé pour un accès précis à très grande échelle**.',
       ],
       show: all,

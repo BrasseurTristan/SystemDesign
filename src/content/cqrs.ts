@@ -118,7 +118,7 @@ export const cqrs: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Les événements sont immuables : quand leur format change, il faut gérer **plusieurs versions** pour toujours. Supprimer les données d’un client (RGPD) demande des techniques dédiées (chiffrer par client et jeter la clé).',
-        'CQRS et event sourcing ajoutent des pièces et du retard. On les réserve au **cœur du domaine**, là où lectures et écritures diffèrent vraiment ou l’historique compte ; un CRUD suffit pour le reste.',
+        'CQRS et event sourcing ajoutent des pièces et du retard. On les réserve au **cœur du domaine**, là où lectures et écritures diffèrent vraiment ou l’historique compte ; un CRUD suffit pour le reste. Avant d’y venir, une **vue matérialisée** ou des **réplicas en lecture** suffisent souvent.',
       ],
       show: full,
       packets: [command(0), project(1.2)],

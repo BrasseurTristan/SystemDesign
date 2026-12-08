@@ -9,6 +9,21 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 
 Quelques liens sont des notes de lecture ou des miroirs, faute d’accès à l’original ; ils sont signalés comme tels.
 
+## Recoupement avec le System Design Primer
+
+Le cours a aussi été relu contre le [System Design Primer](https://github.com/donnemartin/system-design-primer) de Donne Martin. Aucune contradiction de fond n’en est ressortie ; la relecture a ajouté des compromis que le primer cite.
+
+- **Disponibilité** (sections *Availability in numbers*, *Fail-over*) : la règle en parallèle, 1 − (1 − A) × (1 − B), et la distinction entre standby *hot* et *cold*, d’où le « standby tiède » pour le *warm standby* d’AWS.
+- **Files** (*Asynchronism*, *Back pressure*) : borner la file et répondre `503` au-delà ; une file est inutile pour un calcul rapide ou du temps réel.
+- **Cache** (*Caching*) : inconvénients du write-through (données jamais relues) et du write-back (complexité), risque du rafraîchissement anticipé.
+- **CDN** (*Content delivery network*) : coût du CDN, transferts répétés du pull, stockage du push.
+- **Bases** (*RDBMS*, *NoSQL*) : fédération avant le sharding, retard qui grandit avec les répliques, BASE, lectures par plage de certains clé-valeur, coût de la dénormalisation, cohérence faible.
+- **Raccourcisseur d’URL** (étude de cas *Pastebin*) : MD5 + base62 tronqué à 7 caractères avec vérification en base, SQL + répliques en lecture, statistiques par lots sur les journaux.
+- **Recherche** (étude de cas *Twitter*) : une requête interroge tous les fragments, puis fusionne (scatter-gather).
+- **Latences** (*Latency numbers every programmer should know*) : aller-retour dans un datacenter, ~0,5 ms.
+
+Le primer ne couvre pas la sécurité (jetons, OAuth, secrets), les médias, le traitement de flux, les SLO, le multi-région ni HTTP/2 et HTTP/3 : ces leçons reposent sur les sources listées plus bas.
+
 ## Fondamentaux
 
 ### Le trajet d’une requête

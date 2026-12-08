@@ -86,7 +86,7 @@ function shortenerInsight(o: { cache: boolean; gen: string; redirect: string; re
   if (o.pass)
     return 'Ça tient ! Le cache sert 90 % des redirections, chaque serveur pioche ses codes dans une plage réservée sans parler à personne, et le 302 garde chaque clic visible pour les statistiques.'
   if (o.gen === 'hash')
-    return 'Tronquer un MD5 à 7 caractères crée des collisions : deux URL différentes reçoivent le même code. Il faudrait vérifier et recommencer à chaque fois. Un compteur garantit l’unicité.'
+    return 'Tronquer un MD5 à 7 caractères crée des collisions : deux URL différentes reçoivent le même code. Il faudrait chercher chaque code en base avant de l’écrire, et recommencer s’il existe. Un compteur garantit l’unicité sans cette lecture.'
   if (o.failPct > 0)
     return 'Un compteur unique en base devient un goulot : chaque création attend le verrou de la même ligne. Pendant la campagne, des créations échouent. Réserve des plages de 1 000 IDs par serveur.'
   if (o.redirect === '301')
@@ -125,7 +125,7 @@ export const shortener: SandboxScenario = {
       label: 'Génération du code',
       default: 'hash',
       options: [
-        { value: 'hash', label: 'md5(url), 7 premiers caractères' },
+        { value: 'hash', label: 'md5(url), 7 caractères, sans vérification' },
         { value: 'counter', label: 'Compteur unique en base', hint: 'Puis encodé en base62.' },
         { value: 'ranges', label: 'Plages de 1 000 IDs par serveur', hint: 'Puis encodé en base62.' },
       ],

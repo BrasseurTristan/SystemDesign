@@ -227,7 +227,7 @@ export const rateLimiting: Lesson = {
           {
             heading: 'Réponse',
             items: [
-              '`429 Too Many Requests` + `Retry-After`.',
+              '`429 Too Many Requests` + `Retry-After` quand un client dépasse son quota ; `503` quand c’est le serveur qui sature.',
               'En-têtes de quota : `x-ratelimit-*` (usage courant), `RateLimit` (brouillon IETF).',
               'Clients : backoff exponentiel + jitter.',
             ],

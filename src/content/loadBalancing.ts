@@ -295,7 +295,8 @@ export const loadBalancing: Lesson = {
             heading: 'Niveaux',
             items: [
               '**L4** (TCP/UDP) : rapide, ne lit pas le contenu.',
-              '**L7** (HTTP) : route selon l’URL, les en-têtes, les cookies ; termine TLS.',
+              '**L7** (HTTP) : route selon l’URL, les en-têtes, les cookies.',
+              'Les deux peuvent terminer TLS. Le LB lui-même peut devenir un goulot : on le double (actif-passif ou actif-actif).',
               'DNS / anycast pour répartir entre régions.',
             ],
           },
@@ -316,7 +317,7 @@ export const loadBalancing: Lesson = {
           },
           {
             q: 'Un de vos serveurs est deux fois plus lent que les autres. Quel algorithme choisir ?',
-            a: 'Un algorithme pondéré (poids proportionnel à la capacité), ou « least connections » qui s’adapte naturellement aux serveurs lents. Le round-robin pur le surchargerait.',
+            a: 'Un algorithme pondéré (poids proportionnel à la capacité). « Least connections » aide, car un serveur lent garde ses requêtes plus longtemps, mais à égalité il lui en envoie autant qu’aux autres. Le round-robin pur le surchargerait.',
           },
           {
             q: 'Comment ajouter ou retirer un serveur sans couper de requêtes ?',

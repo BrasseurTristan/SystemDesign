@@ -14,7 +14,7 @@ const MAX_COST = 150 // % du coût d'une seule région
 const STRATEGY: Record<string, { rto: number; cost: number; label: string }> = {
   backup: { rto: 360, cost: 105, label: 'la sauvegarde et restauration' },
   pilot: { rto: 40, cost: 115, label: 'la veilleuse' },
-  warm: { rto: 8, cost: 140, label: 'le standby à chaud' },
+  warm: { rto: 8, cost: 140, label: 'le standby tiède' },
   active: { rto: 0, cost: 200, label: 'l’actif-actif' },
 }
 const UNTESTED_PENALTY = 120 // la procédure jamais jouée casse : script obsolète, droits manquants…
@@ -103,7 +103,7 @@ function drInsight(strategy: string, data: string, drills: string, pass: boolean
   if (pass)
     return 'Ça tient ! Une copie réduite de la production tourne déjà à Francfort et reçoit les données en continu. Quand Paris disparaît, on l’agrandit et on y bascule le trafic en quelques minutes, avec une procédure répétée à chaque exercice.'
   if (strategy === 'active')
-    return 'L’actif-actif ne perd presque rien et bascule instantanément, mais tu paies deux régions complètes en permanence : au-delà du budget. Un standby à chaud suffit pour un RTO de 15 min.'
+    return 'L’actif-actif ne perd presque rien et bascule instantanément, mais tu paies deux régions complètes en permanence : au-delà du budget. Un standby tiède suffit pour un RTO de 15 min.'
   if (strategy === 'backup')
     return 'Tout reconstruire à partir des sauvegardes prend des heures : créer l’infrastructure, restaurer la base, vérifier. C’est la stratégie la moins chère, pour les systèmes qui peuvent attendre.'
   if (strategy === 'pilot')
@@ -161,7 +161,7 @@ export const disasterRecovery: SandboxScenario = {
       options: [
         { value: 'backup', label: 'Sauvegarde et restauration', hint: 'Rien ne tourne à Francfort ; on reconstruit tout.' },
         { value: 'pilot', label: 'Veilleuse', hint: 'La base est copiée, les serveurs sont éteints.' },
-        { value: 'warm', label: 'Standby à chaud', hint: 'Une copie réduite tourne déjà.' },
+        { value: 'warm', label: 'Standby tiède', hint: 'Une copie réduite tourne déjà.' },
         { value: 'active', label: 'Actif-actif', hint: 'Les deux régions servent les clients.' },
       ],
     },

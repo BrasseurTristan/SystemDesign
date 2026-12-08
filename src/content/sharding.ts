@@ -157,7 +157,7 @@ export const sharding: Lesson = {
         choices: ['La date de commande', 'hash(customer_id)', 'hash(order_id)', 'Le pays de livraison'],
         answer: 1,
         explanation:
-          'hash(customer_id) répartit uniformément et garde toutes les commandes d’un client sur un seul shard. La date crée un point chaud sur la période en cours, hash(order_id) éparpille les commandes d’un client (scatter-gather), et le pays est trop déséquilibré.',
+          'hash(customer_id) répartit uniformément et garde toutes les commandes d’un client sur un seul shard. La date crée un point chaud sur la période en cours, hash(order_id) éparpille les commandes d’un client (scatter-gather), et le pays, courant pour garder les données dans leur région, est ici trop déséquilibré.',
       },
     },
     {
@@ -178,7 +178,7 @@ export const sharding: Lesson = {
           {
             heading: 'Quand',
             items: [
-              'En **dernier** : après index, cache, répliques et plus grosse machine.',
+              'En **dernier** : après index, cache, répliques, plus grosse machine et découpage par fonction (une base par domaine : utilisateurs, produits…).',
               'Quand les **écritures** ou le **volume** dépassent une machine.',
             ],
           },

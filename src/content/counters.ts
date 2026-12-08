@@ -117,7 +117,7 @@ export const counters: Lesson = {
       title: 'Le top de la dernière heure',
       badge: 'ASTUCE',
       body: [
-        'Pour « les tendances de la dernière heure », on tient un classement **par minute** et on fusionne les 60 derniers, en jetant les plus anciens. À très grande échelle, un traitement de flux (Kafka + Flink) agrège par fenêtre.',
+        'Pour « les tendances de la dernière heure », on tient un classement **par minute** et on fusionne les 60 derniers, en jetant les plus anciens. À très grande échelle, un traitement de flux (Kafka + Flink) agrège par fenêtre ; si le temps réel n’est pas requis, un traitement **par lots** des journaux suffit.',
         'Règle générale : des **estimations** pour l’affichage (vues, visiteurs, tendances), des comptes **exacts** et durables pour ce qui se facture ou se paie.',
       ],
       show: withRedis,

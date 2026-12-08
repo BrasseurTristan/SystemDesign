@@ -84,6 +84,7 @@ export const queues: Lesson = {
       body: [
         'Pendant une rafale, les commandes arrivent plus vite que le worker n’envoie d’e-mails. Ce n’est pas grave : **la file s’allonge**, puis se vide quand la rafale passe.',
         'Le client n’attend pas, et le serveur d’e-mails n’est jamais submergé. La file transforme un pic en **retard**, au lieu d’erreurs.',
+        'À condition de la **borner** : une file qui grossit sans fin finit par déborder de la mémoire. Au-delà d’une taille, on refuse (`503`) et le client réessaie plus tard, avec un backoff exponentiel : c’est la **back pressure**.',
       ],
       show: queued(1),
       states: { queue: { badge: '1 200 en attente', status: 'warn' } },
@@ -201,6 +202,8 @@ export const queues: Lesson = {
               'Répondre vite et faire le travail lent **en arrière-plan**.',
               '**Absorber les pics** : un pic devient du retard, pas des erreurs.',
               '**Découpler** : producteur et consommateur évoluent et tombent indépendamment.',
+              '**Borner** la file : au-delà, `503` + backoff (back pressure).',
+              'Inutile pour un calcul rapide ou du temps réel : la file ajoute du délai et de la complexité.',
             ],
           },
           {

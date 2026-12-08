@@ -76,7 +76,7 @@ export const apiGateway: Lesson = {
       title: 'Un appel par écran',
       badge: 'CONCEPT',
       body: [
-        'Sur un réseau 4G, chaque aller-retour coûte souvent de 30 à 100 ms, parfois bien plus (on compte ici ~150 ms). Plutôt que 4 appels depuis le téléphone, la passerelle expose `/ecran-accueil`, interroge les 4 services **sur le réseau interne** (quelques ms), et renvoie un seul résultat.',
+        'Sur un réseau 4G, chaque aller-retour coûte souvent de 30 à 100 ms, parfois bien plus (on compte ici ~150 ms). Plutôt que 4 appels depuis le téléphone, la passerelle expose `/ecran-accueil`, interroge les 4 services **sur le réseau interne** (un aller-retour dans un datacenter prend ~0,5 ms), et renvoie un seul résultat.',
         'C’est le motif **Backend for Frontend** : une passerelle par type de client (mobile, web), chacune taillée pour ses écrans. GraphQL répond au même besoin.',
       ],
       show: viaGw,

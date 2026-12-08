@@ -78,6 +78,7 @@ export const slo: Lesson = {
       body: [
         'Sur 30 jours : **99 %** autorise 7 h 12 d’erreurs, **99,9 %** 43 minutes, **99,99 %** 4 minutes, **99,999 %** 26 secondes.',
         'Et un service ne peut pas faire mieux que ce dont il dépend : une API qui appelle une base à 99,95 % puis un prestataire à 99,9 % est au mieux à 99,95 % × 99,9 % ≈ **99,85 %**. Les disponibilités se **multiplient**.',
+        'À l’inverse, deux composants **en parallèle**, dont un seul suffit, se couvrent : 1 − (1 − 99,9 %) × (1 − 99,9 %) = **99,9999 %**. C’est tout l’intérêt de la redondance.',
       ],
       show: base,
       states: { db: { badge: '99,95 %' } },
@@ -162,7 +163,7 @@ export const slo: Lesson = {
           },
           {
             heading: 'Les neufs (30 jours)',
-            items: ['99 % → 7 h 12', '99,9 % → 43 min', '99,99 % → 4 min 19 s', 'Dépendances en série : les disponibilités se multiplient.'],
+            items: ['99 % → 7 h 12', '99,9 % → 43 min', '99,99 % → 4 min 19 s', 'Dépendances en série : les disponibilités se multiplient.', 'En parallèle : 1 − (1 − A) × (1 − B).'],
           },
           {
             heading: 'Budget d’erreur',

@@ -203,7 +203,7 @@ export const caching: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'La clé de la page d’accueil expire. Au même instant, **500 requêtes** la demandent : 500 miss, et 500 requêtes identiques frappent la base en même temps.',
-        'Solutions : un **verrou** pour qu’une seule requête recalcule pendant que les autres attendent, des TTL avec un peu de **hasard** (jitter) pour éviter les expirations simultanées, et un **rafraîchissement anticipé** avant expiration.',
+        'Solutions : un **verrou** pour qu’une seule requête recalcule pendant que les autres attendent, des TTL avec un peu de **hasard** (jitter) pour éviter les expirations simultanées, et un **rafraîchissement anticipé** avant expiration (à réserver aux clés qu’on sait chaudes : rafraîchir les mauvaises gaspille du travail).',
       ],
       show: withCache,
       states: { db: { status: 'hot', badge: '×500' } },
@@ -224,8 +224,8 @@ export const caching: Lesson = {
       title: 'Et les écritures ?',
       badge: 'CONCEPT',
       body: [
-        '**Write-through** : on écrit dans le cache *et* la base, de façon synchrone. Le cache est toujours à jour, mais chaque écriture est un peu plus lente.',
-        '**Write-back** : on écrit dans le cache, qui recopie en base plus tard. Très rapide, mais on **perd des données** si le cache tombe avant la recopie.',
+        '**Write-through** : on écrit dans le cache *et* la base, de façon synchrone. Le cache est toujours à jour, mais chaque écriture est un peu plus lente, et on remplit le cache de données qu’on ne relira peut-être jamais (d’où un TTL).',
+        '**Write-back** : on écrit dans le cache, qui recopie en base plus tard. Très rapide, mais plus complexe, et on **perd des données** si le cache tombe avant la recopie.',
         '**Write-around** : on écrit en base uniquement (et on invalide). Idéal quand les données écrites sont rarement relues tout de suite.',
       ],
       show: [...withCache, 'e-cache-db'],
@@ -280,7 +280,7 @@ export const caching: Lesson = {
           {
             heading: 'Écritures',
             items: [
-              '**Write-through** : cache + base en synchrone. Cohérent, écritures plus lentes.',
+              '**Write-through** : cache + base en synchrone. Cohérent, écritures plus lentes, données jamais relues en cache.',
               '**Write-back** : cache d’abord, base plus tard. Rapide, risque de perte.',
               '**Write-around** : base seule + invalidation.',
             ],

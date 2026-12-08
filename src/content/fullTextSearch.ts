@@ -83,7 +83,7 @@ export const fullTextSearch: Lesson = {
       title: 'Un moteur de recherche dédié',
       badge: 'À RETENIR',
       body: [
-        'Les bases savent faire du plein texte (PostgreSQL `tsvector`), utile pour commencer. Quand la recherche pèse lourd (3 000 par seconde dans notre exemple), on déporte la recherche sur **Elasticsearch** ou **OpenSearch** : l’index est réparti en **fragments** (shards), chacun **répliqué**, et la base principale reste libre pour les commandes.',
+        'Les bases savent faire du plein texte (PostgreSQL `tsvector`), utile pour commencer. Quand la recherche pèse lourd (3 000 par seconde dans notre exemple), on déporte la recherche sur **Elasticsearch** ou **OpenSearch** : l’index est réparti en **fragments** (shards), chacun **répliqué** ; une recherche interroge tous les fragments et fusionne leurs résultats (scatter-gather). La base principale reste libre pour les commandes.',
         'Le moteur n’est **pas la source de vérité** : c’est une copie, qu’on peut reconstruire à partir de la base.',
       ],
       show: withEs,

@@ -84,7 +84,7 @@ export const replication: Lesson = {
       badge: 'CONCEPT',
       body: [
         'La plupart des applications lisent beaucoup plus qu’elles n’écrivent. On envoie donc les **écritures au meneur** et les **lectures aux répliques**.',
-        'Avec deux répliques, on double à peu près la capacité de lecture. Il suffit d’en ajouter pour lire encore plus (chacune doit quand même rejouer toutes les écritures).',
+        'Avec deux répliques, on double à peu près la capacité de lecture. On peut en ajouter pour lire encore plus, mais pas sans fin : chacune doit rejouer toutes les écritures, et plus il y en a, plus le retard de réplication tend à grandir.',
       ],
       show: reading,
       states: { r1: { load: 0.5 }, r2: { load: 0.5 }, leader: { load: 0.2 } },
@@ -180,7 +180,7 @@ export const replication: Lesson = {
       title: 'Plusieurs meneurs, ou aucun',
       badge: 'CONCEPT',
       body: [
-        '**Multi-meneur** : un meneur par région, chacun accepte les écritures localement. Rapide partout, mais deux régions peuvent modifier la même ligne : il faut **résoudre les conflits**.',
+        '**Multi-meneur** : un meneur par région, chacun accepte les écritures localement. Rapide partout, mais deux régions peuvent modifier la même ligne : il faut **résoudre les conflits**, et choisir entre une cohérence lâche et des écritures plus lentes.',
         '**Sans meneur** (Cassandra, Riak, dans l’esprit du papier Dynamo d’Amazon) : on écrit sur W copies et on lit sur R copies parmi N. Si **W + R > N**, chaque lecture croise au moins une copie à jour. Avec N = 3, W = 2, R = 2 : on tolère une panne sans rien perdre.',
       ],
       show: reading,

@@ -109,7 +109,7 @@ export const urlShortener: Lesson = {
       title: 'Générer un code unique',
       badge: 'CONCEPT',
       body: [
-        'Idée 1 : **hacher** l’URL (MD5) et garder 7 caractères. Mais tronquer un hash crée des **collisions** : avec des milliards de liens, le paradoxe des anniversaires en garantit des millions. Il faut vérifier et recommencer.',
+        'Idée 1 : **hacher** (MD5 de l’URL, ou d’une IP + horodatage) et garder 7 caractères en base62. Tronquer un hash crée des **collisions** : avec des milliards de liens, le paradoxe des anniversaires en garantit des millions. Il faut donc chercher le code en base avant chaque création, et recommencer s’il existe. Ça marche, mais chaque écriture coûte une lecture de plus.',
         'Idée 2 : un **compteur** (1, 2, 3…) encodé en base62. Unique par construction. Mais un compteur unique en base devient un **goulot**, et un point de panne.',
         'Solution : un service distribue des **plages** (« prends 1 000 001 à 1 001 000 ») ; chaque serveur consomme sa plage en mémoire, sans parler à personne.',
       ],
@@ -124,7 +124,7 @@ export const urlShortener: Lesson = {
       body: [
         '**301** (permanente) : la réponse peut être mise en cache par défaut ; le navigateur garde alors la redirection et ne repasse plus par le service. Moins de charge… mais **les clics suivants deviennent invisibles**.',
         '**302** (temporaire) : elle n’est pas mise en cache sans en-tête explicite, donc chaque clic repasse par le service, qui peut le compter. C’est le choix logique quand on vend des statistiques.',
-        'Le comptage ne doit pas ralentir la redirection : on envoie un événement **asynchrone** (dans une file) vers le stockage des clics.',
+        'Le comptage ne doit pas ralentir la redirection : on envoie un événement **asynchrone** (dans une file) vers le stockage des clics. Si les chiffres n’ont pas besoin d’être en temps réel, un traitement **par lots** des journaux du serveur web suffit aussi.',
       ],
       show: [...withDb, 'stats', 'e-app-stats'],
       packets: [redirect(0), { path: ['app', 'stats'], kind: 'hs', delay: 1.3, dur: 1 }],
@@ -147,7 +147,7 @@ export const urlShortener: Lesson = {
       title: 'Où ranger 6 milliards de liens',
       badge: 'CONCEPT',
       body: [
-        'Une base **clé-valeur** ou orientée colonnes (DynamoDB, Cassandra) colle parfaitement : un accès par clé, des milliards de lignes, une croissance horizontale.',
+        'Une base **clé-valeur** ou orientée colonnes (DynamoDB, Cassandra) colle parfaitement : un accès par clé, des milliards de lignes, une croissance horizontale. Une base SQL utilisée comme une grande table de hachage, avec des réplicas en lecture, tient aussi un bon moment.',
         'On **sharde par code** : comme les codes sont répartis uniformément, la charge l’est aussi. Les clics vont dans un stockage analytique séparé.',
         'Bonus d’entretien : expiration des liens, codes personnalisés (`/promo-noel`, à vérifier contre les doublons), filtrage des URL malveillantes.',
       ],

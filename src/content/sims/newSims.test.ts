@@ -28,10 +28,13 @@ describe('cdnWorld', () => {
 const as = (target: string, min: string, preheat: string) => simulateAutoscale({ placed: {}, settings: { target, min, preheat } })
 
 describe('autoscale', () => {
-  it('passe avec 70 %, min 1, montée programmée', () => {
-    const r = as('70', '1', 'yes')
-    expect(r.checks.map((c) => c.detail)).toBeTruthy()
+  it('passe avec 70 %, min 2, montée programmée', () => {
+    const r = as('70', '2', 'yes')
     expect(r.pass, JSON.stringify(r.checks)).toBe(true)
+  })
+  it('passe seulement avec cette combinaison', () => {
+    for (const t of ['50', '70', '90']) for (const m of ['1', '2', '5']) for (const p of ['no', 'yes'])
+      expect(as(t, m, p).pass, `${t} ${m} ${p}`).toBe(t === '70' && m === '2' && p === 'yes')
   })
   it('échoue sans montée programmée', () => {
     expect(as('70', '1', 'no').pass).toBe(false)
@@ -479,7 +482,7 @@ describe('données multi-région', () => {
 })
 
 describe('reprise après sinistre', () => {
-  it('passe seulement avec un standby à chaud, une réplication continue et des exercices', () => {
+  it('passe seulement avec un standby tiède, une réplication continue et des exercices', () => {
     for (const strategy of ['backup', 'pilot', 'warm', 'active'])
       for (const data of ['daily', 'continuous'])
         for (const drills of ['never', 'quarterly'])

@@ -137,7 +137,7 @@ export const consistency: Lesson = {
       title: 'Des niveaux de cohérence',
       badge: 'À RETENIR',
       body: [
-        '**Forte** (linéarisable) : chaque lecture voit la dernière écriture, comme s’il n’y avait qu’une copie. **Lire ses propres écritures** : chacun voit au moins ses modifications. **À terme** (eventual) : les copies finiront par converger.',
+        '**Forte** (linéarisable) : chaque lecture voit la dernière écriture, comme s’il n’y avait qu’une copie. **Lire ses propres écritures** : chacun voit au moins ses modifications. **À terme** (eventual) : les copies finiront par converger. **Faible** : aucune garantie, au mieux (un cache, un appel vidéo).',
         'Beaucoup de bases permettent de choisir **par requête** (Cassandra : `ONE`, `QUORUM`, `ALL`). En entretien, on choisit **donnée par donnée** et on le justifie.',
       ],
       show: all,
@@ -199,7 +199,7 @@ export const consistency: Lesson = {
           },
           {
             heading: 'Niveaux',
-            items: ['**Forte** (linéarisable) · **lire ses écritures** · **monotone** · **à terme**.', 'Quorums : W + R > N pour une lecture à jour.'],
+            items: ['**Forte** (linéarisable) · **lire ses écritures** · **monotone** · **à terme** · **faible**.', 'Quorums : W + R > N pour une lecture à jour.'],
           },
         ],
         questions: [

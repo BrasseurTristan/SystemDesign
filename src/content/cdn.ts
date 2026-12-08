@@ -104,7 +104,7 @@ export const cdn: Lesson = {
       title: 'Le monde entier, servi localement',
       body: [
         'Même chose à Tokyo, à environ 150 ms de la Virginie : l’edge local répond aux hits en quelques millisecondes.',
-        'Avec un taux de hit de 90 %, l’origine ne voit plus qu’**une requête sur dix**. Elle a besoin de moins de serveurs, et la facture de bande passante sortante s’effondre.',
+        'Avec un taux de hit de 90 %, l’origine ne voit plus qu’**une requête sur dix**. Elle a besoin de moins de serveurs, et sa facture de bande passante sortante s’effondre (le CDN, lui, a son propre coût).',
       ],
       show: world,
       states: { 'edge-paris': { badge: '92 % hit', status: 'ok' }, 'edge-tokyo': { badge: '88 % hit', status: 'ok' }, origin: { badge: '10 % du trafic' } },
@@ -224,7 +224,7 @@ export const cdn: Lesson = {
           },
           {
             q: 'Pull CDN ou push CDN ?',
-            a: 'Pull : l’edge va chercher le fichier à l’origine au premier miss, simple et adapté à la plupart des sites. Push : on téléverse le contenu sur le CDN à l’avance, utile pour de gros fichiers peu demandés ou un lancement prévu.',
+            a: 'Pull : l’edge va chercher le fichier à l’origine au premier miss, simple et adapté à la plupart des sites ; à chaque expiration du TTL, il le redemande, même inchangé. Push : on téléverse le contenu sur le CDN à l’avance, utile pour de gros fichiers peu demandés ou un lancement prévu, au prix de plus de stockage.',
           },
         ],
       },

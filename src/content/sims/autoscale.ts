@@ -41,6 +41,7 @@ export function simulateAutoscale(config: SimConfig): SimResult {
   let serverMinutes = 0
   let maxUtil = 0
   let worstErr = 0
+  let minReady = Infinity
   const rand = rng(7)
   const perMinute: { m: number; lambda: number; ready: number; booting: number; util: number; dropped: number }[] = []
 
@@ -58,6 +59,7 @@ export function simulateAutoscale(config: SimConfig): SimResult {
       lastScaleIn = m
     }
     const ready = servers.filter((s) => s.readyAt <= m).length
+    minReady = Math.min(minReady, ready)
     const capacity = ready * CAP
     const lost = Math.max(0, lambda - capacity)
     const util = capacity ? Math.min(1.5, lambda / capacity) : 1.5
@@ -121,6 +123,11 @@ export function simulateAutoscale(config: SimConfig): SimResult {
       ok: worstErr <= PEAK_ERR,
       detail: `pire minute : ${fr(worstErr, 1)} % perdues (${fr(errPct, 2)} % sur la journée)`,
     },
+    {
+      label: 'Toujours au moins 2 serveurs',
+      ok: minReady >= 2,
+      detail: minReady >= 2 ? `au plus bas : ${minReady} serveurs prêts` : 'la nuit, un seul serveur : sa panne coupe tout',
+    },
     { label: `Coût ≤ ${BUDGET} h-serveur`, ok: hours <= BUDGET, detail: `${Math.round(hours)} heures-serveur sur la journée` },
   ]
   const pass = checks.every((c) => c.ok)
@@ -130,17 +137,19 @@ export function simulateAutoscale(config: SimConfig): SimResult {
     events,
     checks,
     pass,
-    insight: autoscaleInsight({ target, min, preheat, worstErr, hours, pass }),
+    insight: autoscaleInsight({ target, min, preheat, worstErr, hours, pass, minReady }),
   }
 }
 
-function autoscaleInsight(o: { target: number; min: number; preheat: boolean; worstErr: number; hours: number; pass: boolean }) {
+function autoscaleInsight(o: { target: number; min: number; preheat: boolean; worstErr: number; hours: number; pass: boolean; minReady: number }) {
   if (o.pass)
-    return 'Ça tient ! L’autoscaling suit la courbe de la journée, et le préchauffage programmé absorbe la vente flash que les serveurs n’auraient pas eu le temps de démarrer.'
+    return 'Ça tient ! L’autoscaling suit la courbe de la journée sans jamais descendre sous 2 serveurs, et le préchauffage programmé absorbe la vente flash que les serveurs n’auraient pas eu le temps de démarrer.'
   if (o.hours > BUDGET && o.min >= 4)
     return `Un minimum de ${o.min} serveurs tourne aussi à 4 h du matin, quand le trafic est au plus bas : c’est de l’argent brûlé. Garde un minimum bas.`
   if (o.hours > BUDGET)
     return 'Viser une charge basse laisse beaucoup de marge… et coûte cher toute la journée. Monte la cible et traite le pic connu autrement.'
+  if (o.minReady < 2 && o.worstErr <= PEAK_ERR)
+    return 'Ça tient côté charge, mais à 4 h du matin il ne reste qu’un serveur : s’il tombe, le site est coupé le temps d’en démarrer un autre. Garde un minimum de 2, dans deux zones différentes.'
   if (!o.preheat)
     return 'À 20 h, le trafic double en 3 minutes. L’autoscaler réagit, mais un serveur met 4 minutes à démarrer : pendant ce temps, les requêtes débordent. Pour un pic prévu, on programme la montée en avance.'
   if (o.target >= 0.9)
@@ -178,7 +187,7 @@ export const autoscaleDay: SandboxScenario = {
     'Chaque serveur traite **120 req/s** et met **4 minutes à démarrer**. L’autoscaler en lance au maximum 8.',
     'Règle la cible de charge, le minimum de serveurs, et décide si tu programmes une montée avant la vente.',
   ],
-  goal: `Jamais plus de ${PEAK_ERR} % d’erreurs sur une minute, et au plus ${BUDGET} heures-serveur sur la journée.`,
+  goal: `Jamais plus de ${PEAK_ERR} % d’erreurs sur une minute, toujours au moins 2 serveurs, et au plus ${BUDGET} heures-serveur sur la journée.`,
   fixedNodes: nodes,
   labels: [{ id: 'l-users', node: 'users', text: 'clients', icon: Laptop, dy: 85 }],
   slots: [],

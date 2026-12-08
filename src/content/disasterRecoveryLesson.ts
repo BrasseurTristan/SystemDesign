@@ -86,11 +86,11 @@ export const disasterRecoveryLesson: Lesson = {
     },
     {
       short: 'Standby',
-      title: 'Le standby à chaud (warm standby)',
+      title: 'Le standby tiède (warm standby)',
       badge: 'CONCEPT',
       body: [
         'Ici, une **copie réduite mais complète** de la production tourne en permanence dans la région de secours : base répliquée, quelques serveurs d’application. On peut même la tester avec un peu de trafic.',
-        'Le jour J, on l’agrandit et on bascule le DNS. RPO de l’ordre de **quelques secondes**, RTO de l’ordre de **quelques minutes**.',
+        '« Tiède » parce qu’elle tourne déjà mais en petit ; un standby **chaud** (hot) serait une copie complète, prête à tout prendre. Le jour J, on l’agrandit et on bascule le DNS. RPO de l’ordre de **quelques secondes**, RTO de l’ordre de **quelques minutes**.',
       ],
       show: warm,
       states: { ...lostA, 'app-b': { badge: 'agrandi, a pris le relais', status: 'ok' } },
@@ -132,10 +132,10 @@ export const disasterRecoveryLesson: Lesson = {
       show: warm,
       quiz: {
         question: 'Un service doit repartir en moins de 15 minutes et ne perdre que quelques secondes de données, sans payer deux productions complètes. Quelle stratégie ?',
-        choices: ['Sauvegarde et restauration', 'Veilleuse', 'Standby à chaud', 'Actif-actif'],
+        choices: ['Sauvegarde et restauration', 'Veilleuse', 'Standby tiède', 'Actif-actif'],
         answer: 2,
         explanation:
-          'Les sauvegardes et la veilleuse demandent trop de temps pour repartir. L’actif-actif conviendrait, mais coûte deux productions. Le standby à chaud garde une petite copie qui tourne et des données répliquées en continu : quelques secondes perdues, quelques minutes de bascule.',
+          'Les sauvegardes et la veilleuse demandent trop de temps pour repartir. L’actif-actif conviendrait, mais coûte deux productions. Le standby tiède garde une petite copie qui tourne et des données répliquées en continu : quelques secondes perdues, quelques minutes de bascule.',
       },
     },
     {
@@ -162,7 +162,7 @@ export const disasterRecoveryLesson: Lesson = {
             items: [
               'Sauvegarde : RPO en heures, RTO ≤ 24 h.',
               'Veilleuse : RPO en minutes, RTO en dizaines de minutes.',
-              'Standby à chaud : RPO en secondes, RTO en minutes.',
+              'Standby tiède : RPO en secondes, RTO en minutes.',
               'Actif-actif : RPO ≈ 0, RTO potentiellement nul.',
             ],
           },
@@ -178,7 +178,7 @@ export const disasterRecoveryLesson: Lesson = {
         questions: [
           {
             q: 'Comment choisis-tu une stratégie de reprise ?',
-            a: 'Je pars du RTO et du RPO que le métier accepte, puis je prends la stratégie la moins chère qui les tient : sauvegardes si quelques heures suffisent, veilleuse ou standby à chaud pour des minutes, actif-actif seulement si chaque minute coûte très cher. Puis je la teste régulièrement.',
+            a: 'Je pars du RTO et du RPO que le métier accepte, puis je prends la stratégie la moins chère qui les tient : sauvegardes si quelques heures suffisent, veilleuse ou standby tiède pour des minutes, actif-actif seulement si chaque minute coûte très cher. Puis je la teste régulièrement.',
           },
           {
             q: 'Tes sauvegardes tournent chaque nuit. Es-tu protégé ?',
