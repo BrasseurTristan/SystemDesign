@@ -1,43 +1,78 @@
 # Blueprint
 
-Un cours interactif de **System Design**, en français. Chaque leçon avance étape par étape sur un schéma isométrique animé : on voit les requêtes circuler, les serveurs saturer, les pannes se propager. Elle se termine par un exercice où l'on construit soi-même le système.
+**Comprendre pourquoi les systèmes cassent à grande échelle, puis construire ceux qui tiennent.**
+
+Blueprint est un cours interactif de *System Design*, entièrement en français. Il n'y a pas de pavés de théorie : chaque notion se découvre sur un schéma animé où l'on voit les requêtes circuler, les serveurs saturer et les pannes se propager. On termine chaque leçon en construisant soi-même le système.
+
+![Accueil de Blueprint](docs/screens/accueil.png)
+
+---
+
+## Apprendre en regardant le système vivre
+
+Chaque leçon avance pas à pas. À gauche du schéma, une explication courte. Sur le schéma, des paquets qui se déplacent, des serveurs qui chauffent, des étiquettes qui montrent ce qui se passe.
+
+![Une étape de la leçon sur la répartition de charge](docs/screens/lecon.png)
+
+Des compteurs suivent les chiffres qui comptent (latence, débit, taux d'erreur, charge), si bien qu'on *voit* où passe le temps.
+
+![Les compteurs de la leçon « Le trajet d'une requête »](docs/screens/lecon-compteurs.png)
+
+## Vérifier qu'on a compris
+
+Chaque leçon contient un quiz de conception. La réponse est toujours expliquée, qu'elle soit juste ou fausse.
+
+![Un quiz sur le streaming adaptatif](docs/screens/quiz.png)
+
+## Construis-le
+
+C'est le cœur du cours. On reçoit une situation (un pic de trafic, une panne, un redéploiement…), un objectif chiffré et des réglages à choisir. La simulation rejoue le scénario et dit si le système tient. S'il ne tient pas, elle explique pourquoi et aide à trouver la piste.
+
+![Le bac à sable de la leçon sur la vidéo, réussi](docs/screens/bac-a-sable.png)
+
+## Une fiche pour l'entretien
+
+Chaque leçon se termine sur une fiche qui résume l'essentiel à retenir. Elle propose aussi des questions d'entretien types avec leur réponse, et on peut l'imprimer.
+
+![La fiche entretien de la leçon sur la vidéo](docs/screens/fiche.png)
+
+## De jour comme de nuit
+
+L'interface est sobre et monochrome. La couleur ne sert qu'à signaler un état : vert si tout va bien, orange en tension, rouge en panne. Un mode sombre est inclus.
+
+![Le mode sombre](docs/screens/sombre.png)
+
+---
 
 ## Le parcours
 
-39 leçons réparties en 13 chapitres :
+39 leçons réparties en 13 chapitres, des bases jusqu'aux études de cas :
 
-| Chapitre | Leçons |
-|---|---|
-| Fondamentaux | Le trajet d'une requête · Estimations au dos de l'enveloppe · Concevoir une API |
-| Passer à l'échelle | Répartition de charge · Le CDN · L'autoscaling |
-| Données | Le cache · La réplication · Le sharding |
-| Stockage & cohérence | SQL ou NoSQL ? · Les index · Cohérence & théorème CAP |
-| Asynchrone & fiabilité | Les files de messages · La limitation de débit · Timeouts & disjoncteurs |
-| Systèmes distribués | Le hachage cohérent · Consensus et élection de meneur · Transactions distribuées et sagas |
-| Architecture | Monolithe ou microservices · Passerelle d'API et découverte de services · CQRS et event sourcing |
-| Données spécialisées | La recherche plein texte · La recherche de proximité · Compteurs et classements |
-| Sécurité | Sessions et jetons · OAuth 2.0 et connexion unique · Secrets et chiffrement |
-| Fichiers & médias | Le stockage objet · Traiter les médias · Diffuser de la vidéo |
-| Traitement de données | Le journal d'événements · Le traitement par lots · Le traitement de flux |
-| En production | Observabilité : logs, métriques, traces · Déployer sans casser · SLI, SLO et budget d'erreur |
-| Études de cas | Concevoir un raccourcisseur d'URL · Concevoir un fil d'actualité · Concevoir une messagerie |
+| | Chapitre | Leçons |
+|---|---|---|
+| 01 | Fondamentaux | Le trajet d'une requête · Estimations au dos de l'enveloppe · Concevoir une API |
+| 02 | Passer à l'échelle | Répartition de charge · Le CDN · L'autoscaling |
+| 03 | Données | Le cache · La réplication · Le sharding |
+| 04 | Stockage & cohérence | SQL ou NoSQL ? · Les index · Cohérence & théorème CAP |
+| 05 | Asynchrone & fiabilité | Les files de messages · La limitation de débit · Timeouts & disjoncteurs |
+| 06 | Systèmes distribués | Le hachage cohérent · Consensus et élection de meneur · Transactions distribuées et sagas |
+| 07 | Architecture | Monolithe ou microservices · Passerelle d'API et découverte de services · CQRS et event sourcing |
+| 08 | Données spécialisées | La recherche plein texte · La recherche de proximité · Compteurs et classements |
+| 09 | Sécurité | Sessions et jetons · OAuth 2.0 et connexion unique · Secrets et chiffrement |
+| 10 | Fichiers & médias | Le stockage objet · Traiter les médias · Diffuser de la vidéo |
+| 11 | Traitement de données | Le journal d'événements · Le traitement par lots · Le traitement de flux |
+| 12 | En production | Observabilité : logs, métriques, traces · Déployer sans casser · SLI, SLO et budget d'erreur |
+| 13 | Études de cas | Concevoir un raccourcisseur d'URL · Concevoir un fil d'actualité · Concevoir une messagerie |
 
-Chaque leçon contient :
+La progression est enregistrée dans le navigateur, si bien qu'on reprend là où on s'était arrêté. On navigue au clavier avec les flèches ← →.
 
-- **Des étapes animées** : une explication courte à côté du schéma, avec des paquets qui circulent et des compteurs (latence, débit, erreurs).
-- **Un quiz** dont la réponse est expliquée.
-- **« Construis-le »** : un bac à sable avec une situation, un objectif chiffré et des réglages à choisir. La simulation rejoue le scénario et dit si le système tient, et sinon pourquoi.
-- **Une fiche entretien** : l'essentiel à retenir et deux questions types avec leur réponse.
+## Des informations sourcées
 
-La progression est enregistrée dans le navigateur (`localStorage`). On navigue avec les flèches ← → du clavier.
+Les faits et les chiffres du cours sont vérifiés à partir de documentations officielles, de RFC et d'articles de référence. Les scénarios d'exercice, eux, sont des exemples et sont présentés comme tels. Toutes les références sont dans [SOURCES.md](SOURCES.md).
 
-## Sources
+## Lancer en local
 
-Les faits et les chiffres du cours sont vérifiés contre des documentations officielles, des RFC et des articles de référence : voir [SOURCES.md](SOURCES.md).
-
-## Démarrer
-
-Il faut Node.js 22.12 ou plus récent, en version paire (22, 24…) : c'est ce qu'exigent Vite 8 et Vitest 5.
+Il faut Node.js 22.12 ou plus récent.
 
 ```bash
 npm install
@@ -46,39 +81,3 @@ npm install
 ```bash
 npm run dev
 ```
-
-| Commande | Rôle |
-|---|---|
-| `npm run dev` | serveur de développement Vite |
-| `npm test` | tests des simulations (Vitest) |
-| `npm run build` | vérification TypeScript puis build de production dans `dist/` |
-| `npm run preview` | sert le build de production |
-
-## Stack
-
-Vite, React 18, TypeScript, Tailwind CSS v4, Framer Motion pour les animations, Zustand pour la progression, React Router (routes en `#/lecon/<id>/<étape>`), et des icônes Lucide.
-
-## Organisation du code
-
-```
-src/
-  app/        accueil et routes
-  iso/        moteur de rendu isométrique en SVG : nœuds, liens, étiquettes, paquets
-  lesson/     lecteur de leçon : étapes, compteurs, menu
-  exercises/  quiz, fiche entretien, bac à sable « Construis-le »
-  content/    les leçons, écrites en données TypeScript
-    sims/     une simulation par bac à sable, avec ses tests
-  store/      progression
-```
-
-## Ajouter une leçon
-
-Une leçon est un fichier de données dans `src/content/`, sans JSX. Il décrit la scène (nœuds, liens, étiquettes) puis une liste d'étapes. Chaque étape indique les éléments visibles, leurs états, les paquets à animer, les compteurs et le texte. Le type complet est dans `src/lesson/types.ts`.
-
-Pour le bac à sable, on ajoute une simulation dans `src/content/sims/`. C'est une fonction pure et déterministe qui reçoit les réglages choisis et renvoie les images de l'animation, les vérifications et une explication. Les tests vérifient qu'**une seule** combinaison de réglages réussit, et que chaque autre échoue pour une raison qu'on peut expliquer.
-
-On branche ensuite la leçon dans `src/content/index.ts`, dans la liste `lessons` et dans son chapitre.
-
-## Style
-
-Interface sobre et monochrome. La couleur ne sert qu'à signaler un état : vert si ça va, orange en tension, rouge en panne. Tout le contenu est en français.
