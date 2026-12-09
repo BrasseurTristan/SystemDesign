@@ -1,4 +1,4 @@
-import type { Lesson, LessonStub } from '../lesson/types'
+import type { Lesson, LessonStub, Level } from '../lesson/types'
 import { requestLifecycle } from './requestLifecycle'
 import { estimations } from './estimations'
 import { api } from './api'
@@ -54,9 +54,7 @@ import { notifications } from './notifications'
 import { ticketing } from './ticketing'
 import { rideHailing } from './rideHailing'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, httpVersions, loadBalancing, autoscaling, cdn, caching, connectionPools, tailLatency, sqlNosql, indexes, replication, sharding, consistentHashing, consistency, consensus, queues, eventLog, rateLimiting, resilience, sagas, microservices, apiGateway, cqrs, authTokens, oauth, secrets, objectStorage, mediaPipeline, videoStreaming, batchProcessing, streamProcessing, observability, deployments, slo, geoRouting, multiRegionData, disasterRecoveryLesson, fullTextSearch, proximity, counters, ledgerLesson, payOnce, webhooksLesson, pastebin, scaleToMillion, urlShortener, webCrawler, notifications, newsFeed, chat, ticketing, rideHailing]
-
-export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
+const parts: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
     title: 'Fondamentaux',
     tagline: 'Ce qui se passe vraiment entre un clic et une page, et comment chiffrer un système.',
@@ -103,3 +101,12 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     items: [pastebin, scaleToMillion, urlShortener, webCrawler, notifications, newsFeed, chat, ticketing, rideHailing],
   },
 ]
+
+/** Dans chaque partie, du plus facile au plus difficile ; à niveau égal, l’ordre ci-dessus est gardé. */
+const RANK: Record<Level, number> = { Débutant: 0, Intermédiaire: 1, Avancé: 2 }
+const rank = (item: Lesson | LessonStub) => ('level' in item ? RANK[item.level] : 3)
+
+export const chapters = parts.map((p) => ({ ...p, items: [...p.items].sort((a, b) => rank(a) - rank(b)) }))
+
+/** Toutes les leçons, dans l’ordre de l’accueil. */
+export const lessons: Lesson[] = chapters.flatMap((c) => c.items.filter((i): i is Lesson => !('soon' in i)))
