@@ -68,10 +68,8 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
 
   return (
     <div className="relative h-full overflow-hidden bg-paper print:h-auto print:overflow-visible">
-      {/* progression fine en haut */}
-      <div className="no-print absolute inset-x-0 top-0 z-20 h-[2px] bg-line/60">
-        <motion.div className="h-full bg-ink" animate={{ width: `${((index + 1) / lesson.steps.length) * 100}%` }} />
-      </div>
+      {/* progression : un segment par étape */}
+      <StepProgress steps={lesson.steps} current={index} seen={seen} onSelect={go} />
 
       {isScene && (
         <div className="absolute inset-x-0 top-0 h-[46%] md:inset-0 md:h-auto">
@@ -80,7 +78,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
       )}
 
       {/* barre du haut */}
-      <div className="no-print pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-3">
+      <div className="no-print pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-5">
         <div className="relative flex items-start justify-between gap-3">
           <div className="pointer-events-auto flex flex-col gap-2">
             <div className="flex items-center gap-2">
@@ -111,12 +109,12 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
 
       {/* exercices plein cadre */}
       {step.sandbox && (
-        <div className="absolute inset-x-4 bottom-4 top-[4.25rem]">
+        <div className="absolute inset-x-4 bottom-4 top-[4.75rem]">
           <Sandbox scenario={step.sandbox} />
         </div>
       )}
       {step.cheatsheet && (
-        <div className="absolute inset-0 pt-14 print:static print:pt-0">
+        <div className="absolute inset-0 pt-16 print:static print:pt-0">
           <CheatSheet sheet={step.cheatsheet} />
         </div>
       )}
@@ -182,6 +180,32 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+function StepProgress({ steps, current, seen, onSelect }: { steps: Step[]; current: number; seen: number[]; onSelect: (i: number) => void }) {
+  return (
+    <div className="no-print absolute inset-x-0 top-0 z-30 flex gap-[3px] px-4 pt-2" role="navigation" aria-label="Étapes de la leçon">
+      {steps.map((s, i) => {
+        const done = seen.includes(i)
+        return (
+          <button
+            key={i}
+            onClick={() => onSelect(i)}
+            title={`${i + 1}. ${s.short}`}
+            aria-label={`Étape ${i + 1} : ${s.short}`}
+            aria-current={i === current ? 'step' : undefined}
+            className="group flex-1 py-1"
+          >
+            <span
+              className={`block h-[4px] rounded-full transition-colors ${
+                i === current ? 'bg-ink' : done ? 'bg-ink/35 group-hover:bg-ink/60' : 'bg-line group-hover:bg-muted/50'
+              }`}
+            />
+          </button>
+        )
+      })}
     </div>
   )
 }
