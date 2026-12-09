@@ -16,8 +16,8 @@ const lostA = { 'app-a': { status: 'down' as const, badge: 'région perdue' }, '
 
 export const disasterRecoveryLesson: Lesson = {
   id: 'disaster-recovery',
-  chapter: 'Multi-region',
-  chapterIndex: 13,
+  chapter: 'Production & multi-region',
+  chapterIndex: 7,
   title: 'Disaster recovery',
   summary: 'Décider combien de temps et de données on accepte de perdre, et payer juste ce qu’il faut.',
   minutes: 14,

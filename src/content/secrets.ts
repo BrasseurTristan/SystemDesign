@@ -14,8 +14,8 @@ const fetchSecret = (delay: number): PacketSpec => ({ path: ['app', 'vault', 'ap
 
 export const secrets: Lesson = {
   id: 'secrets',
-  chapter: 'Sécurité',
-  chapterIndex: 8,
+  chapter: 'Architecture & sécurité',
+  chapterIndex: 5,
   title: 'Secrets et chiffrement',
   summary: 'Partir du principe qu’une fuite arrivera, et faire en sorte qu’elle ne livre rien d’exploitable.',
   minutes: 14,

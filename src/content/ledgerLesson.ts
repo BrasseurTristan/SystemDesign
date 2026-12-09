@@ -12,8 +12,8 @@ const sale3 = (d: number): PacketSpec[] => [sale(d), post('acc-client', d + 1.2)
 
 export const ledgerLesson: Lesson = {
   id: 'ledger',
-  chapter: 'Paiements',
-  chapterIndex: 15,
+  chapter: 'Problèmes classiques',
+  chapterIndex: 8,
   title: 'Le ledger',
   summary: 'Compter l’argent en centimes, en double-entry bookkeeping (partie double), avec des écritures qu’on ne modifie jamais.',
   minutes: 11,

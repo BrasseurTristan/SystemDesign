@@ -48,83 +48,48 @@ import { urlShortener } from './urlShortener'
 import { newsFeed } from './newsFeed'
 import { chat } from './chat'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, loadBalancing, cdn, autoscaling, caching, replication, sharding, sqlNosql, indexes, consistency, queues, rateLimiting, resilience, consistentHashing, consensus, sagas, microservices, apiGateway, cqrs, fullTextSearch, proximity, counters, authTokens, oauth, secrets, objectStorage, mediaPipeline, videoStreaming, eventLog, batchProcessing, streamProcessing, observability, deployments, slo, geoRouting, multiRegionData, disasterRecoveryLesson, connectionPools, tailLatency, httpVersions, ledgerLesson, payOnce, webhooksLesson, urlShortener, newsFeed, chat]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, httpVersions, loadBalancing, autoscaling, cdn, caching, connectionPools, tailLatency, sqlNosql, indexes, replication, sharding, consistentHashing, consistency, consensus, queues, eventLog, rateLimiting, resilience, sagas, microservices, apiGateway, cqrs, authTokens, oauth, secrets, objectStorage, mediaPipeline, videoStreaming, batchProcessing, streamProcessing, observability, deployments, slo, geoRouting, multiRegionData, disasterRecoveryLesson, fullTextSearch, proximity, counters, ledgerLesson, payOnce, webhooksLesson, urlShortener, newsFeed, chat]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
     title: 'Fondamentaux',
-    tagline: 'Ce qui se passe vraiment entre un clic et une page.',
-    items: [requestLifecycle, estimations, api],
+    tagline: 'Ce qui se passe vraiment entre un clic et une page, et comment chiffrer un système.',
+    items: [requestLifecycle, estimations, api, httpVersions],
   },
   {
     title: 'Scaling',
-    tagline: 'Quand un serveur ne suffit plus.',
-    items: [loadBalancing, cdn, autoscaling],
+    tagline: 'Quand un serveur ne suffit plus : répartir, rapprocher, mettre en cache, réutiliser.',
+    items: [loadBalancing, autoscaling, cdn, caching, connectionPools, tailLatency],
   },
   {
-    title: 'Données',
-    tagline: 'Lire vite, écrire juste, ne rien perdre.',
-    items: [caching, replication, sharding],
+    title: 'Databases',
+    tagline: 'Choisir sa base, l’indexer, la répliquer, la découper, et s’accorder quand le réseau coupe.',
+    items: [sqlNosql, indexes, replication, sharding, consistentHashing, consistency, consensus],
   },
   {
-    title: 'Stockage & cohérence',
-    tagline: 'Choisir sa base, l’indexer, et décider quoi faire quand le réseau coupe.',
-    items: [sqlNosql, indexes, consistency],
+    title: 'Async & fiabilité',
+    tagline: 'Découpler les services, encaisser les pannes, garder des transactions justes.',
+    items: [queues, eventLog, rateLimiting, resilience, sagas],
   },
   {
-    title: 'Asynchrone & fiabilité',
-    tagline: 'Découpler les services et encaisser les pannes.',
-    items: [queues, rateLimiting, resilience],
+    title: 'Architecture & sécurité',
+    tagline: 'Découper un système, l’exposer, savoir qui appelle et protéger les secrets.',
+    items: [microservices, apiGateway, cqrs, authTokens, oauth, secrets],
   },
   {
-    title: 'Distributed systems',
-    tagline: 'Répartir les données, s’accorder entre machines, garder des transactions justes.',
-    items: [consistentHashing, consensus, sagas],
+    title: 'Data & médias',
+    tagline: 'Stocker des fichiers, les transformer, les diffuser, et calculer sur des téraoctets.',
+    items: [objectStorage, mediaPipeline, videoStreaming, batchProcessing, streamProcessing],
   },
   {
-    title: 'Architecture',
-    tagline: 'Découper un système, l’exposer, séparer lecture et écriture.',
-    items: [microservices, apiGateway, cqrs],
+    title: 'Production & multi-region',
+    tagline: 'Voir ce qui se passe, livrer sans casser, servir chaque continent et survivre à la perte d’une région.',
+    items: [observability, deployments, slo, geoRouting, multiRegionData, disasterRecoveryLesson],
   },
   {
-    title: 'Données spécialisées',
-    tagline: 'Chercher du texte, trouver ce qui est proche, compter à très grande échelle.',
-    items: [fullTextSearch, proximity, counters],
-  },
-  {
-    title: 'Sécurité',
-    tagline: 'Savoir qui appelle, déléguer un accès, protéger les secrets.',
-    items: [authTokens, oauth, secrets],
-  },
-  {
-    title: 'Fichiers & médias',
-    tagline: 'Stocker des fichiers, les transformer, les diffuser au monde entier.',
-    items: [objectStorage, mediaPipeline, videoStreaming],
-  },
-  {
-    title: 'Data processing',
-    tagline: 'Faire circuler les événements, calculer sur des téraoctets, réagir en quelques secondes.',
-    items: [eventLog, batchProcessing, streamProcessing],
-  },
-  {
-    title: 'En production',
-    tagline: 'Voir ce qui se passe, livrer sans casser, tenir ses promesses.',
-    items: [observability, deployments, slo],
-  },
-  {
-    title: 'Multi-region',
-    tagline: 'Servir chaque continent de près, répartir les données, survivre à la perte d’une région.',
-    items: [geoRouting, multiRegionData, disasterRecoveryLesson],
-  },
-  {
-    title: 'Performance',
-    tagline: 'Réutiliser les connexions, dompter les requêtes lentes, charger une page plus vite.',
-    items: [connectionPools, tailLatency, httpVersions],
-  },
-  {
-    title: 'Paiements',
-    tagline: 'Compter l’argent juste, débiter une seule fois, ne perdre aucun paiement.',
-    items: [ledgerLesson, payOnce, webhooksLesson],
+    title: 'Problèmes classiques',
+    tagline: 'Chercher du texte, trouver ce qui est proche, compter à grande échelle, manipuler de l’argent.',
+    items: [fullTextSearch, proximity, counters, ledgerLesson, payOnce, webhooksLesson],
   },
   {
     title: 'Études de cas',

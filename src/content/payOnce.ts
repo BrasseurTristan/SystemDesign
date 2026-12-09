@@ -13,8 +13,8 @@ const check = (delay: number): PacketSpec => ({ path: ['api', 'db', 'api'], kind
 
 export const payOnce: Lesson = {
   id: 'pay-once',
-  chapter: 'Paiements',
-  chapterIndex: 15,
+  chapter: 'Problèmes classiques',
+  chapterIndex: 8,
   title: 'Débiter une seule fois',
   summary: 'Réessayer un paiement sans jamais débiter deux fois : idempotency keys (clés d’idempotence), backoff et state machine (machine à états).',
   minutes: 12,

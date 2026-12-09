@@ -22,8 +22,8 @@ const svcReq = (s: string, delay: number, dbId?: string, kind: PacketSpec['kind'
 
 export const microservices: Lesson = {
   id: 'microservices',
-  chapter: 'Architecture',
-  chapterIndex: 6,
+  chapter: 'Architecture & sécurité',
+  chapterIndex: 5,
   title: 'Monolith ou microservices',
   summary: 'Quand découper une application, où tracer les frontières, et ce que ça coûte vraiment.',
   minutes: 14,

@@ -22,8 +22,8 @@ const fanOut = (delay: number): PacketSpec[] => [
 
 export const apiGateway: Lesson = {
   id: 'api-gateway',
-  chapter: 'Architecture',
-  chapterIndex: 6,
+  chapter: 'Architecture & sécurité',
+  chapterIndex: 5,
   title: 'API gateway et service discovery',
   summary: 'Une seule porte d’entrée pour les clients, et des services qui se trouvent entre eux même quand ils bougent.',
   minutes: 13,

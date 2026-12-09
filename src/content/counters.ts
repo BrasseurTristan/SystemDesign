@@ -15,8 +15,8 @@ const board = (delay: number, fast = true): PacketSpec =>
 
 export const counters: Lesson = {
   id: 'counters',
-  chapter: 'Données spécialisées',
-  chapterIndex: 7,
+  chapter: 'Problèmes classiques',
+  chapterIndex: 8,
   title: 'Compteurs et leaderboards',
   summary: 'Compter des milliards d’événements, des visiteurs uniques et un top 100, sans écrouler la base.',
   minutes: 14,

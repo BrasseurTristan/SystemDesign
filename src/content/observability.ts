@@ -13,8 +13,8 @@ const toOncall = (from: string, delay: number, kind: PacketSpec['kind'] = 'hs'):
 
 export const observability: Lesson = {
   id: 'observability',
-  chapter: 'En production',
-  chapterIndex: 5,
+  chapter: 'Production & multi-region',
+  chapterIndex: 7,
   title: 'Observability : logs, metrics, traces',
   summary: 'Savoir qu’un problème existe, et où il se trouve, avant que les clients ne l’écrivent au support.',
   minutes: 14,

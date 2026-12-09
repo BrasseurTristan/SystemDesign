@@ -15,8 +15,8 @@ const viaGeo = (delay: number, kind: PacketSpec['kind'] = 'req'): PacketSpec[] =
 
 export const proximity: Lesson = {
   id: 'proximity',
-  chapter: 'Données spécialisées',
-  chapterIndex: 7,
+  chapter: 'Problèmes classiques',
+  chapterIndex: 8,
   title: 'La proximity search',
   summary: 'Trouver ce qui est autour de soi parmi des millions de points, sans calculer toutes les distances.',
   minutes: 13,

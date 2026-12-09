@@ -14,8 +14,8 @@ const via = (srv: 'v1' | 'v2', delay: number, kind: PacketSpec['kind'] = 'req'):
 
 export const deployments: Lesson = {
   id: 'deployments',
-  chapter: 'En production',
-  chapterIndex: 5,
+  chapter: 'Production & multi-region',
+  chapterIndex: 7,
   title: 'Déployer sans casser',
   summary: 'Mettre en production plusieurs fois par jour, en limitant ce qu’un bug peut abîmer.',
   minutes: 13,

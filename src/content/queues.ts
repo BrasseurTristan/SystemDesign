@@ -15,7 +15,7 @@ const consume = (w: string, delay: number, dur = 0.9): PacketSpec => ({ path: ['
 
 export const queues: Lesson = {
   id: 'queues',
-  chapter: 'Asynchrone & fiabilité',
+  chapter: 'Async & fiabilité',
   chapterIndex: 4,
   title: 'Les message queues',
   summary: 'Répondre tout de suite, faire le travail plus tard, et ne rien perdre quand un worker plante.',

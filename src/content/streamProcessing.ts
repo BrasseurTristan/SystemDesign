@@ -11,8 +11,8 @@ const show = (delay: number): PacketSpec => ({ path: ['proc', 'dash'], kind: 're
 
 export const streamProcessing: Lesson = {
   id: 'stream-processing',
-  chapter: 'Data processing',
-  chapterIndex: 10,
+  chapter: 'Data & médias',
+  chapterIndex: 6,
   title: 'Le stream processing',
   summary: 'Calculer en continu sur des événements qui n’arrêtent jamais d’arriver, parfois en retard, sans rien perdre.',
   minutes: 15,

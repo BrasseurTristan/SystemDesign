@@ -17,8 +17,8 @@ const vote = (from: string, to: string, delay: number): PacketSpec => ({ path: [
 
 export const consensus: Lesson = {
   id: 'consensus',
-  chapter: 'Distributed systems',
-  chapterIndex: 5,
+  chapter: 'Databases',
+  chapterIndex: 3,
   title: 'Consensus et leader election',
   summary: 'Comment plusieurs machines se mettent d’accord sur un seul leader, même quand le réseau ou les machines lâchent.',
   minutes: 15,

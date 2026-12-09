@@ -17,8 +17,8 @@ const codeFlow = (delay: number): PacketSpec[] => [
 
 export const oauth: Lesson = {
   id: 'oauth',
-  chapter: 'Sécurité',
-  chapterIndex: 8,
+  chapter: 'Architecture & sécurité',
+  chapterIndex: 5,
   title: 'OAuth 2.0 et single sign-on',
   summary: 'Donner à une appli l’accès à une partie de ses données sans lui confier son mot de passe.',
   minutes: 14,

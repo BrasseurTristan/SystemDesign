@@ -13,7 +13,7 @@ const send = (delay: number, kind: PacketSpec['kind'] = 'req'): PacketSpec => ({
 export const chat: Lesson = {
   id: 'chat',
   chapter: 'Études de cas',
-  chapterIndex: 5,
+  chapterIndex: 9,
   title: 'Concevoir une messagerie',
   summary: 'Livrer un message en quelques centaines de millisecondes à quelqu’un connecté sur un autre serveur, ou pas connecté du tout.',
   minutes: 16,

@@ -18,8 +18,8 @@ const call = (store: string, delay: number, kind: PacketSpec['kind'] = 'req'): P
 
 export const sqlNosql: Lesson = {
   id: 'sql-nosql',
-  chapter: 'Stockage & cohérence',
-  chapterIndex: 4,
+  chapter: 'Databases',
+  chapterIndex: 3,
   title: 'SQL ou NoSQL ?',
   summary: 'Choisir une base d’après la forme des données et la façon de les lire, pas d’après la mode.',
   minutes: 13,

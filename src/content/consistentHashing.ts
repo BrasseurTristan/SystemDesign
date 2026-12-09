@@ -13,8 +13,8 @@ const miss = (c: string, delay: number): PacketSpec[] => [get(c, delay, 'err'), 
 
 export const consistentHashing: Lesson = {
   id: 'consistent-hashing',
-  chapter: 'Distributed systems',
-  chapterIndex: 5,
+  chapter: 'Databases',
+  chapterIndex: 3,
   title: 'Le consistent hashing',
   summary: 'Répartir des clés sur des serveurs qui vont et viennent, sans tout déplacer à chaque changement.',
   minutes: 12,

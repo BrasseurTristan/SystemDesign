@@ -14,8 +14,8 @@ const done = (m: string, delay: number): PacketSpec => ({ path: [m, 'report'], k
 
 export const batchProcessing: Lesson = {
   id: 'batch-processing',
-  chapter: 'Data processing',
-  chapterIndex: 10,
+  chapter: 'Data & médias',
+  chapterIndex: 6,
   title: 'Le batch processing',
   summary: 'Calculer sur des téraoctets sans ralentir la production : un data lake, des columnar formats, et MapReduce.',
   minutes: 14,

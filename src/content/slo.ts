@@ -15,8 +15,8 @@ const page = (delay: number): PacketSpec => ({ path: ['api', 'oncall'], kind: 'e
 
 export const slo: Lesson = {
   id: 'slo',
-  chapter: 'En production',
-  chapterIndex: 5,
+  chapter: 'Production & multi-region',
+  chapterIndex: 7,
   title: 'SLI, SLO et error budget',
   summary: 'Décider combien de fiabilité suffit, la mesurer comme les clients la vivent, et s’en servir pour arbitrer.',
   minutes: 14,

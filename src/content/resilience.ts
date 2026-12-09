@@ -16,7 +16,7 @@ const stuck = (delay: number): PacketSpec => ({ path: ['users', 'front', 'reco']
 
 export const resilience: Lesson = {
   id: 'resilience',
-  chapter: 'Asynchrone & fiabilité',
+  chapter: 'Async & fiabilité',
   chapterIndex: 4,
   title: 'Timeouts & circuit breakers',
   summary: 'Empêcher la panne d’un petit service de faire tomber tout le site.',

@@ -18,7 +18,7 @@ const flood = (via: string[], n: number, gap: number, blocked: boolean, start = 
 
 export const rateLimiting: Lesson = {
   id: 'rate-limiting',
-  chapter: 'Asynchrone & fiabilité',
+  chapter: 'Async & fiabilité',
   chapterIndex: 4,
   title: 'Le rate limiting',
   summary: 'Protéger un service des clients trop gourmands, sans punir ceux qui se comportent bien.',

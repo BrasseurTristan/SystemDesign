@@ -14,8 +14,8 @@ const fromCdn = (v: string, delay: number, miss = false): PacketSpec =>
 
 export const videoStreaming: Lesson = {
   id: 'video-streaming',
-  chapter: 'Fichiers & médias',
-  chapterIndex: 9,
+  chapter: 'Data & médias',
+  chapterIndex: 6,
   title: 'Diffuser de la vidéo',
   summary: 'Faire démarrer une vidéo en une seconde et la jouer sans coupure, de la fibre au train, pour un million de spectateurs.',
   minutes: 14,

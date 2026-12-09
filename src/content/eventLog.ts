@@ -11,8 +11,8 @@ const read = (c: string, delay: number, kind: PacketSpec['kind'] = 'hs'): Packet
 
 export const eventLog: Lesson = {
   id: 'event-log',
-  chapter: 'Data processing',
-  chapterIndex: 10,
+  chapter: 'Async & fiabilité',
+  chapterIndex: 4,
   title: 'L’event log',
   summary: 'Un log partagé où chaque service écrit ce qui s’est passé, et où chacun relit à son rythme : le cœur de Kafka.',
   minutes: 14,

@@ -11,8 +11,8 @@ const refused = (delay: number): PacketSpec => ({ path: ['u-eu', 'eu', 'u-eu'], 
 
 export const consistency: Lesson = {
   id: 'consistency',
-  chapter: 'Stockage & cohérence',
-  chapterIndex: 4,
+  chapter: 'Databases',
+  chapterIndex: 3,
   title: 'Consistency & théorème CAP',
   summary: 'Quand le réseau coupe, il faut choisir : répondre, ou répondre juste. Et le bon choix dépend de la donnée.',
   minutes: 15,

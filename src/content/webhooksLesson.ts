@@ -18,8 +18,8 @@ const ack = (delay: number): PacketSpec => ({ path: ['hook', 'psp'], kind: 'res'
 
 export const webhooksLesson: Lesson = {
   id: 'webhooks-reconciliation',
-  chapter: 'Paiements',
-  chapterIndex: 15,
+  chapter: 'Problèmes classiques',
+  chapterIndex: 8,
   title: 'Webhooks et reconciliation',
   summary: 'Recevoir les événements du payment provider (prestataire de paiement) sans se faire tromper ni rien perdre, puis vérifier chaque jour que les comptes collent.',
   minutes: 12,

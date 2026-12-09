@@ -19,8 +19,8 @@ const project = (delay: number): PacketSpec => ({ path: ['store', 'proj', 'read'
 
 export const cqrs: Lesson = {
   id: 'cqrs',
-  chapter: 'Architecture',
-  chapterIndex: 6,
+  chapter: 'Architecture & sécurité',
+  chapterIndex: 5,
   title: 'CQRS et event sourcing',
   summary: 'Séparer la façon d’écrire de la façon de lire, et garder l’histoire complète plutôt que la dernière photo.',
   minutes: 15,

@@ -20,8 +20,8 @@ const out = (delay: number, n = 1): PacketSpec[] =>
 
 export const mediaPipeline: Lesson = {
   id: 'media-pipeline',
-  chapter: 'Fichiers & médias',
-  chapterIndex: 9,
+  chapter: 'Data & médias',
+  chapterIndex: 6,
   title: 'Traiter les médias',
   summary: 'Convertir chaque vidéo en plusieurs qualités, sans faire attendre personne, même un soir de lancement.',
   minutes: 13,

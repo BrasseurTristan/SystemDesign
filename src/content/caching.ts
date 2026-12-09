@@ -36,8 +36,8 @@ const missThenFill = (start: number): PacketSpec[] => [
 
 export const caching: Lesson = {
   id: 'cache',
-  chapter: 'Données',
-  chapterIndex: 3,
+  chapter: 'Scaling',
+  chapterIndex: 2,
   title: 'Le cache',
   summary: 'Arrêter de noyer la base en se souvenant des réponses, sans servir de vieilles données.',
   minutes: 15,

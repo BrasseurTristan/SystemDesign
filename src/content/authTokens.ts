@@ -22,8 +22,8 @@ const thief = (delay: number, ok: boolean): PacketSpec =>
 
 export const authTokens: Lesson = {
   id: 'auth-tokens',
-  chapter: 'Sécurité',
-  chapterIndex: 8,
+  chapter: 'Architecture & sécurité',
+  chapterIndex: 5,
   title: 'Sessions et tokens',
   summary: 'Savoir qui fait chaque requête, sur des dizaines de serveurs, et pouvoir couper l’accès d’un voleur.',
   minutes: 13,

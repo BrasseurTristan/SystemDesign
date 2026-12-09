@@ -12,8 +12,8 @@ const order = (delay: number): PacketSpec => ({ path: ['client', 'orders'], kind
 
 export const sagas: Lesson = {
   id: 'sagas',
-  chapter: 'Distributed systems',
-  chapterIndex: 5,
+  chapter: 'Async & fiabilité',
+  chapterIndex: 4,
   title: 'Distributed transactions et sagas',
   summary: 'Garder une commande cohérente quand le paiement, le stock et la livraison ont chacun leur base.',
   minutes: 15,

@@ -17,8 +17,8 @@ const viaB = (a: string, delay: number): PacketSpec => ({ path: [a, 'bouncer', '
 
 export const connectionPools: Lesson = {
   id: 'connection-pools',
-  chapter: 'Performance',
-  chapterIndex: 14,
+  chapter: 'Scaling',
+  chapterIndex: 2,
   title: 'Les connection pools',
   summary: 'Réutiliser les connexions à la base, en ouvrir juste assez, et les partager entre toutes les instances.',
   minutes: 12,

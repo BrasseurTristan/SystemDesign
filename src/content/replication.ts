@@ -24,7 +24,7 @@ const reads = (n: number, gap: number, start = 0): PacketSpec[] =>
 
 export const replication: Lesson = {
   id: 'replication',
-  chapter: 'Données',
+  chapter: 'Databases',
   chapterIndex: 3,
   title: 'La réplication',
   summary: 'Copier la base pour lire plus et survivre aux pannes, et vivre avec le retard des copies.',

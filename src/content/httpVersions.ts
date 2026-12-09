@@ -16,8 +16,8 @@ const multiplexed = (n = 8, delay = 0): PacketSpec[] =>
 
 export const httpVersions: Lesson = {
   id: 'http-versions',
-  chapter: 'Performance',
-  chapterIndex: 14,
+  chapter: 'Fondamentaux',
+  chapterIndex: 1,
   title: 'HTTP/2 et HTTP/3',
   summary: 'Charger une page de 80 ressources sur un réseau mobile qui perd des paquets.',
   minutes: 12,

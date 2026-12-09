@@ -23,7 +23,7 @@ const badges = (labels: string[], loads?: number[]): Record<string, NodeState> =
 
 export const sharding: Lesson = {
   id: 'sharding',
-  chapter: 'Données',
+  chapter: 'Databases',
   chapterIndex: 3,
   title: 'Le sharding',
   summary: 'Découper une base trop grosse en plusieurs, et choisir la shard key qui ne crée pas de hot spot.',

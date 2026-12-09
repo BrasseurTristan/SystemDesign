@@ -18,8 +18,8 @@ const fanOut = (delay: number, slow?: string): PacketSpec[] => [
 
 export const tailLatency: Lesson = {
   id: 'tail-latency',
-  chapter: 'Performance',
-  chapterIndex: 14,
+  chapter: 'Scaling',
+  chapterIndex: 2,
   title: 'La tail latency',
   summary: 'Pourquoi une requête sur cent, multipliée par cent serveurs, finit par toucher presque tout le monde.',
   minutes: 12,

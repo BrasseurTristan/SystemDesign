@@ -21,8 +21,8 @@ const viaIdx = (delay: number): PacketSpec[] => [
 
 export const indexes: Lesson = {
   id: 'indexes',
-  chapter: 'Stockage & cohérence',
-  chapterIndex: 4,
+  chapter: 'Databases',
+  chapterIndex: 3,
   title: 'Les index',
   summary: 'Passer de 4 secondes à 2 millisecondes sans changer de serveur, et savoir ce que ça coûte.',
   minutes: 13,

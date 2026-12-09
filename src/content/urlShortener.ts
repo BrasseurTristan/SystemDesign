@@ -19,7 +19,7 @@ const redirect = (delay: number, via: 'db' | 'cache' = 'db'): PacketSpec => ({
 export const urlShortener: Lesson = {
   id: 'url-shortener',
   chapter: 'Études de cas',
-  chapterIndex: 5,
+  chapterIndex: 9,
   title: 'Concevoir un URL shortener',
   summary: 'Le grand classique d’entretien : des codes courts et uniques, des redirections en quelques millisecondes.',
   minutes: 15,

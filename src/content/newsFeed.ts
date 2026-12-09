@@ -19,7 +19,7 @@ const publish = (from: string, delay: number): PacketSpec[] => [
 export const newsFeed: Lesson = {
   id: 'news-feed',
   chapter: 'Études de cas',
-  chapterIndex: 5,
+  chapterIndex: 9,
   title: 'Concevoir un news feed',
   summary: 'Pousser les publications vers les abonnés, ou les rassembler à la lecture ? Et que faire des célébrités ?',
   minutes: 16,

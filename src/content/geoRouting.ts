@@ -25,8 +25,8 @@ const lookup = (delay = 0): PacketSpec[] =>
 
 export const geoRouting: Lesson = {
   id: 'geo-routing',
-  chapter: 'Multi-region',
-  chapterIndex: 13,
+  chapter: 'Production & multi-region',
+  chapterIndex: 7,
   title: 'Servir le monde entier',
   summary: 'Envoyer chaque client vers la région la plus proche, et ailleurs quand elle tombe.',
   minutes: 13,

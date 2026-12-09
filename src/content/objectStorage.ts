@@ -15,8 +15,8 @@ const put = (delay: number, kind: PacketSpec['kind'] = 'req'): PacketSpec => ({ 
 
 export const objectStorage: Lesson = {
   id: 'object-storage',
-  chapter: 'Fichiers & médias',
-  chapterIndex: 9,
+  chapter: 'Data & médias',
+  chapterIndex: 6,
   title: 'L’object storage',
   summary: 'Ranger des milliards de photos et de vidéos, les recevoir sans saturer l’app, et ne jamais en perdre.',
   minutes: 13,

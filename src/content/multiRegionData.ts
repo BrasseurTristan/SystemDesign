@@ -32,8 +32,8 @@ const rep = (from: 'eu' | 'us' | 'as', delay: number): PacketSpec[] =>
 
 export const multiRegionData: Lesson = {
   id: 'multi-region-data',
-  chapter: 'Multi-region',
-  chapterIndex: 13,
+  chapter: 'Production & multi-region',
+  chapterIndex: 7,
   title: 'Des données sur plusieurs régions',
   summary: 'Écrire près de chaque utilisateur sans perdre de données ni créer de conflits.',
   minutes: 15,

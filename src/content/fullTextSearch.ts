@@ -15,8 +15,8 @@ const cdc = (delay: number): PacketSpec => ({ path: ['db', 'cdc', 'es'], kind: '
 
 export const fullTextSearch: Lesson = {
   id: 'full-text-search',
-  chapter: 'Données spécialisées',
-  chapterIndex: 7,
+  chapter: 'Problèmes classiques',
+  chapterIndex: 8,
   title: 'La full-text search',
   summary: 'Trouver « velo electrique » parmi 20 millions de produits en quelques millisecondes, et dans le bon ordre.',
   minutes: 13,
