@@ -43,9 +43,9 @@ export const indexes: Lesson = {
   },
   objectives: [
     { text: 'Ce qu’est un index B-tree', atStep: 2 },
-    { text: 'Lire un plan d’exécution', atStep: 3 },
-    { text: 'Index composites, ordre des colonnes, index couvrants', atStep: 5 },
-    { text: 'Le coût d’un index, et l’alternative LSM', atStep: 8 },
+    { text: 'Lire un execution plan', atStep: 3 },
+    { text: 'Composite index, ordre des colonnes, covering index', atStep: 5 },
+    { text: 'Le coût d’un index, et l’alternative LSM tree', atStep: 8 },
   ],
   steps: [
     {
@@ -54,7 +54,7 @@ export const indexes: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Au lancement, la page « Mes commandes » s’affichait instantanément. Deux ans plus tard, la table `orders` a **50 millions** de lignes et la page met **4 secondes**.',
-        'Pour trouver les commandes d’un client, la base **lit toutes les lignes** une par une : c’est un parcours complet de la table (full scan). Le temps grandit avec la table.',
+        'Pour trouver les commandes d’un client, la base **lit toutes les lignes** une par une : c’est un **full scan** (parcours complet) de la table. Le temps grandit avec la table.',
       ],
       show: base,
       states: { db: { status: 'hot', badge: 'lit 50 M lignes' } },
@@ -67,7 +67,7 @@ export const indexes: Lesson = {
       title: 'Un index, comme à la fin d’un livre',
       badge: 'CONCEPT',
       body: [
-        'Un **index** est une structure à part, **triée** par la colonne indexée, qui pointe vers les lignes. Le plus courant est l’**arbre B** (B-tree) : chaque nœud en contient des centaines d’autres.',
+        'Un **index** est une structure à part, **triée** par la colonne indexée, qui pointe vers les lignes. Le plus courant est le **B-tree** (arbre B) : chaque nœud en contient des centaines d’autres.',
         'Pour 50 millions de lignes, l’arbre n’a que **3 ou 4 niveaux** : quelques lectures pour trouver n’importe quel client, au lieu de 50 millions. Le temps ne grandit plus qu’avec le logarithme de la taille.',
       ],
       show: withIdx,
@@ -81,7 +81,7 @@ export const indexes: Lesson = {
       title: 'Demander à la base ce qu’elle fait',
       badge: 'ASTUCE',
       body: [
-        'Ne devine pas : `EXPLAIN ANALYZE` affiche le **plan d’exécution**. `Seq Scan` veut dire « je lis toute la table » ; `Index Scan` veut dire « j’utilise un index ».',
+        'Ne devine pas : `EXPLAIN ANALYZE` affiche l’**execution plan** (plan d’exécution). `Seq Scan` veut dire « je lis toute la table » ; `Index Scan` veut dire « j’utilise un index ».',
         'Le plan donne aussi le nombre de lignes lues et le temps de chaque étape. C’est le premier réflexe face à une requête lente, avant d’ajouter des serveurs ou un cache.',
       ],
       show: withIdx,
@@ -93,11 +93,11 @@ export const indexes: Lesson = {
     },
     {
       short: 'Composite',
-      title: 'Index composite : l’ordre des colonnes compte',
+      title: 'Composite index : l’ordre des colonnes compte',
       badge: 'À RETENIR',
       body: [
         'La page trie par date : `WHERE customer_id = 42 ORDER BY created_at DESC LIMIT 20`. Avec un index sur `customer_id` seul, la base trouve les 214 commandes, puis **les trie** à chaque fois.',
-        'Un index **composite** `(customer_id, created_at)` range les commandes de chaque client **déjà triées par date** : la base lit les 20 premières et s’arrête.',
+        'Un **composite index** (index composite) `(customer_id, created_at)` range les commandes de chaque client **déjà triées par date** : la base lit les 20 premières et s’arrête.',
         'Mais l’ordre compte, comme dans un annuaire trié par (nom, prénom) : impossible d’y trouver vite tous les « Julie ». La colonne filtrée par **égalité** vient en premier.',
       ],
       show: withIdx,
@@ -109,12 +109,12 @@ export const indexes: Lesson = {
       ],
     },
     {
-      short: 'Couvrant',
-      title: 'L’index couvrant',
+      short: 'Covering',
+      title: 'Le covering index',
       badge: 'CONCEPT',
       body: [
         'Même avec le bon index, la base doit ensuite aller chercher chaque ligne dans la table pour lire les autres colonnes (`total`, `status`).',
-        'Si on **ajoute ces colonnes à l’index** (`INCLUDE (total, status)`), l’index contient tout ce que la requête demande : la table n’est presque plus lue (PostgreSQL ne la consulte que pour les pages récemment modifiées). C’est un **index couvrant**.',
+        'Si on **ajoute ces colonnes à l’index** (`INCLUDE (total, status)`), l’index contient tout ce que la requête demande : la table n’est presque plus lue (PostgreSQL ne la consulte que pour les pages récemment modifiées). C’est un **covering index** (index couvrant).',
       ],
       show: withIdx,
       labels: [{ id: 'l-incl', node: 'idx', text: '… INCLUDE (total, status)', tone: 'code', dx: 0, dy: -100 }],
@@ -136,12 +136,12 @@ export const indexes: Lesson = {
       packets: [0, 0.25, 0.5, 0.75, 1].map((d) => ({ path: ['db', 'idx'], kind: 'hs' as const, delay: d, dur: 0.8 })),
     },
     {
-      short: 'Sélectivité',
+      short: 'Selectivity',
       title: 'Tous les index ne servent pas',
       badge: 'ASTUCE',
       body: [
-        'Un index sur `status` (« payée » pour 95 % des lignes) ne sert presque à rien : il pointe vers presque toute la table, et la base préfère la lire en entier. Un index est utile quand il est **sélectif**.',
-        'Exception : un **index partiel** sur les 5 % qui intéressent (`WHERE status = \'en_attente\'`) est petit et très efficace.',
+        'Un index sur `status` (« payée » pour 95 % des lignes) ne sert presque à rien : il pointe vers presque toute la table, et la base préfère la lire en entier. Un index est utile quand sa **selectivity** (sélectivité) est forte.',
+        'Exception : un **partial index** (index partiel) sur les 5 % qui intéressent (`WHERE status = \'en_attente\'`) est petit et très efficace.',
       ],
       show: withIdx,
       labels: [{ id: 'l-partial', node: 'idx', text: 'CREATE INDEX … WHERE status = \'en_attente\'', tone: 'code', dx: 0, dy: -100 }],
@@ -149,12 +149,12 @@ export const indexes: Lesson = {
     },
     {
       short: 'LSM',
-      title: 'Quand on écrit énormément : les arbres LSM',
+      title: 'Quand on écrit énormément : les LSM trees',
       badge: 'CONCEPT',
       body: [
         'Le B-tree modifie des pages **en place**, à des endroits aléatoires du disque. Sous un déluge d’écritures, c’est lui qui sature.',
-        'Les moteurs **LSM** (Cassandra, RocksDB) écrivent d’abord en mémoire, puis vident des fichiers **triés et immuables** sur disque, de façon séquentielle. Un **compactage** en arrière-plan les fusionne.',
-        'Écritures bien plus rapides ; lectures un peu plus coûteuses, car une clé peut se trouver dans plusieurs fichiers (des filtres de Bloom évitent la plupart des lectures inutiles).',
+        'Les moteurs à **LSM tree** (arbre LSM), comme Cassandra ou RocksDB, écrivent d’abord en mémoire, puis vident des fichiers **triés et immuables** sur disque, de façon séquentielle. Une **compaction** (compactage) en arrière-plan les fusionne.',
+        'Écritures bien plus rapides ; lectures un peu plus coûteuses, car une clé peut se trouver dans plusieurs fichiers (des **Bloom filters** (filtres de Bloom) évitent la plupart des lectures inutiles).',
       ],
       show: withIdx,
       states: { idx: { badge: 'mémoire → fichiers triés', status: 'ok' } },
@@ -171,7 +171,7 @@ export const indexes: Lesson = {
         choices: ['(signup_date, country, city)', '(country, city, signup_date)', 'Un index sur chaque colonne séparément', '(city)'],
         answer: 1,
         explanation:
-          'Les colonnes filtrées par égalité d’abord (country, city), puis la colonne de tri : la base descend directement sur le bon pays et la bonne ville, et lit les lignes déjà triées par date. Trois index séparés ne se combinent pas aussi bien qu’un index composite.',
+          'Les colonnes filtrées par égalité d’abord (country, city), puis la colonne de tri : la base descend directement sur le bon pays et la bonne ville, et lit les lignes déjà triées par date. Trois index séparés ne se combinent pas aussi bien qu’un composite index.',
       },
     },
     {
@@ -192,7 +192,7 @@ export const indexes: Lesson = {
           {
             heading: 'Principe',
             items: [
-              '**B-tree** : trié, O(log n), égalité, plages et tri.',
+              '**B-tree** (arbre B) : trié, O(log n), égalité, plages et tri.',
               '**Hash** : égalité seulement.',
               '`EXPLAIN ANALYZE` avant toute optimisation.',
             ],
@@ -200,10 +200,10 @@ export const indexes: Lesson = {
           {
             heading: 'Bien indexer',
             items: [
-              '**Composite** : égalité d’abord, puis plage ou tri.',
-              '**Couvrant** (`INCLUDE`) : la table n’est (presque) plus lue.',
-              '**Partiel** : seulement les lignes intéressantes.',
-              'Colonnes **sélectives** uniquement.',
+              '**Composite index** (index composite) : égalité d’abord, puis plage ou tri.',
+              '**Covering index** (index couvrant, `INCLUDE`) : la table n’est (presque) plus lue.',
+              '**Partial index** (index partiel) : seulement les lignes intéressantes.',
+              'Colonnes à forte **selectivity** (sélectivité) uniquement.',
             ],
           },
           {
@@ -218,18 +218,18 @@ export const indexes: Lesson = {
             heading: 'Moteurs',
             items: [
               '**B-tree** : lectures rapides, écritures en place.',
-              '**LSM** : écritures séquentielles, compactage, filtres de Bloom.',
+              '**LSM tree** (arbre LSM) : écritures séquentielles, compaction (compactage), Bloom filters (filtres de Bloom).',
             ],
           },
         ],
         questions: [
           {
             q: 'Une requête est lente en production. Que fais-tu ?',
-            a: 'Je regarde le plan avec EXPLAIN ANALYZE : parcours complet ? tri coûteux ? estimations de lignes fausses ? Je crée l’index qui correspond aux filtres et au tri (composite, éventuellement couvrant), je vérifie le nouveau plan, et je surveille le coût en écriture.',
+            a: 'Je regarde l’execution plan (plan d’exécution) avec EXPLAIN ANALYZE : full scan ? tri coûteux ? estimations de lignes fausses ? Je crée l’index qui correspond aux filtres et au tri (composite index, éventuellement covering index), je vérifie le nouveau plan, et je surveille le coût en écriture.',
           },
           {
             q: 'B-tree ou LSM ?',
-            a: 'B-tree pour une charge dominée par les lectures et les requêtes variées (PostgreSQL, MySQL). LSM pour des écritures massives et des lectures par clé (Cassandra, RocksDB), au prix du compactage et de lectures un peu plus chères.',
+            a: 'B-tree pour une charge dominée par les lectures et les requêtes variées (PostgreSQL, MySQL). LSM pour des écritures massives et des lectures par clé (Cassandra, RocksDB), au prix de la compaction et de lectures un peu plus chères.',
           },
         ],
       },

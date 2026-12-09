@@ -94,7 +94,7 @@ export function simulateLedger(config: SimConfig): SimResult {
 
 function ledgerInsight(amount: string, model: string, check: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Les montants sont des entiers en centimes, donc exacts. Chaque vente ajoute des écritures sans rien écraser, et le grand livre refuse toute transaction dont les débits ne compensent pas les crédits : le bug de la version 2.4 n’a rien créé.'
+    return 'Ça tient ! Les montants sont des entiers en centimes, donc exacts. Chaque vente ajoute des écritures sans rien écraser, et le ledger refuse toute transaction dont les débits ne compensent pas les crédits : le bug de la version 2.4 n’a rien créé.'
   if (amount === 'float')
     return 'Un nombre flottant ne sait pas représenter 0,1 exactement. Additionné un million de fois, il donne 100 000,0000013 € : presque juste, mais jamais égal au relevé de la banque. Compte en centimes entiers.'
   if (model === 'balance')
@@ -107,7 +107,7 @@ function ledgerInsight(amount: string, model: string, check: string, pass: boole
 export const ledgerNodes: IsoNode[] = [
   { id: 'users', shape: 'laptop', at: [-12, 0] },
   { id: 'api', shape: 'block', at: [-5, 0], icon: Server, title: 'API' },
-  { id: 'ledger', shape: 'cylinder', at: [2, 0], icon: BookOpen, title: 'Grand livre' },
+  { id: 'ledger', shape: 'cylinder', at: [2, 0], icon: BookOpen, title: 'Ledger (grand livre)' },
   { id: 'acc-client', shape: 'slab', at: [10, -6], icon: Wallet, title: 'Clients' },
   { id: 'acc-seller', shape: 'slab', at: [10, 0], icon: Store, title: 'Vendeurs' },
   { id: 'acc-fees', shape: 'slab', at: [10, 6], icon: Landmark, title: 'Commissions' },
@@ -125,7 +125,7 @@ export const ledger: SandboxScenario = {
   situation: [
     'Ta marketplace vend des autocollants à **0,10 €**. Aujourd’hui : **1 000 000 de ventes**, soit 100 000 € que la banque te versera au centime près.',
     'Chaque vente débite le client, crédite le vendeur et prélève une commission. En milieu de journée, la **version 2.4** part en production avec un bug : pendant 2 000 ventes, elle crédite le vendeur **sans débiter le client**.',
-    'Choisis comment tu stockes les montants, comment tu tiens les comptes, et ce que vérifie le grand livre.',
+    'Choisis comment tu stockes les montants, comment tu tiens les comptes, et ce que vérifie le ledger (grand livre).',
   ],
   goal: 'Un total exact au centime, des soldes qui s’expliquent, aucun euro créé ni perdu.',
   fixedNodes: ledgerNodes,

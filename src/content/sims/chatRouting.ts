@@ -46,7 +46,7 @@ export function simulateChat(config: SimConfig): SimResult {
       l[g] = Math.min(1.5, load)
       badges[g] = { text: transport === 'ws' ? `${Math.round(USERS / n / 1000)} k connexions` : `${Math.round(USERS / POLL / n / 1000)} k req/s` }
     }
-    if (routing === 'registry') badges.bus = { text: 'présence : qui est où', status: 'ok' }
+    if (routing === 'registry') badges.bus = { text: 'presence : qui est où', status: 'ok' }
     frames.push({ t, load: l, down: [], badges, metrics: { p95: Number.isFinite(p95) ? p95 : 9999, load: Number.isFinite(load) ? load * 100 : 999, delivered } })
 
     if (n && k % 3 === 0) {
@@ -77,14 +77,14 @@ export function simulateChat(config: SimConfig): SimResult {
 
 function chatInsight(o: { n: number; transport: string; routing: string; load: number; delivered: number; pass: boolean }) {
   if (o.pass)
-    return 'Ça tient ! Chaque utilisateur garde une connexion WebSocket ouverte, le registre de présence sait sur quel serveur est Bob, et le message n’est publié que vers ce serveur-là.'
+    return 'Ça tient ! Chaque utilisateur garde une connexion WebSocket ouverte, le presence registry sait sur quel serveur est Bob, et le message n’est publié que vers ce serveur-là.'
   if (!o.n) return 'Place des serveurs de connexion.'
   if (o.transport === 'polling')
     return 'Interroger toutes les 5 s, c’est 200 000 requêtes/s presque toutes vides, et un message qui attend en moyenne 2,5 s. Une connexion WebSocket permet au serveur de pousser le message dès qu’il arrive.'
   if (o.routing === 'local')
     return `Alice et Bob ne sont pas connectés au même serveur : sans routage entre serveurs, seul 1 message sur ${o.n} arrive. Les serveurs doivent se transmettre les messages.`
   if (o.routing === 'broadcast' && o.load > 0.8)
-    return 'Envoyer chaque message à tous les serveurs fonctionne… mais chacun traite alors 100 % des messages. Plus on ajoute de serveurs, plus le gaspillage grandit. Un registre de présence dit où se trouve le destinataire.'
+    return 'Envoyer chaque message à tous les serveurs fonctionne… mais chacun traite alors 100 % des messages. Plus on ajoute de serveurs, plus le gaspillage grandit. Un presence registry dit où se trouve le destinataire.'
   if (o.load > 0.8) return `Un million de connexions pour ${o.n} serveur${o.n > 1 ? 's' : ''} à 320 000 connexions : c’est trop serré. Ajoute un serveur.`
   return 'Presque ! Regarde la vérification qui échoue.'
 }
@@ -124,7 +124,7 @@ export const chatRouting: SandboxScenario = {
       label: 'Transport',
       default: 'polling',
       options: [
-        { value: 'polling', label: 'Interroger toutes les 5 s', hint: 'GET /messages?since=…' },
+        { value: 'polling', label: 'Polling toutes les 5 s', hint: 'Interroger le serveur : GET /messages?since=…' },
         { value: 'ws', label: 'WebSocket', hint: 'Une connexion ouverte en permanence.' },
       ],
     },
@@ -134,8 +134,8 @@ export const chatRouting: SandboxScenario = {
       default: 'local',
       options: [
         { value: 'local', label: 'Rien', hint: 'Chaque serveur livre à ses propres connectés.' },
-        { value: 'broadcast', label: 'Diffuser à tous les serveurs' },
-        { value: 'registry', label: 'Registre de présence', hint: 'Publier vers le seul serveur du destinataire.' },
+        { value: 'broadcast', label: 'Broadcast à tous les serveurs', hint: 'Diffuser chaque message à tous les serveurs.' },
+        { value: 'registry', label: 'Presence registry', hint: 'Registre de présence : publier vers le seul serveur du destinataire.' },
       ],
     },
   ],

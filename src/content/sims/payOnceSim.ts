@@ -43,8 +43,8 @@ export function simulatePayOnce(config: SimConfig): SimResult {
     const pspLoad = outage ? peak : after && retry === 'backoff' && t < OUTAGE_TO + 1.5 ? 0.9 : 0.5
     const badges: SimFrame['badges'] = {
       psp: outage
-        ? { text: retry === 'immediate' ? '503 · rafale de nouveaux essais' : '503 · indisponible', status: 'hot' }
-        : { text: 'prestataire', status: 'ok' },
+        ? { text: retry === 'immediate' ? '503 · rafale de retries' : '503 · indisponible', status: 'hot' }
+        : { text: 'PSP', status: 'ok' },
     }
     if (safeKey) badges.db = { text: 'clé = n° de commande', status: 'ok' }
     frames.push({
@@ -89,7 +89,7 @@ export function simulatePayOnce(config: SimConfig): SimResult {
       detail: `${fr(okPct, 1)} % aboutissent`,
     },
     {
-      label: 'Le prestataire n’est pas noyé de nouveaux essais',
+      label: 'Le PSP n’est pas noyé de retries',
       ok: peak <= 1,
       detail: peak > 1 ? `pendant la panne, ${peak} fois plus d’appels` : 'les essais sont étalés',
     },
@@ -100,23 +100,23 @@ export function simulatePayOnce(config: SimConfig): SimResult {
 
 function payInsight(retry: string, key: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! La clé d’idempotence est le numéro de commande : un double clic ou un nouvel essai renvoie le résultat du premier appel au lieu de débiter à nouveau. Et le backoff avec jitter attend la fin de la panne sans la prolonger.'
+    return 'Ça tient ! L’idempotency key est le numéro de commande : un double clic ou un retry renvoie le résultat du premier appel au lieu de débiter à nouveau. Et le backoff avec jitter attend la fin de la panne sans la prolonger.'
   if (retry === 'none')
-    return 'Sans nouvel essai, chaque réponse perdue et chaque appel pendant la panne devient un paiement raté, alors que la moitié des réponses perdues avaient bien débité le client. Réessaie, mais seulement en sécurité.'
+    return 'Sans retry, chaque réponse perdue et chaque appel pendant la panne devient un paiement raté, alors que la moitié des réponses perdues avaient bien débité le client. Réessaie, mais seulement en sécurité.'
   if (retry === 'immediate')
-    return 'Trois essais immédiats arrivent tous pendant la panne : ils échouent quand même, et triplent la charge d’un prestataire déjà en difficulté. Attends de plus en plus longtemps entre les essais (backoff exponentiel), avec un peu de hasard (jitter).'
+    return 'Trois retries immédiats arrivent tous pendant la panne : ils échouent quand même, et triplent la charge d’un PSP déjà en difficulté. Attends de plus en plus longtemps entre les essais (exponential backoff), avec un peu de hasard (jitter).'
   if (key !== 'per-order')
     return key === 'none'
-      ? 'Après une réponse perdue, tu ne sais pas si le client a été débité. Sans clé d’idempotence, réessayer le débite une deuxième fois. Et un double clic aussi.'
-      : 'Une clé neuve à chaque essai ne protège de rien : pour le prestataire, c’est une nouvelle demande. La clé doit identifier l’opération (la commande), pas la tentative.'
+      ? 'Après une réponse perdue, tu ne sais pas si le client a été débité. Sans idempotency key, réessayer le débite une deuxième fois. Et un double clic aussi.'
+      : 'Une clé neuve à chaque essai ne protège de rien : pour le PSP, c’est une nouvelle demande. La clé doit identifier l’opération (la commande), pas la tentative.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
 export const payNodes: IsoNode[] = [
   { id: 'users', shape: 'laptop', at: [-12, 0] },
   { id: 'api', shape: 'block', at: [-3, 0], icon: Server, title: 'API', subtitle: 'paiements' },
-  { id: 'db', shape: 'cylinder', at: [-3, 7], icon: Database, title: 'Clés', subtitle: 'idempotence' },
-  { id: 'psp', shape: 'block', at: [8, 0], icon: CreditCard, title: 'Prestataire', subtitle: 'de paiement' },
+  { id: 'db', shape: 'cylinder', at: [-3, 7], icon: Database, title: 'Keys (clés)', subtitle: 'idempotency' },
+  { id: 'psp', shape: 'block', at: [8, 0], icon: CreditCard, title: 'PSP (prestataire)', subtitle: 'payment provider' },
 ]
 
 export const payEdges = (withDb: boolean): IsoEdge[] => [
@@ -129,11 +129,11 @@ export const payOnce: SandboxScenario = {
   id: 'pay-once',
   title: 'Construis-le : le bouton « Payer »',
   situation: [
-    'Aujourd’hui, **2 000 paiements**. Pour 2 % des appels, la réponse du prestataire se perd en route : l’API ne sait pas si le client a été débité (dans l’exercice, la moitié l’ont été). Et 1 % des clients cliquent **deux fois** sur « Payer ».',
-    'Vers midi, le prestataire répond `503` pendant **deux minutes**.',
-    'Choisis comment l’API réessaie et quelle clé d’idempotence elle envoie.',
+    'Aujourd’hui, **2 000 paiements**. Pour 2 % des appels, la réponse du **payment provider** (prestataire de paiement), ou PSP, se perd en route : l’API ne sait pas si le client a été débité (dans l’exercice, la moitié l’ont été). Et 1 % des clients cliquent **deux fois** sur « Payer ».',
+    'Vers midi, le PSP répond `503` pendant **deux minutes**.',
+    'Choisis comment l’API réessaie et quelle idempotency key (clé d’idempotence) elle envoie.',
   ],
-  goal: `Personne n’est débité deux fois, ≥ ${fr(MIN_OK, 1)} % des paiements aboutissent, sans noyer le prestataire.`,
+  goal: `Personne n’est débité deux fois, ≥ ${fr(MIN_OK, 1)} % des paiements aboutissent, sans noyer le PSP.`,
   fixedNodes: payNodes,
   labels: [{ id: 'l-users', node: 'users', text: '2 000 paiements', icon: Laptop, dy: 80 }],
   slots: [],
@@ -141,17 +141,17 @@ export const payOnce: SandboxScenario = {
   settings: [
     {
       id: 'retry',
-      label: 'Après un échec ou un délai dépassé',
+      label: 'Après un échec ou un timeout (délai dépassé)',
       default: 'none',
       options: [
         { value: 'none', label: 'Abandonner', hint: 'On affiche « Paiement refusé ».' },
-        { value: 'immediate', label: '3 nouveaux essais immédiats' },
-        { value: 'backoff', label: 'Backoff exponentiel + jitter', hint: '1 s, 2 s, 4 s… avec un peu de hasard, pendant quelques minutes.' },
+        { value: 'immediate', label: '3 retries immédiats' },
+        { value: 'backoff', label: 'Exponential backoff + jitter', hint: '1 s, 2 s, 4 s… avec un peu de hasard, pendant quelques minutes.' },
       ],
     },
     {
       id: 'key',
-      label: 'Clé d’idempotence',
+      label: 'Idempotency key',
       default: 'none',
       options: [
         { value: 'none', label: 'Aucune' },
@@ -164,7 +164,7 @@ export const payOnce: SandboxScenario = {
   metrics: [
     { key: 'ok', label: 'Aboutis', unit: '%', danger: (v) => v < MIN_OK },
     { key: 'doubles', label: 'Débits en double', unit: '', danger: (v) => v > 0 },
-    { key: 'peak', label: 'Charge prestataire', unit: '%', danger: (v) => v > 100 },
+    { key: 'peak', label: 'Charge PSP', unit: '%', danger: (v) => v > 100 },
   ],
   simulate: simulatePayOnce,
   speed: 1,

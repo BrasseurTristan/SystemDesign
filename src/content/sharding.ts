@@ -26,14 +26,14 @@ export const sharding: Lesson = {
   chapter: 'Données',
   chapterIndex: 3,
   title: 'Le sharding',
-  summary: 'Découper une base trop grosse en plusieurs, et choisir la clé qui ne crée pas de point chaud.',
+  summary: 'Découper une base trop grosse en plusieurs, et choisir la shard key qui ne crée pas de hot spot.',
   minutes: 15,
   level: 'Avancé',
   scene: {
     nodes: [
       { id: 'app', shape: 'laptop', at: [-6, 0], title: 'App' },
-      { id: 'mono', shape: 'cylinder', at: [5, 0], icon: Database, title: 'BDD', subtitle: '20 To', height: 2.2, size: 1.4 },
-      { id: 'router', shape: 'block', at: [0, 0], icon: Route, title: 'Routeur', size: 1, height: 1 },
+      { id: 'mono', shape: 'cylinder', at: [5, 0], icon: Database, title: 'Database (base)', subtitle: '20 To', height: 2.2, size: 1.4 },
+      { id: 'router', shape: 'block', at: [0, 0], icon: Route, title: 'Router (routeur)', size: 1, height: 1 },
       ...S.map((id, i) => ({ id, shape: 'cylinder' as const, at: [7, Y[i]] as [number, number], icon: Database, title: `Shard ${i}` })),
     ],
     edges: [
@@ -46,8 +46,8 @@ export const sharding: Lesson = {
   objectives: [
     { text: 'Quand la réplication ne suffit plus', atStep: 1 },
     { text: 'Router par hash(clé) % N', atStep: 3 },
-    { text: 'Points chauds : plages, clés célèbres', atStep: 5 },
-    { text: 'Scatter-gather et hachage cohérent', atStep: 7 },
+    { text: 'Hot spots : plages, hot keys', atStep: 5 },
+    { text: 'Scatter-gather et consistent hashing', atStep: 7 },
   ],
   steps: [
     {
@@ -55,7 +55,7 @@ export const sharding: Lesson = {
       title: 'Une base que rien ne peut contenir',
       badge: 'PROBLÈME',
       body: [
-        'La messagerie stocke **20 To** de messages et reçoit **2 000 écritures/s**. Dans cet exemple, sa machine arrive au bout (disque plein à 96 %), et les répliques n’aident pas : **chacune doit rejouer toutes les écritures** et stocker tout.',
+        'La messagerie stocke **20 To** de messages et reçoit **2 000 écritures/s**. Dans cet exemple, sa machine arrive au bout (disque plein à 96 %), et les **replicas** (répliques) n’aident pas : **chacune doit rejouer toutes les écritures** et stocker tout.',
         'La réplication multiplie les lectures. Pour multiplier les **écritures** et le **stockage**, il faut **découper** les données.',
       ],
       show: mono,
@@ -72,7 +72,7 @@ export const sharding: Lesson = {
       badge: 'CONCEPT',
       body: [
         'On répartit les données sur **plusieurs bases indépendantes**, les **shards**. Chacune contient une partie des utilisateurs, et ne voit qu’une partie du trafic.',
-        'Un **routeur** (une bibliothèque dans l’app, ou un proxy) sait, pour chaque requête, **quel shard** contient la donnée.',
+        'Un **router** (routeur : une bibliothèque dans l’app, ou un proxy) sait, pour chaque requête, **quel shard** contient la donnée.',
         'Quatre shards : jusqu’à quatre fois plus de stockage et d’écritures, si la charge est bien répartie.',
       ],
       show: sharded,
@@ -84,7 +84,7 @@ export const sharding: Lesson = {
       title: 'Choisir le shard : hash(clé) % N',
       badge: 'CONCEPT',
       body: [
-        'On choisit une **clé de partitionnement**, par exemple `user_id`. Le routeur calcule `hash(user_id) % 4` : le résultat (0 à 3) donne le shard.',
+        'On choisit une **shard key** (clé de partitionnement), par exemple `user_id`. Le router calcule `hash(user_id) % 4` : le résultat (0 à 3) donne le shard.',
         'Le hachage mélange les identifiants : les utilisateurs se répartissent **uniformément**. Et tous les messages d’un utilisateur sont **sur le même shard** : afficher sa boîte de réception n’interroge qu’une base.',
       ],
       show: sharded,
@@ -94,12 +94,12 @@ export const sharding: Lesson = {
     },
     {
       short: 'Plages',
-      title: 'Par plage : le point chaud',
+      title: 'Par plage : le hot spot',
       badge: 'PROBLÈME',
       body: [
         'Autre idée : découper **par date**, un shard par trimestre. Les requêtes par période deviennent faciles…',
-        '…mais **tous les nouveaux messages** tombent sur le shard du trimestre en cours. Il reçoit presque toutes les écritures pendant que les autres dorment : c’est un **point chaud**.',
-        'Le découpage par plage n’est bon que si les accès sont répartis sur toute la plage (par exemple par nom de famille).',
+        '…mais **tous les nouveaux messages** tombent sur le shard du trimestre en cours. Il reçoit presque toutes les écritures pendant que les autres dorment : c’est un **hot spot** (point chaud).',
+        'Le **range sharding** (découpage par plage) n’est bon que si les accès sont répartis sur toute la plage (par exemple par nom de famille).',
       ],
       show: sharded,
       states: badges(['T1', 'T2', 'T3', 'T4 · en cours'], [0.05, 0.05, 0.1, 1.4]),
@@ -108,11 +108,11 @@ export const sharding: Lesson = {
     },
     {
       short: 'Célébrité',
-      title: 'La clé célèbre',
+      title: 'La hot key',
       badge: 'PROBLÈME',
       body: [
-        'Même avec `hash(user_id)`, un compte suivi par 50 millions de personnes concentre une énorme part du trafic **sur un seul shard**.',
-        'Solutions : traiter ces quelques clés à part (cache dédié, copies en lecture), ou **saler** la clé (`user_42#0` … `user_42#9`) pour étaler ses données sur plusieurs shards, au prix de lectures plus complexes.',
+        'Même avec `hash(user_id)`, un compte suivi par 50 millions de personnes, une **hot key** (clé célèbre), concentre une énorme part du trafic **sur un seul shard**.',
+        'Solutions : traiter ces quelques clés à part (cache dédié, copies en lecture), ou **saler** la clé, le **salting** (`user_42#0` … `user_42#9`), pour étaler ses données sur plusieurs shards, au prix de lectures plus complexes.',
       ],
       show: sharded,
       states: badges(['', 'célébrité', '', ''], [0.5, 1.3, 0.5, 0.5]),
@@ -123,8 +123,8 @@ export const sharding: Lesson = {
       title: 'La requête qui interroge tout le monde',
       badge: 'CONCEPT',
       body: [
-        'Une requête **sans la clé** (« tous les messages contenant “facture” ») ne sait pas où chercher : le routeur l’envoie **à tous les shards** et fusionne les résultats. C’est le **scatter-gather**.',
-        'Elle est aussi lente que le shard le plus lent, et charge toutes les bases. La clé se choisit donc d’après **la requête la plus fréquente**. Pour le reste, on utilise un index secondaire ou un moteur de recherche à part.',
+        'Une requête **sans la clé** (« tous les messages contenant “facture” ») ne sait pas où chercher : le router l’envoie **à tous les shards** et fusionne les résultats. C’est le **scatter-gather**.',
+        'Elle est aussi lente que le shard le plus lent, et charge toutes les bases. La clé se choisit donc d’après **la requête la plus fréquente**. Pour le reste, on utilise un **secondary index** (index secondaire) ou un moteur de recherche à part.',
       ],
       show: sharded,
       packets: [...S.map((s) => ({ path: ['app', 'router', s], kind: 'req' as const, delay: 0, dur: 1.2 })), ...S.map((s) => ({ path: [s, 'router', 'app'], kind: 'res' as const, delay: 1.4, dur: 1.2 }))],
@@ -135,8 +135,8 @@ export const sharding: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Avec `hash % N`, passer de 4 à 5 shards change le résultat pour **environ 80 % des clés** : presque toutes les données doivent déménager.',
-        'Le **hachage cohérent** place shards et clés sur un anneau ; une clé va au shard suivant sur l’anneau. Ajouter un shard ne déplace qu’**une fraction des clés (de l’ordre de 1/N)**, prises à ses voisins sur l’anneau.',
-        'En pratique, on découpe souvent en **beaucoup de petites partitions** (par exemple 1 024) réparties sur les machines : on rééquilibre en déplaçant des partitions entières.',
+        'Le **consistent hashing** (hachage cohérent) place shards et clés sur un **hash ring** (anneau) ; une clé va au shard suivant sur le hash ring. Ajouter un shard ne déplace qu’**une fraction des clés (de l’ordre de 1/N)**, prises à ses voisins sur le hash ring.',
+        'En pratique, on découpe souvent en **beaucoup de petites partitions** (par exemple 1 024) réparties sur les machines : le **rebalancing** (rééquilibrage) déplace alors des partitions entières.',
       ],
       show: sharded,
       states: badges(['', '', '', 'nouveau'], [0.5, 0.5, 0.5, 0.25]),
@@ -157,7 +157,7 @@ export const sharding: Lesson = {
         choices: ['La date de commande', 'hash(customer_id)', 'hash(order_id)', 'Le pays de livraison'],
         answer: 1,
         explanation:
-          'hash(customer_id) répartit uniformément et garde toutes les commandes d’un client sur un seul shard. La date crée un point chaud sur la période en cours, hash(order_id) éparpille les commandes d’un client (scatter-gather), et le pays, courant pour garder les données dans leur région, est ici trop déséquilibré.',
+          'hash(customer_id) répartit uniformément et garde toutes les commandes d’un client sur un seul shard. La date crée un hot spot sur la période en cours, hash(order_id) éparpille les commandes d’un client (scatter-gather), et le pays, courant pour garder les données dans leur région, est ici trop déséquilibré.',
       },
     },
     {
@@ -178,24 +178,24 @@ export const sharding: Lesson = {
           {
             heading: 'Quand',
             items: [
-              'En **dernier** : après index, cache, répliques, plus grosse machine et découpage par fonction (une base par domaine : utilisateurs, produits…).',
+              'En **dernier** : après index, cache, **replicas** (répliques), **scale up** (plus grosse machine) et **functional partitioning** (découpage par fonction, une base par domaine : utilisateurs, produits…).',
               'Quand les **écritures** ou le **volume** dépassent une machine.',
             ],
           },
           {
             heading: 'Stratégies',
             items: [
-              '**Par hash** : réparti, mais pas de requêtes par plage.',
-              '**Par plage** : requêtes par plage faciles, risque de point chaud.',
-              '**Par annuaire** : une table de correspondance clé → shard, flexible mais à maintenir.',
+              '**Hash sharding** (par hash) : réparti, mais pas de requêtes par plage.',
+              '**Range sharding** (par plage) : requêtes par plage faciles, risque de **hot spot** (point chaud).',
+              '**Directory-based sharding** (par annuaire) : une table de correspondance clé → shard, flexible mais à maintenir.',
             ],
           },
           {
-            heading: 'Bonne clé',
+            heading: 'Bonne shard key',
             items: [
-              'Beaucoup de valeurs, **réparties uniformément**.',
+              'Une **shard key** (clé de partitionnement) avec beaucoup de valeurs, **réparties uniformément**.',
               'Présente dans **la requête la plus fréquente**.',
-              'Gérer les **clés célèbres** à part (cache, salage).',
+              'Gérer les **hot keys** (clés célèbres) à part : cache, **salting** (salage).',
             ],
           },
           {
@@ -203,7 +203,7 @@ export const sharding: Lesson = {
             items: [
               'Jointures et transactions **entre shards** (coûteuses ou impossibles).',
               'Requêtes sans clé → **scatter-gather**.',
-              'Rééquilibrage : **hachage cohérent** ou partitions virtuelles.',
+              '**Rebalancing** (rééquilibrage) : **consistent hashing** (hachage cohérent) ou partitions virtuelles.',
             ],
           },
         ],
@@ -214,7 +214,7 @@ export const sharding: Lesson = {
           },
           {
             q: 'Comment faire une transaction qui touche deux shards ?',
-            a: 'On l’évite en choisissant une clé qui garde les données liées ensemble. Sinon, un commit en deux phases (lent, bloquant) ou une saga : une suite d’étapes locales avec des actions de compensation en cas d’échec.',
+            a: 'On l’évite en choisissant une clé qui garde les données liées ensemble. Sinon, un **two-phase commit** (2PC, commit en deux phases), lent et bloquant, ou une **saga** : une suite d’étapes locales avec des **compensating transactions** (transactions compensatoires) en cas d’échec.',
           },
         ],
       },

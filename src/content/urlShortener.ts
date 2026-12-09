@@ -20,7 +20,7 @@ export const urlShortener: Lesson = {
   id: 'url-shortener',
   chapter: 'Études de cas',
   chapterIndex: 5,
-  title: 'Concevoir un raccourcisseur d’URL',
+  title: 'Concevoir un URL shortener',
   summary: 'Le grand classique d’entretien : des codes courts et uniques, des redirections en quelques millisecondes.',
   minutes: 15,
   level: 'Intermédiaire',
@@ -28,7 +28,7 @@ export const urlShortener: Lesson = {
     nodes: [
       { id: 'users', shape: 'laptop', at: [-7, 2] },
       { id: 'app', shape: 'block', at: [-1, 2], icon: Server, title: 'App' },
-      { id: 'db', shape: 'cylinder', at: [5, 2], icon: Database, title: 'BDD', subtitle: 'code → URL' },
+      { id: 'db', shape: 'cylinder', at: [5, 2], icon: Database, title: 'Database (base)', subtitle: 'code → URL' },
       { id: 'ids', shape: 'block', at: [5, -4], icon: Hash, title: 'IDs', subtitle: 'plages', size: 1, height: 0.9 },
       { id: 'cache', shape: 'block', at: [-1, -4], icon: Zap, title: 'Cache', size: 1, height: 1 },
       { id: 'stats', shape: 'cylinder', at: [5, 8], icon: BarChart3, title: 'Clics' },
@@ -43,7 +43,7 @@ export const urlShortener: Lesson = {
     labels: [{ id: 'l-users', node: 'users', text: 'navigateurs', icon: Laptop, dy: 92 }],
   },
   objectives: [
-    { text: 'Cadrer : exigences et estimations', atStep: 2 },
+    { text: 'Cadrer : requirements et estimations', atStep: 2 },
     { text: 'Générer des codes courts et uniques', atStep: 5 },
     { text: '301 ou 302, et pourquoi c’est important', atStep: 6 },
     { text: 'Tenir 4 000 redirections/s', atStep: 8 },
@@ -51,12 +51,12 @@ export const urlShortener: Lesson = {
   steps: [
     {
       short: 'Exigences',
-      title: 'D’abord, poser les exigences',
+      title: 'D’abord, poser les requirements',
       badge: 'CONCEPT',
       body: [
-        '« Conçois un service comme bit.ly. » Avant de dessiner, on clarifie à voix haute ce qu’il doit faire.',
-        '**Fonctionnel** : créer un lien court à partir d’une URL longue ; rediriger quand on l’ouvre ; compter les clics.',
-        '**Non fonctionnel** : la redirection doit être **très rapide** et **toujours disponible** (un lien cassé dans une campagne, c’est de l’argent perdu) ; les codes doivent être **courts** et **uniques**.',
+        '« Conçois un **URL shortener** (raccourcisseur d’URL) comme bit.ly. » Avant de dessiner, on clarifie à voix haute ce qu’il doit faire.',
+        '**Functional requirements** (exigences fonctionnelles) : créer un lien court à partir d’une URL longue ; rediriger quand on l’ouvre ; compter les clics.',
+        '**Non-functional requirements** (exigences non fonctionnelles) : la redirection doit être **très rapide** et **toujours disponible** (un lien cassé dans une campagne, c’est de l’argent perdu) ; les codes doivent être **courts** et **uniques**.',
       ],
       show: base,
       packets: [{ path: ['users', 'app', 'users'], kind: 'req', returnKind: 'res', delay: 0, dur: 1.6 }],
@@ -67,7 +67,7 @@ export const urlShortener: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Hypothèses de l’exercice : **100 M** de nouveaux liens par mois, soit 100 M ÷ 2,6 M s ≈ **40 créations/s**. On lit bien plus qu’on n’écrit : prenons un ratio **100 pour 1**, soit **4 000 redirections/s**.',
-        'Sur 5 ans : 6 milliards de liens × ~500 octets = **3 To**. C’est un gros volume pour une seule machine, mais un petit pour un stockage clé-valeur distribué.',
+        'Sur 5 ans : 6 milliards de liens × ~500 octets = **3 To**. C’est un gros volume pour une seule machine, mais un petit pour un **key-value store** (stockage clé-valeur) distribué.',
       ],
       show: withDb,
       labels: [{ id: 'l-rw', node: 'db', text: '4 000 lectures : 40 écritures', tone: 'code', dy: 95 }],
@@ -83,7 +83,7 @@ export const urlShortener: Lesson = {
       title: 'L’API',
       badge: 'CONCEPT',
       body: [
-        'Deux points d’entrée suffisent : `POST /api/urls` avec l’URL longue, qui renvoie `201` et le code ; et `GET /{code}`, qui renvoie une **redirection** avec l’en-tête `Location`.',
+        'Deux **endpoints** (points d’entrée) suffisent : `POST /api/urls` avec l’URL longue, qui renvoie `201` et le code ; et `GET /{code}`, qui renvoie une **redirection** avec l’en-tête `Location`.',
         'La base n’est qu’une grande table **code → URL**. Pas de jointure, pas de requête compliquée : un accès par clé.',
       ],
       show: withDb,
@@ -109,8 +109,8 @@ export const urlShortener: Lesson = {
       title: 'Générer un code unique',
       badge: 'CONCEPT',
       body: [
-        'Idée 1 : **hacher** (MD5 de l’URL, ou d’une IP + horodatage) et garder 7 caractères en base62. Tronquer un hash crée des **collisions** : avec des milliards de liens, le paradoxe des anniversaires en garantit des millions. Il faut donc chercher le code en base avant chaque création, et recommencer s’il existe. Ça marche, mais chaque écriture coûte une lecture de plus.',
-        'Idée 2 : un **compteur** (1, 2, 3…) encodé en base62. Unique par construction. Mais un compteur unique en base devient un **goulot**, et un point de panne.',
+        'Idée 1 : **hacher** (MD5 de l’URL, ou d’une IP + **timestamp** (horodatage)) et garder 7 caractères en base62. Tronquer un hash crée des **collisions** : avec des milliards de liens, le **birthday paradox** (paradoxe des anniversaires) en garantit des millions. Il faut donc chercher le code en base avant chaque création, et recommencer s’il existe. Ça marche, mais chaque écriture coûte une lecture de plus.',
+        'Idée 2 : un **compteur** (1, 2, 3…) encodé en base62. Unique par construction. Mais un compteur unique en base devient un **bottleneck** (goulot d’étranglement), et un **single point of failure** (point de panne unique).',
         'Solution : un service distribue des **plages** (« prends 1 000 001 à 1 001 000 ») ; chaque serveur consomme sa plage en mémoire, sans parler à personne.',
       ],
       show: withIds,
@@ -124,7 +124,7 @@ export const urlShortener: Lesson = {
       body: [
         '**301** (permanente) : la réponse peut être mise en cache par défaut ; le navigateur garde alors la redirection et ne repasse plus par le service. Moins de charge… mais **les clics suivants deviennent invisibles**.',
         '**302** (temporaire) : elle n’est pas mise en cache sans en-tête explicite, donc chaque clic repasse par le service, qui peut le compter. C’est le choix logique quand on vend des statistiques.',
-        'Le comptage ne doit pas ralentir la redirection : on envoie un événement **asynchrone** (dans une file) vers le stockage des clics. Si les chiffres n’ont pas besoin d’être en temps réel, un traitement **par lots** des journaux du serveur web suffit aussi.',
+        'Le comptage ne doit pas ralentir la redirection : on envoie un événement **asynchrone** (dans une **message queue**, ou file de messages) vers le stockage des clics. Si les chiffres n’ont pas besoin d’être en temps réel, un **batch processing** (traitement par lots) des **logs** (journaux) du serveur web suffit aussi.',
       ],
       show: [...withDb, 'stats', 'e-app-stats'],
       packets: [redirect(0), { path: ['app', 'stats'], kind: 'hs', delay: 1.3, dur: 1 }],
@@ -147,7 +147,7 @@ export const urlShortener: Lesson = {
       title: 'Où ranger 6 milliards de liens',
       badge: 'CONCEPT',
       body: [
-        'Une base **clé-valeur** ou orientée colonnes (DynamoDB, Cassandra) colle parfaitement : un accès par clé, des milliards de lignes, une croissance horizontale. Une base SQL utilisée comme une grande table de hachage, avec des réplicas en lecture, tient aussi un bon moment.',
+        'Un **key-value store** ou une base **wide-column** (orientée colonnes), comme DynamoDB ou Cassandra, colle parfaitement : un accès par clé, des milliards de lignes, une croissance horizontale. Une base SQL utilisée comme une grande **hash table** (table de hachage), avec des **read replicas** (réplicas en lecture), tient aussi un bon moment.',
         'On **sharde par code** : comme les codes sont répartis uniformément, la charge l’est aussi. Les clics vont dans un stockage analytique séparé.',
         'Bonus d’entretien : expiration des liens, codes personnalisés (`/promo-noel`, à vérifier contre les doublons), filtrage des URL malveillantes.',
       ],
@@ -170,12 +170,12 @@ export const urlShortener: Lesson = {
         ],
         answer: 1,
         explanation:
-          'En tronquant le hash, on réduit l’espace à 3 500 milliards de valeurs. Avec des milliards de liens, le paradoxe des anniversaires rend les collisions inévitables : il faut les détecter et réessayer. Un compteur encodé en base62 est unique par construction.',
+          'En tronquant le hash, on réduit l’espace à 3 500 milliards de valeurs. Avec des milliards de liens, le birthday paradox rend les collisions inévitables : il faut les détecter et réessayer. Un compteur encodé en base62 est unique par construction.',
       },
     },
     {
       short: 'Construis-le',
-      title: 'Construis-le : un raccourcisseur d’URL',
+      title: 'Construis-le : un URL shortener',
       badge: 'EXERCICE',
       body: [],
       sandbox: shortener,
@@ -186,7 +186,7 @@ export const urlShortener: Lesson = {
       badge: 'À RETENIR',
       body: ['Le déroulé type, en 45 minutes.'],
       cheatsheet: {
-        title: 'Raccourcisseur d’URL',
+        title: 'URL shortener',
         sections: [
           {
             heading: 'Cadrage',
@@ -201,14 +201,14 @@ export const urlShortener: Lesson = {
             items: [
               'Base62, **7 caractères** = 3 500 milliards.',
               'Hash tronqué → collisions. **Compteur + base62** → unique.',
-              'Compteur distribué par **plages** (ou Snowflake) : pas de goulot.',
+              'Compteur distribué par **plages** (ou Snowflake) : pas de bottleneck (goulot d’étranglement).',
             ],
           },
           {
             heading: 'Lecture',
             items: [
               '**Cache** LRU devant la base (quelques liens concentrent les clics).',
-              'Base **clé-valeur**, shardée par code.',
+              '**Key-value store** (stockage clé-valeur), shardé par code.',
               '**302** pour compter ; événements de clic **asynchrones**.',
             ],
           },

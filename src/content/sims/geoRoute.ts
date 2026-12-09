@@ -58,7 +58,7 @@ export function simulateGeoRoute(config: SimConfig): SimResult {
     }
     const badges: SimFrame['badges'] = {}
     if (down) badges['r-us'] = { text: 'région en panne', status: 'hot' }
-    if (checks) badges.dns = { text: down && m >= OUTAGE + DETECT ? 'Virginie retirée' : 'contrôles · 30 s', status: down && m >= OUTAGE + DETECT ? 'warn' : 'ok' }
+    if (checks) badges.dns = { text: down && m >= OUTAGE + DETECT ? 'Virginie retirée' : 'health checks · 30 s', status: down && m >= OUTAGE + DETECT ? 'warn' : 'ok' }
     if (down && failNow && !single && checks && m >= OUTAGE + DETECT) badges['u-us'] = { text: `ancienne réponse en cache · TTL ${ttl} s`, status: 'hot' }
     else if (down && m >= movedAt) badges['u-us'] = { text: 'servis par Paris', status: 'warn' }
     const load: Record<string, number> = {}
@@ -110,13 +110,13 @@ export function simulateGeoRoute(config: SimConfig): SimResult {
 
 function geoRouteInsight(routing: string, health: string, ttl: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Chacun est servi par la région la plus proche. Quand la Virginie tombe, les contrôles de santé la retirent du DNS en 1,5 min, et avec un TTL de 60 s les clients reçoivent la nouvelle réponse une minute plus tard.'
+    return 'Ça tient ! Chacun est servi par la région la plus proche. Quand la Virginie tombe, les health checks la retirent du DNS en 1,5 min, et avec un TTL de 60 s les clients reçoivent la nouvelle réponse une minute plus tard.'
   if (routing === 'single')
     return 'Une seule région : l’Asie paie 210 ms à chaque aller-retour, et quand la Virginie tombe il n’y a nulle part où aller. Déploie dans plusieurs régions et envoie chacun vers la plus proche.'
   if (health === 'none')
-    return 'Le DNS continue d’envoyer les clients américains vers une région morte : il ne sait pas qu’elle est en panne. Des contrôles de santé lui permettent de la retirer.'
+    return 'Le DNS continue d’envoyer les clients américains vers une région morte : il ne sait pas qu’elle est en panne. Des health checks lui permettent de la retirer.'
   if (ttl === '3600')
-    return 'Le DNS a bien retiré la Virginie, mais les résolveurs gardent l’ancienne réponse pendant tout le TTL : une heure. Un TTL court fait basculer les clients en une minute.'
+    return 'Le DNS a bien retiré la Virginie, mais les resolvers gardent l’ancienne réponse pendant tout le TTL : une heure. Avec un TTL court, le failover des clients prend une minute.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -156,7 +156,7 @@ export const geoRoute: SandboxScenario = {
   situation: [
     'Tes clients sont répartis à parts égales entre l’**Europe**, l’**Amérique** et l’**Asie**. L’application tourne dans trois régions : Paris, Virginie et Singapour.',
     'Dans l’exercice, un aller-retour vers une région de son continent coûte ~**20 ms**, vers un autre continent de **90 à 210 ms**.',
-    'À la **minute 20**, la région Virginie tombe. Choisis comment le DNS répartit les clients, s’il surveille les régions, et le TTL de ses réponses.',
+    'À la **minute 20**, la région Virginie tombe. Choisis comment le DNS répartit les clients (**geo-routing**, routage géographique), s’il surveille les régions, et le TTL de ses réponses.',
   ],
   goal: `Latence p95 ≤ ${MAX_P95} ms hors panne, ≤ ${MAX_ERR} % d’erreurs sur l’heure, service rétabli en ≤ 5 min.`,
   fixedNodes: geoRouteNodes,
@@ -170,7 +170,7 @@ export const geoRoute: SandboxScenario = {
       default: 'single',
       options: [
         { value: 'single', label: 'Tout vers la Virginie', hint: 'Une seule adresse pour tout le monde.' },
-        { value: 'latency', label: 'Vers la région la plus rapide', hint: 'Le DNS répond selon la position du client.' },
+        { value: 'latency', label: 'Latency-based routing (vers la région la plus rapide)', hint: 'Le DNS répond selon la position du client.' },
       ],
     },
     {
@@ -179,7 +179,7 @@ export const geoRoute: SandboxScenario = {
       default: 'none',
       options: [
         { value: 'none', label: 'Aucune' },
-        { value: 'checks', label: 'Contrôles de santé', hint: 'Toutes les 30 s ; région retirée après 3 échecs.' },
+        { value: 'checks', label: 'Health checks (contrôles de santé)', hint: 'Toutes les 30 s ; région retirée après 3 échecs.' },
       ],
     },
     {

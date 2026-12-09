@@ -53,7 +53,7 @@ export function simulateSearch(config: SimConfig): SimResult {
     { label: `Recherche p95 ≤ ${MAX_P95} ms`, ok: p95 <= MAX_P95, detail: `p95 = ${p95.toLocaleString('fr-FR')} ms` },
     { label: 'Base principale ≤ 70 % de charge', ok: dbLoad <= MAX_DB, detail: `${Math.round(dbLoad * 100)} %` },
     { label: '« velo electrique » trouve les vélos électriques', ok: found === 100, detail: found === 100 ? 'tous les résultats attendus' : `${found} % des produits attendus seulement` },
-    { label: 'Index complet après un plantage', ok: engine && lost === 0, detail: !engine ? 'pas d’index séparé' : lost ? `${lost} produits jamais indexés` : 'le flux de changements rattrape tout' },
+    { label: 'Index complet après un plantage', ok: engine && lost === 0, detail: !engine ? 'pas d’index séparé' : lost ? `${lost} produits jamais indexés` : 'le CDC rattrape tout' },
   ]
   const pass = checks.every((c) => c.ok)
   return { duration: DURATION, frames, events, checks, pass, insight: searchInsight(method, sync, analyzer, pass) }
@@ -61,14 +61,14 @@ export function simulateSearch(config: SimConfig): SimResult {
 
 function searchInsight(method: string, sync: string, analyzer: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Le moteur de recherche répond en quelques millisecondes grâce à son index inversé, sans toucher la base des commandes. Les mots sont normalisés à l’indexation comme à la recherche, et le flux de changements de la base garantit qu’aucun produit n’est oublié.'
+    return 'Ça tient ! Le search engine répond en quelques millisecondes grâce à son inverted index (index inversé), sans toucher la base des commandes. Les mots sont normalisés à l’indexation comme à la recherche, et le change data capture (CDC) de la base garantit qu’aucun produit n’est oublié.'
   if (method === 'like') return '`LIKE \'%velo%\'` ne peut pas utiliser un index B-tree classique : la base lit les 20 millions de produits à chaque recherche.'
   if (method === 'dbfts')
-    return 'La recherche plein texte de la base est rapide, mais 3 000 recherches par seconde sur la base principale font monter sa charge au-dessus de 100 % : les commandes ralentissent. Déporte la recherche sur un moteur dédié.'
+    return 'La full-text search de la base est rapide, mais 3 000 recherches par seconde sur la base principale font monter sa charge au-dessus de 100 % : les commandes ralentissent. Déporte la recherche sur un search engine dédié.'
   if (analyzer === 'exact')
-    return '« velo electrique » ne correspond pas à « Vélos électriques » : majuscule, accents, pluriel. L’analyseur doit normaliser les mots (minuscules, sans accents, racine) à l’indexation et à la recherche.'
+    return '« velo electrique » ne correspond pas à « Vélos électriques » : majuscule, accents, pluriel. L’analyzer doit normaliser les mots (minuscules, sans accents, racine) à l’indexation et à la recherche.'
   if (sync === 'dual')
-    return 'L’API écrit en base puis dans l’index : si elle plante entre les deux, le produit n’est jamais indexé. Fais suivre l’index par le flux de changements de la base (CDC), qui reprend là où il s’était arrêté.'
+    return 'L’API écrit en base puis dans l’index : si elle plante entre les deux, le produit n’est jamais indexé. Fais suivre l’index par le change data capture (CDC) de la base, qui reprend là où il s’était arrêté.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -88,8 +88,8 @@ export const searchNodes = [
   { id: 'users', shape: 'laptop' as const, at: [-9, 1] as [number, number] },
   { id: 'api', shape: 'block' as const, at: [-3, 1] as [number, number], icon: Server, title: 'API' },
   { id: 'db', shape: 'cylinder' as const, at: [4, 6] as [number, number], icon: Database, title: 'Produits', subtitle: '20 M' },
-  { id: 'es', shape: 'cylinder' as const, at: [4, -5] as [number, number], icon: Search, title: 'Moteur de recherche' },
-  { id: 'cdc', shape: 'slab' as const, at: [9, 0.5] as [number, number], icon: Workflow, title: 'Flux de changements', size: 0.9 },
+  { id: 'es', shape: 'cylinder' as const, at: [4, -5] as [number, number], icon: Search, title: 'Search engine (moteur de recherche)' },
+  { id: 'cdc', shape: 'slab' as const, at: [9, 0.5] as [number, number], icon: Workflow, title: 'CDC (capture de changements)', size: 0.9 },
 ]
 
 export const searchSim: SandboxScenario = {
@@ -112,8 +112,8 @@ export const searchSim: SandboxScenario = {
       default: 'like',
       options: [
         { value: 'like', label: 'LIKE \'%mot%\' en SQL' },
-        { value: 'dbfts', label: 'Plein texte de la base', hint: 'Index plein texte sur la base principale.' },
-        { value: 'engine', label: 'Moteur de recherche dédié', hint: 'Elasticsearch, OpenSearch…' },
+        { value: 'dbfts', label: 'Full-text search de la base', hint: 'Index full-text (plein texte) sur la base principale.' },
+        { value: 'engine', label: 'Search engine (moteur de recherche) dédié', hint: 'Elasticsearch, OpenSearch…' },
       ],
     },
     {
@@ -122,7 +122,7 @@ export const searchSim: SandboxScenario = {
       default: 'exact',
       options: [
         { value: 'exact', label: 'Mots tels quels' },
-        { value: 'normalized', label: 'Normalisés', hint: 'Minuscules, sans accents, racine des mots.' },
+        { value: 'normalized', label: 'Normalisés', hint: 'Minuscules, sans accents, stemming (racine des mots).' },
       ],
     },
     {
@@ -130,8 +130,8 @@ export const searchSim: SandboxScenario = {
       label: 'Mettre l’index à jour',
       default: 'dual',
       options: [
-        { value: 'dual', label: 'L’API écrit dans les deux' },
-        { value: 'cdc', label: 'Suivre les changements de la base', hint: 'Capture des changements (CDC).' },
+        { value: 'dual', label: 'L’API écrit dans les deux (dual write)' },
+        { value: 'cdc', label: 'Suivre les changements de la base', hint: 'Change data capture (CDC).' },
       ],
     },
   ],

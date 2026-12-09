@@ -17,42 +17,42 @@ const vote = (from: string, to: string, delay: number): PacketSpec => ({ path: [
 
 export const consensus: Lesson = {
   id: 'consensus',
-  chapter: 'Systèmes distribués',
+  chapter: 'Distributed systems',
   chapterIndex: 5,
-  title: 'Consensus et élection de meneur',
-  summary: 'Comment plusieurs machines se mettent d’accord sur un seul meneur, même quand le réseau ou les machines lâchent.',
+  title: 'Consensus et leader election',
+  summary: 'Comment plusieurs machines se mettent d’accord sur un seul leader, même quand le réseau ou les machines lâchent.',
   minutes: 15,
   level: 'Avancé',
   scene: { nodes: electionNodes, edges, labels: [{ id: 'l-client', node: 'client', text: 'services', icon: Laptop, dy: 88 }] },
   objectives: [
-    { text: 'Le danger du double meneur', atStep: 2 },
+    { text: 'Le danger du double leader', atStep: 2 },
     { text: 'Quorum majoritaire et 2f + 1', atStep: 3 },
-    { text: 'Raft : élection et journal', atStep: 5 },
-    { text: 'Jetons de clôture, et ne pas le coder soi-même', atStep: 7 },
+    { text: 'Raft : leader election et log', atStep: 5 },
+    { text: 'Fencing tokens, et ne pas le coder soi-même', atStep: 7 },
   ],
   steps: [
     {
-      short: 'Un meneur',
+      short: 'Un leader',
       title: 'Un seul nœud décide',
       badge: 'CONCEPT',
       body: [
-        'Pour garder la configuration, les verrous ou l’ordre des écritures, le plus simple est qu’**un seul nœud décide** : le **meneur**. Il reçoit les écritures et les recopie aux **suiveurs**.',
+        'Pour garder la configuration, les verrous ou l’ordre des écritures, le plus simple est qu’**un seul nœud décide** : le **leader** (meneur). Il reçoit les écritures et les recopie aux **followers** (suiveurs).',
         'Mais s’il tombe, qui le remplace ? Et comment tout le monde le sait-il ?',
       ],
       show: three,
-      states: { n1: { badge: 'meneur', status: 'ok' } },
+      states: { n1: { badge: 'leader', status: 'ok' } },
       packets: write('n1', ['n2', 'n3'], 0),
     },
     {
-      short: 'Double meneur',
-      title: 'Le piège du double meneur',
+      short: 'Double leader',
+      title: 'Le piège du double leader',
       badge: 'PROBLÈME',
       body: [
-        'Idée naïve : « si je n’entends plus le meneur depuis 3 secondes, je prends sa place ». Mais un nœud ne peut pas distinguer un meneur **mort** d’un meneur **injoignable**.',
-        'Une coupure réseau sépare le groupe en deux : chaque côté croit l’autre mort et élit son meneur. Deux meneurs acceptent des écritures contradictoires : c’est le **split brain**.',
+        'Idée naïve : « si je n’entends plus le leader depuis 3 secondes, je prends sa place ». Mais un nœud ne peut pas distinguer un leader **mort** d’un leader **injoignable**.',
+        'Une **network partition** (coupure réseau) sépare le groupe en deux : chaque côté croit l’autre mort et élit son leader. Deux leaders acceptent des écritures contradictoires : c’est le **split brain**.',
       ],
       show: three,
-      states: { n1: { badge: 'meneur ?!', status: 'hot' }, n2: { badge: 'isolé', status: 'warn' }, n3: { badge: 'meneur ?!', status: 'hot' } },
+      states: { n1: { badge: 'leader ?!', status: 'hot' }, n2: { badge: 'isolé', status: 'warn' }, n3: { badge: 'leader ?!', status: 'hot' } },
       packets: [
         { path: ['client', 'net', 'n1'], kind: 'req', delay: 0, dur: 1 },
         { path: ['client', 'net', 'n3'], kind: 'req', delay: 0.3, dur: 1 },
@@ -64,11 +64,11 @@ export const consensus: Lesson = {
       title: 'La majorité : un seul gagnant possible',
       badge: 'À RETENIR',
       body: [
-        'Règle : pour devenir meneur, et pour valider une écriture, il faut l’accord d’une **majorité** du groupe. Deux majorités ont toujours **au moins un nœud en commun** : il ne peut pas y avoir deux meneurs en même temps.',
+        'Règle : pour devenir leader, et pour valider une écriture, il faut l’accord d’une **majorité** du groupe. Deux majorités ont toujours **au moins un nœud en commun** : il ne peut pas y avoir deux leaders en même temps.',
         'Le côté minoritaire d’une coupure s’arrête simplement. Avec **2f + 1** nœuds, on survit à **f** pannes : 3 nœuds en tolèrent 1, 5 en tolèrent 2. Un nombre pair n’apporte rien (4 en tolèrent toujours 1).',
       ],
       show: all,
-      states: { n1: { badge: 'isolé', status: 'warn' }, n2: { badge: 'isolé', status: 'warn' }, n3: { badge: 'meneur', status: 'ok' } },
+      states: { n1: { badge: 'isolé', status: 'warn' }, n2: { badge: 'isolé', status: 'warn' }, n3: { badge: 'leader', status: 'ok' } },
       packets: write('n3', ['n4', 'n5'], 0),
       metrics: [
         { label: '3 nœuds', value: 1, unit: 'panne', tone: 'warn' },
@@ -77,38 +77,38 @@ export const consensus: Lesson = {
     },
     {
       short: 'Élection',
-      title: 'Raft : l’élection',
+      title: 'Raft : la leader election',
       badge: 'CONCEPT',
       body: [
-        '**Raft** est un algorithme de consensus conçu pour être facile à comprendre. Le temps est découpé en **mandats** numérotés. Le meneur envoie des battements de cœur ; un suiveur qui n’en reçoit plus pendant un délai **tiré au hasard** se déclare **candidat** pour le mandat suivant.',
-        'Il demande les votes ; chaque nœud vote **une seule fois par mandat**. Avec la majorité, il devient meneur. Le hasard des délais évite que tout le monde se présente en même temps.',
+        '**Raft** est un algorithme de consensus conçu pour être facile à comprendre, qui gère la **leader election** (élection du meneur). Le temps est découpé en **terms** (mandats) numérotés. Le leader envoie des **heartbeats** (battements de cœur) ; un follower qui n’en reçoit plus pendant un **timeout** (délai) **tiré au hasard** se déclare **candidate** (candidat) pour le term suivant.',
+        'Il demande les votes ; chaque nœud vote **une seule fois par term**. Avec la majorité, il devient leader. Le hasard des timeouts évite que tout le monde se présente en même temps.',
       ],
       show: all,
-      states: { n1: { status: 'down' }, n3: { badge: 'candidat · mandat 8', status: 'warn' } },
+      states: { n1: { status: 'down' }, n3: { badge: 'candidate · term 8', status: 'warn' } },
       packets: [vote('n3', 'n2', 0), vote('n3', 'n4', 0), vote('n3', 'n5', 0), vote('n2', 'n3', 1.1), vote('n4', 'n3', 1.1), vote('n5', 'n3', 1.1)],
     },
     {
-      short: 'Journal',
-      title: 'Raft : le journal répliqué',
+      short: 'Log',
+      title: 'Raft : le replicated log',
       badge: 'CONCEPT',
       body: [
-        'Chaque écriture est ajoutée au **journal** du meneur, puis envoyée aux suiveurs. Elle est **validée** (commit) dès qu’une majorité l’a enregistrée, et seulement alors le client reçoit sa réponse.',
-        'Un candidat dont le journal est en retard ne reçoit pas les votes : le nouveau meneur a forcément toutes les écritures validées. Rien de confirmé n’est perdu.',
+        'Chaque écriture est ajoutée au **log** (journal) du leader, puis envoyée aux followers : c’est le **replicated log** (journal répliqué). Le **commit** (validation) a lieu dès qu’une majorité l’a enregistrée, et seulement alors le client reçoit sa réponse.',
+        'Un candidate dont le log est en retard ne reçoit pas les votes : le nouveau leader a forcément toutes les écritures validées. Rien de confirmé n’est perdu.',
       ],
       show: all,
-      states: { n1: { status: 'down' }, n3: { badge: 'meneur · mandat 8', status: 'ok' } },
+      states: { n1: { status: 'down' }, n3: { badge: 'leader · term 8', status: 'ok' } },
       packets: write('n3', ['n2', 'n4', 'n5'], 0),
     },
     {
       short: 'Zombie',
-      title: 'Le vieux meneur qui revient',
+      title: 'Le vieux leader qui revient',
       badge: 'ASTUCE',
       body: [
-        'Un ancien meneur, figé par une longue pause (ramasse-miettes, machine virtuelle suspendue), se réveille et croit encore commander. Il envoie une écriture au stockage.',
-        'Parade : chaque mandat donne un **jeton de clôture** croissant (fencing token). Le stockage refuse toute écriture portant un jeton plus ancien que le dernier vu.',
+        'Un ancien leader, figé par une longue pause (**garbage collector**, ou ramasse-miettes ; machine virtuelle suspendue), se réveille et croit encore commander. Il envoie une écriture au stockage.',
+        'Parade : chaque term donne un **fencing token** (jeton de clôture) croissant. Le stockage refuse toute écriture portant un token plus ancien que le dernier vu.',
       ],
       show: all,
-      states: { n1: { badge: 'mandat 7 : refusé', status: 'hot' }, n3: { badge: 'mandat 8', status: 'ok' } },
+      states: { n1: { badge: 'term 7 : refusé', status: 'hot' }, n3: { badge: 'term 8', status: 'ok' } },
       packets: [{ path: ['n1', 'net', 'n4'], kind: 'err', delay: 0, dur: 1.2 }, ...write('n3', ['n2', 'n4', 'n5'], 0.8)],
     },
     {
@@ -117,7 +117,7 @@ export const consensus: Lesson = {
       badge: 'À RETENIR',
       body: [
         'Le consensus est notoirement difficile à implémenter correctement. On utilise **etcd** (Raft, au cœur de Kubernetes), **ZooKeeper** (ZAB) ou **Consul** (Raft), et Kafka embarque son propre Raft (KRaft), seul mode possible depuis la version 4.0.',
-        'Chaque écriture coûte un aller-retour vers une majorité : on garde le groupe petit (3 ou 5 ; etcd déconseille d’aller au-delà de 7) et on y met des **métadonnées** (qui est meneur, configuration, verrous), pas le gros des données métier.',
+        'Chaque écriture coûte un aller-retour vers une majorité : on garde le groupe petit (3 ou 5 ; etcd déconseille d’aller au-delà de 7) et on y met des **métadonnées** (qui est leader, configuration, verrous), pas le gros des données métier.',
       ],
       show: all,
       packets: write('n1', ['n2', 'n3', 'n4', 'n5'], 0),
@@ -137,7 +137,7 @@ export const consensus: Lesson = {
     },
     {
       short: 'Construis-le',
-      title: 'Construis-le : un meneur, pas deux',
+      title: 'Construis-le : un leader, pas deux',
       badge: 'EXERCICE',
       body: [],
       sandbox: election,
@@ -148,11 +148,11 @@ export const consensus: Lesson = {
       badge: 'À RETENIR',
       body: ['L’essentiel sur le consensus.'],
       cheatsheet: {
-        title: 'Consensus et élection',
+        title: 'Consensus et leader election',
         sections: [
           {
             heading: 'Le risque',
-            items: ['Mort ou injoignable : impossible à distinguer.', '**Split brain** : deux meneurs, écritures contradictoires.'],
+            items: ['Mort ou injoignable : impossible à distinguer.', '**Split brain** : deux **leaders** (meneurs), écritures contradictoires.'],
           },
           {
             heading: 'Quorum',
@@ -161,20 +161,20 @@ export const consensus: Lesson = {
           {
             heading: 'Raft',
             items: [
-              'Mandats, délais aléatoires, un vote par mandat.',
-              'Journal répliqué, commit à la majorité.',
-              'Seul un candidat à jour peut gagner.',
+              '**Terms** (mandats), **timeouts** (délais) aléatoires, un vote par term.',
+              '**Replicated log** (journal répliqué), commit à la majorité.',
+              'Seul un **candidate** (candidat) à jour peut gagner.',
             ],
           },
           {
             heading: 'En pratique',
-            items: ['**Jetons de clôture** contre les anciens meneurs.', 'etcd, ZooKeeper, Consul.', 'Groupe de 3 ou 5, pour des métadonnées.'],
+            items: ['**Fencing tokens** (jetons de clôture) contre les anciens leaders.', 'etcd, ZooKeeper, Consul.', 'Groupe de 3 ou 5, pour des métadonnées.'],
           },
         ],
         questions: [
           {
-            q: 'Comment évites-tu deux meneurs après une coupure réseau ?',
-            a: 'J’exige une majorité pour élire et pour valider chaque écriture : deux majorités se recoupent, donc un seul côté peut avancer. J’ajoute des jetons de clôture pour qu’un ancien meneur réveillé soit refusé par le stockage.',
+            q: 'Comment évites-tu deux leaders après une **network partition** (coupure réseau) ?',
+            a: 'J’exige une majorité pour élire et pour valider chaque écriture : deux majorités se recoupent, donc un seul côté peut avancer. J’ajoute des fencing tokens pour qu’un ancien leader réveillé soit refusé par le stockage.',
           },
           {
             q: 'Pourquoi 3 ou 5 nœuds, et pas 4 ou 10 ?',

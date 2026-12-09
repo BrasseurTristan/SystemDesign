@@ -66,8 +66,8 @@ export function simulateDeploy(config: SimConfig): SimResult {
 
   const checks = [
     { label: 'Requêtes en erreur ≤ 0,1 % sur l’heure', ok: errPct <= 0.1, detail: `${fr(errPct)} % des requêtes de l’heure` },
-    { label: 'Aucune coupure', ok: down === 0, detail: down ? `${DOWNTIME} min d’arrêt pendant le remplacement` : 'les anciens serveurs tournent jusqu’à la bascule' },
-    { label: 'Retour arrière possible', ok: canRollback, detail: canRollback ? 'la v1 lit toujours la base' : 'la v1 ne connaît pas la colonne renommée' },
+    { label: 'Aucun downtime (coupure)', ok: down === 0, detail: down ? `${DOWNTIME} min d’arrêt pendant le remplacement` : 'les anciens serveurs tournent jusqu’à la bascule du trafic' },
+    { label: 'Rollback possible', ok: canRollback, detail: canRollback ? 'la v1 lit toujours la base' : 'la v1 ne connaît pas la colonne renommée' },
   ]
   const pass = checks.every((c) => c.ok)
   return { duration: DURATION, frames, events, checks, pass, insight: deployInsight(strategy, rollback, migration, pass) }
@@ -75,14 +75,14 @@ export function simulateDeploy(config: SimConfig): SimResult {
 
 function deployInsight(strategy: string, rollback: string, migration: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Seuls 5 % des clients voient la v2. Le taux d’erreur du canari dépasse celui des anciens serveurs : retour automatique en 2 minutes. Et comme la migration ne casse rien, la v1 relit la base sans problème.'
+    return 'Ça tient ! Seuls 5 % des clients voient la v2. Le taux d’erreur du canary dépasse celui des anciens serveurs : rollback automatique en 2 minutes. Et comme la migration ne casse rien, la v1 relit la base sans problème.'
   if (migration === 'breaking')
-    return 'La v2 a renommé une colonne : la v1 ne sait plus lire la base, impossible de revenir en arrière. Migration en deux temps : ajouter la nouvelle colonne et écrire dans les deux, puis supprimer l’ancienne quand plus personne ne la lit.'
+    return 'La v2 a renommé une colonne : la v1 ne sait plus lire la base, rollback impossible. Migration en deux temps (expand / contract) : ajouter la nouvelle colonne et écrire dans les deux, puis supprimer l’ancienne quand plus personne ne la lit.'
   if (strategy === 'bigbang') return 'Arrêter tous les serveurs pour installer la v2 coupe le site, puis envoie tout le monde sur la version boguée.'
   if (strategy === 'bluegreen')
-    return 'Le bleu-vert évite la coupure et permet de rebasculer d’un coup, mais 100 % des clients découvrent le bug en même temps. Commence par une petite fraction du trafic.'
+    return 'Le blue-green évite la coupure et permet de rebasculer d’un coup, mais 100 % des clients découvrent le bug en même temps. Commence par une petite fraction du trafic.'
   if (rollback === 'manual')
-    return 'Le canari limite les dégâts, mais il faut 20 minutes pour qu’un humain remarque et décide. Compare automatiquement le canari aux anciens serveurs et reviens en arrière sans attendre.'
+    return 'Le canary limite les dégâts, mais il faut 20 minutes pour qu’un humain remarque et décide. Compare automatiquement le canary aux anciens serveurs et fais le rollback sans attendre.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -96,10 +96,10 @@ const edges = (): IsoEdge[] => [
 
 export const deployNodes = [
   { id: 'users', shape: 'laptop' as const, at: [-8, 2] as [number, number] },
-  { id: 'lb', shape: 'block' as const, at: [-4, 2] as [number, number], icon: Network, title: 'Répartiteur' },
+  { id: 'lb', shape: 'block' as const, at: [-4, 2] as [number, number], icon: Network, title: 'Load balancer (répartiteur)' },
   { id: 'v1', shape: 'block' as const, at: [3, -2] as [number, number], icon: Server, title: 'v1', subtitle: 'en service' },
   { id: 'v2', shape: 'block' as const, at: [3, 6] as [number, number], icon: Server, title: 'v2', subtitle: 'nouvelle' },
-  { id: 'db', shape: 'cylinder' as const, at: [10, 2] as [number, number], icon: Database, title: 'Base' },
+  { id: 'db', shape: 'cylinder' as const, at: [10, 2] as [number, number], icon: Database, title: 'Database (base)' },
 ]
 
 export const deploy: SandboxScenario = {
@@ -108,9 +108,9 @@ export const deploy: SandboxScenario = {
   situation: [
     'La **v2** part en production à 8 min. Elle contient un bug que les tests n’ont pas vu : **30 %** de ses requêtes échouent.',
     'Elle **renomme** aussi une colonne de la base (`adresse` → `adresse_livraison`).',
-    'Choisis comment déployer, comment revenir en arrière, et comment migrer la base.',
+    'Choisis comment déployer, comment faire le **rollback** (retour arrière), et comment migrer la base.',
   ],
-  goal: '≤ 0,1 % d’erreurs sur l’heure, aucune coupure, retour arrière possible.',
+  goal: '≤ 0,1 % d’erreurs sur l’heure, aucune coupure, rollback possible.',
   fixedNodes: deployNodes,
   labels: [{ id: 'l-users', node: 'users', text: 'clients', icon: Laptop, dy: 88 }],
   slots: [],
@@ -121,14 +121,14 @@ export const deploy: SandboxScenario = {
       label: 'Déploiement',
       default: 'bigbang',
       options: [
-        { value: 'bigbang', label: 'Tout remplacer d’un coup', hint: 'Arrêt, installation, redémarrage.' },
-        { value: 'bluegreen', label: 'Bleu-vert', hint: 'Une copie complète, puis bascule du trafic.' },
-        { value: 'canary', label: 'Canari 5 %', hint: 'Une petite part du trafic d’abord.' },
+        { value: 'bigbang', label: 'Big bang (tout remplacer d’un coup)', hint: 'Arrêt, installation, redémarrage.' },
+        { value: 'bluegreen', label: 'Blue-green (bleu-vert)', hint: 'Une copie complète, puis bascule du trafic.' },
+        { value: 'canary', label: 'Canary (canari) 5 %', hint: 'Une petite part du trafic d’abord.' },
       ],
     },
     {
       id: 'rollback',
-      label: 'Retour arrière',
+      label: 'Rollback',
       default: 'manual',
       options: [
         { value: 'manual', label: 'Manuel', hint: 'Quelqu’un remarque et décide.' },
@@ -141,7 +141,7 @@ export const deploy: SandboxScenario = {
       default: 'breaking',
       options: [
         { value: 'breaking', label: 'Renommer la colonne' },
-        { value: 'expand', label: 'En deux temps', hint: 'Ajouter, écrire dans les deux, supprimer plus tard.' },
+        { value: 'expand', label: 'Expand / contract (en deux temps)', hint: 'Ajouter, écrire dans les deux, supprimer plus tard.' },
       ],
     },
   ],
@@ -154,5 +154,5 @@ export const deploy: SandboxScenario = {
   simulate: simulateDeploy,
   speed: 1,
   timeLabel: (t, d) => `${Math.round(t * MIN_PER_S)} min / ${d * MIN_PER_S} min`,
-  hints: ['Et si seuls quelques clients essayaient la v2 d’abord ?', 'Après un retour arrière, la v1 sait-elle lire ce que la v2 a écrit ?'],
+  hints: ['Et si seuls quelques clients essayaient la v2 d’abord ?', 'Après un rollback, la v1 sait-elle lire ce que la v2 a écrit ?'],
 }

@@ -73,7 +73,7 @@ export function simulateSaga(config: SimConfig): SimResult {
   const checks = [
     { label: `Commandes menées à terme ≥ ${MIN_DONE} %`, ok: done >= MIN_DONE, detail: `${Math.round(done)} % ${approach === '2pc' ? '(bloquées pendant la panne)' : ''}`.trim() },
     { label: 'Aucun client débité sans commande', ok: orphanCharges === 0, detail: orphanCharges ? `${Math.round(orphanCharges)} clients débités` : `${Math.round(refunds)} remboursements automatiques` },
-    { label: 'Aucun double débit', ok: idem === 'key', detail: idem === 'key' ? 'la relance porte la même clé : ignorée' : 'la relance a débité une deuxième fois' },
+    { label: 'Aucun double débit', ok: idem === 'key', detail: idem === 'key' ? 'le retry porte la même clé : ignoré' : 'le retry a débité une deuxième fois' },
   ]
   const pass = checks.every((c) => c.ok)
   return { duration: DURATION, frames, events, checks, pass, insight: sagaInsight(approach, comp, idem, pass) }
@@ -81,13 +81,13 @@ export function simulateSaga(config: SimConfig): SimResult {
 
 function sagaInsight(approach: string, comp: string, idem: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Chaque service valide sa propre transaction, sans attendre les autres. Quand la livraison échoue, la saga déroule les compensations : remettre le stock, rembourser. Et la clé d’idempotence fait que la relance du paiement ne débite pas deux fois.'
+    return 'Ça tient ! Chaque service valide sa propre transaction, sans attendre les autres. Quand la livraison échoue, la saga déroule les compensating transactions : remettre le stock, rembourser. Et l’idempotency key fait que le retry du paiement ne débite pas deux fois.'
   if (approach === '2pc')
-    return 'Le commit en deux phases garantit que tout ou rien n’est validé, mais il verrouille paiement et stock jusqu’à ce que tous répondent. La livraison en panne bloque donc toutes les commandes pendant 5 secondes.'
+    return 'Le two-phase commit garantit que tout ou rien n’est validé, mais il verrouille paiement et stock jusqu’à ce que tous répondent. La livraison en panne bloque donc toutes les commandes pendant 5 secondes.'
   if (comp === 'none')
-    return 'Sans compensation, une saga qui échoue à la livraison laisse le client débité pour une commande qui n’existera jamais. Chaque étape doit avoir son action inverse.'
+    return 'Sans compensating transaction, une saga qui échoue à la livraison laisse le client débité pour une commande qui n’existera jamais. Chaque étape doit avoir son action inverse.'
   if (idem === 'none')
-    return 'La réponse du paiement s’est perdue : la commande relance… et le client est débité deux fois. Envoie une clé d’idempotence (l’id de commande) : le paiement reconnaît la relance et renvoie le premier résultat.'
+    return 'La réponse du paiement s’est perdue : la commande relance… et le client est débité deux fois. Envoie une idempotency key (l’id de commande) : le paiement reconnaît le retry et renvoie le premier résultat.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -125,8 +125,8 @@ export const saga: SandboxScenario = {
       label: 'Coordination',
       default: '2pc',
       options: [
-        { value: '2pc', label: 'Commit en deux phases', hint: 'Tous votent, puis tous valident.' },
-        { value: 'saga', label: 'Saga', hint: 'Une transaction locale par service, l’une après l’autre.' },
+        { value: '2pc', label: 'Two-phase commit (commit en deux phases)', hint: 'Tous votent, puis tous valident.' },
+        { value: 'saga', label: 'Saga', hint: 'Une local transaction (transaction locale) par service, l’une après l’autre.' },
       ],
     },
     {
@@ -135,16 +135,16 @@ export const saga: SandboxScenario = {
       default: 'none',
       options: [
         { value: 'none', label: 'Abandonner' },
-        { value: 'refund', label: 'Compenser', hint: 'Remettre le stock, rembourser.' },
+        { value: 'refund', label: 'Compenser', hint: 'Une compensating transaction (transaction compensatoire) : remettre le stock, rembourser.' },
       ],
     },
     {
       id: 'idem',
-      label: 'Relance du paiement',
+      label: 'Retry (nouvelle tentative) du paiement',
       default: 'none',
       options: [
         { value: 'none', label: 'Renvoyer la demande' },
-        { value: 'key', label: 'Avec une clé d’idempotence' },
+        { value: 'key', label: 'Avec une idempotency key (clé d’idempotence)' },
       ],
     },
   ],

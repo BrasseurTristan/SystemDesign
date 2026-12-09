@@ -46,8 +46,8 @@ export function simulateSlo(config: SimConfig): SimResult {
     if (burning) badges.api = { text: '0,4 % d’erreurs', status: 'warn' }
     if (outage) badges.db = { text: 'panne 20 min', status: 'hot' }
     if (burning && sli === 'ping') badges.probe = { text: '/health : 200', status: 'ok' }
-    if (alert === 'each' && sli === 'requests' && k % 2 === 0) badges.oncall = { text: 'encore une alerte', status: 'hot' }
-    else if (burning && seesBurn) badges.oncall = { text: 'alerte : budget qui fond', status: 'warn' }
+    if (alert === 'each' && sli === 'requests' && k % 2 === 0) badges.oncall = { text: 'encore une alert', status: 'hot' }
+    else if (burning && seesBurn) badges.oncall = { text: 'alert : budget qui fond', status: 'warn' }
     frames.push({
       t,
       load: { api: 0.45, db: 0.4 },
@@ -78,7 +78,7 @@ export function simulateSlo(config: SimConfig): SimResult {
             : `budget de ${Math.round(budget)} min, ${Math.round(used)} min consommées`,
     },
     { label: 'Erreurs du paiement détectées en < 1 jour', ok: detected, detail: detected ? 'repérées dans la journée' : 'repérées par les clients au bout de 2 jours' },
-    { label: `≤ ${MAX_PAGES} alertes dans le mois`, ok: pages <= MAX_PAGES, detail: `${pages} alerte${pages > 1 ? 's' : ''}` },
+    { label: `≤ ${MAX_PAGES} alerts dans le mois`, ok: pages <= MAX_PAGES, detail: `${pages} alert${pages > 1 ? 's' : ''}` },
   ]
   const pass = checks.every((c) => c.ok)
   return { duration: DURATION, frames, events, checks, pass, insight: sloInsight(slo, sli, alert, pass) }
@@ -86,15 +86,15 @@ export function simulateSlo(config: SimConfig): SimResult {
 
 function sloInsight(slo: number, sli: string, alert: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! 99,9 %, c’est 43 minutes d’erreurs permises par mois : assez pour vivre avec une base à 99,95 %. Mesuré sur les vraies requêtes, et avec une alerte sur la vitesse à laquelle le budget fond, la petite fuite du paiement est vue dans la journée, sans réveiller personne pour une erreur isolée.'
+    return 'Ça tient ! 99,9 %, c’est 43 minutes d’erreurs permises par mois : assez pour vivre avec une base à 99,95 %. Mesuré sur les vraies requêtes, et avec une alert sur la vitesse à laquelle l’error budget fond, la petite fuite du paiement est vue dans la journée, sans réveiller personne pour une erreur isolée.'
   if (slo > DB_AVAIL)
     return 'L’API dépend d’une base disponible à 99,95 % : elle ne peut pas faire mieux. Un objectif plus haut que ses dépendances sera raté chaque mois.'
   if (slo < CONTRACT) return 'L’objectif interne doit être plus exigeant que la promesse faite aux clients, pour avoir le temps de réagir avant de la rompre.'
   if (sli === 'ping')
-    return 'La sonde /health répond 200 même quand le paiement échoue : elle mesure « le serveur tourne », pas « les clients sont servis ». Mesure la part de vraies requêtes réussies.'
-  if (alert === 'each') return '214 alertes dans le mois : l’astreinte ne les lit plus. Une erreur isolée n’est pas un incident ; une alerte doit demander une action.'
+    return 'Le health check /health répond 200 même quand le paiement échoue : elle mesure « le serveur tourne », pas « les clients sont servis ». Mesure la part de vraies requêtes réussies.'
+  if (alert === 'each') return '214 alerts dans le mois : l’on-call ne les lit plus. Une erreur isolée n’est pas un incident ; une alert doit demander une action.'
   if (alert === 'static')
-    return 'Le seuil « 1 % pendant 5 min » attrape la panne franche, mais pas la fuite à 0,4 % qui dure deux jours. Alerte sur la vitesse de consommation du budget (burn rate).'
+    return 'Le seuil « 1 % pendant 5 min » attrape la panne franche, mais pas la fuite à 0,4 % qui dure deux jours. Mets l’alert sur la vitesse de consommation du budget (burn rate).'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -107,25 +107,25 @@ const edges = (): IsoEdge[] => [
 
 export const sloNodes = [
   { id: 'users', shape: 'laptop' as const, at: [-7, 3] as [number, number] },
-  { id: 'probe', shape: 'block' as const, at: [-1, -4] as [number, number], icon: Activity, title: 'Sonde', subtitle: '/health', size: 0.8, height: 0.6 },
+  { id: 'probe', shape: 'block' as const, at: [-1, -4] as [number, number], icon: Activity, title: 'Health check (sonde)', subtitle: '/health', size: 0.8, height: 0.6 },
   { id: 'api', shape: 'block' as const, at: [-1, 3] as [number, number], icon: Server, title: 'API' },
-  { id: 'db', shape: 'cylinder' as const, at: [5, 3] as [number, number], icon: Database, title: 'Base', subtitle: '99,95 %' },
+  { id: 'db', shape: 'cylinder' as const, at: [5, 3] as [number, number], icon: Database, title: 'Database (base)', subtitle: '99,95 %' },
   { id: 'oncall', shape: 'laptop' as const, at: [5, 9] as [number, number] },
 ]
 
 export const sloBudget: SandboxScenario = {
   id: 'slo-budget',
-  title: 'Construis-le : un mois d’astreinte',
+  title: 'Construis-le : un mois d’on-call',
   situation: [
-    'Le contrat promet **99,5 %** de disponibilité aux clients. L’API dépend d’une base disponible à **99,95 %**.',
+    'Le contrat promet **99,5 %** d’**availability** (disponibilité) aux clients. L’API dépend d’une base disponible à **99,95 %**.',
     'Ce mois-ci : quelques erreurs isolées tous les jours, une **fuite de 0,4 %** d’erreurs sur le paiement à partir du jour 6, et une **panne de 20 minutes** de la base le jour 18.',
-    'Fixe l’objectif (SLO), la façon de le mesurer (SLI) et la règle d’alerte.',
+    'Fixe l’objectif (SLO), la façon de le mesurer (SLI) et la règle d’**alert** (alerte). Il en découle un **error budget** (budget d’erreur).',
   ],
-  goal: 'Un objectif tenable, la fuite vue en moins d’un jour, au plus 5 alertes.',
+  goal: 'Un objectif tenable, la fuite vue en moins d’un jour, au plus 5 alerts.',
   fixedNodes: sloNodes,
   labels: [
     { id: 'l-users', node: 'users', text: 'clients', icon: Laptop, dy: 88 },
-    { id: 'l-oncall', node: 'oncall', text: 'astreinte', icon: Laptop, dy: 88 },
+    { id: 'l-oncall', node: 'oncall', text: 'on-call', icon: Laptop, dy: 88 },
   ],
   slots: [],
   pieces: [],
@@ -146,26 +146,26 @@ export const sloBudget: SandboxScenario = {
       label: 'Mesure (SLI)',
       default: 'ping',
       options: [
-        { value: 'ping', label: 'Une sonde sur /health', hint: 'Toutes les 30 s.' },
+        { value: 'ping', label: 'Un health check (sonde) sur /health', hint: 'Toutes les 30 s.' },
         { value: 'requests', label: 'Part des vraies requêtes réussies' },
       ],
     },
     {
       id: 'alert',
-      label: 'Alerte',
+      label: 'Alert',
       default: 'each',
       options: [
         { value: 'each', label: 'À chaque erreur' },
         { value: 'static', label: 'Erreurs > 1 % pendant 5 min' },
-        { value: 'burn', label: 'Budget qui fond trop vite', hint: 'Burn rate : 1 h et 6 h pour l’astreinte, 3 jours pour un ticket.' },
+        { value: 'burn', label: 'Budget qui fond trop vite', hint: 'Burn rate : 1 h et 6 h pour l’on-call, 3 jours pour un ticket.' },
       ],
     },
   ],
   edges,
   metrics: [
     { key: 'budget', label: 'Budget restant', unit: '%', danger: (v) => v < 0 },
-    { key: 'pages', label: 'Alertes', unit: '', danger: (v) => v > MAX_PAGES },
-    { key: 'avail', label: 'Disponibilité', unit: '%' },
+    { key: 'pages', label: 'Alerts', unit: '', danger: (v) => v > MAX_PAGES },
+    { key: 'avail', label: 'Availability', unit: '%' },
   ],
   simulate: simulateSlo,
   speed: 1,

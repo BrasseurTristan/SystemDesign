@@ -20,7 +20,7 @@ export const newsFeed: Lesson = {
   id: 'news-feed',
   chapter: 'Études de cas',
   chapterIndex: 5,
-  title: 'Concevoir un fil d’actualité',
+  title: 'Concevoir un news feed',
   summary: 'Pousser les publications vers les abonnés, ou les rassembler à la lecture ? Et que faire des célébrités ?',
   minutes: 16,
   level: 'Avancé',
@@ -33,7 +33,7 @@ export const newsFeed: Lesson = {
       { id: 'posts', shape: 'cylinder', at: [5, 1], icon: Database, title: 'Publications' },
       { id: 'graph', shape: 'cylinder', at: [5, 7], icon: Users, title: 'Abonnements' },
       { id: 'fanout', shape: 'block', at: [5, -5], icon: ListOrdered, title: 'Fan-out', size: 1, height: 1 },
-      { id: 'timelines', shape: 'cylinder', at: [11, -5], icon: ListOrdered, title: 'Fils', subtitle: 'Redis' },
+      { id: 'timelines', shape: 'cylinder', at: [11, -5], icon: ListOrdered, title: 'Timelines (fils)', subtitle: 'Redis' },
     ],
     edges: [
       { id: 'e-reader-app', from: 'reader', to: 'app', via: [[-4, 5], [-4, 1]], arrow: 'both' },
@@ -49,10 +49,10 @@ export const newsFeed: Lesson = {
     labels: [{ id: 'l-reader', node: 'reader', text: 'lecteur · suit 300 comptes', icon: Laptop, dy: 92 }],
   },
   objectives: [
-    { text: 'Cadrer un système dominé par la lecture', atStep: 2 },
-    { text: 'Fan-out à la lecture contre à l’écriture', atStep: 5 },
+    { text: 'Cadrer un système read-heavy', atStep: 2 },
+    { text: 'Fan-out on read contre fan-out on write', atStep: 5 },
     { text: 'Le problème des célébrités et l’approche hybride', atStep: 7 },
-    { text: 'Pagination et hydratation du fil', atStep: 8 },
+    { text: 'Cursor pagination et hydration du fil', atStep: 8 },
   ],
   steps: [
     {
@@ -60,8 +60,8 @@ export const newsFeed: Lesson = {
       title: 'Ce qu’on construit',
       badge: 'CONCEPT',
       body: [
-        '« Conçois le fil d’actualité d’un réseau social. » Un utilisateur publie ; ses abonnés voient la publication dans leur fil, **du plus récent au plus ancien**.',
-        'Non fonctionnel : le fil s’ouvre en **moins de 200 ms**, une publication apparaît chez les abonnés en **quelques secondes** (pas besoin d’instantané), et le système tient **des centaines de millions** d’utilisateurs.',
+        '« Conçois le **news feed** (fil d’actualité) d’un réseau social. » Un utilisateur publie ; ses abonnés voient la publication dans leur fil, **du plus récent au plus ancien**.',
+        '**Non-functional requirements** (exigences non fonctionnelles) : le fil s’ouvre en **moins de 200 ms**, une publication apparaît chez les abonnés en **quelques secondes** (pas besoin d’instantané), et le système tient **des centaines de millions** d’utilisateurs.',
       ],
       show: core,
       packets: [{ path: ['author', 'app', 'posts'], kind: 'req', delay: 0, dur: 1.3 }, pullRead(1.2)],
@@ -72,7 +72,7 @@ export const newsFeed: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Supposons 300 M d’utilisateurs actifs par jour, qui publient en moyenne 0,5 fois : **~2 000 publications/s** (plus au pic).',
-        'Ils ouvrent leur fil une dizaine de fois : **~35 000 lectures de fil/s**, et le triple au pic. Le système est dominé par la **lecture** : c’est elle qu’il faut rendre bon marché.',
+        'Ils ouvrent leur fil une dizaine de fois : **~35 000 lectures de fil/s**, et le triple au pic. Le système est **read-heavy** (dominé par la lecture) : c’est la lecture qu’il faut rendre bon marché.',
       ],
       show: core,
       packets: [pullRead(0), pullRead(0.4), pullRead(0.8), pullRead(1.2), { path: ['author', 'app', 'posts'], kind: 'req', delay: 0.6, dur: 1.3 }],
@@ -87,7 +87,7 @@ export const newsFeed: Lesson = {
       badge: 'CONCEPT',
       body: [
         '**Publications** : `(post_id, auteur, date, texte, médias)`, shardée par auteur. **Abonnements** : `(abonné, suivi)`, avec un index dans les deux sens (« qui je suis » et « qui me suit »).',
-        'Les médias vont dans un stockage objet derrière un CDN ; la table ne garde que leur adresse.',
+        'Les médias vont dans un **object storage** (stockage objet) derrière un CDN ; la table ne garde que leur adresse.',
       ],
       show: core,
       labels: [
@@ -100,7 +100,7 @@ export const newsFeed: Lesson = {
       title: 'Construire le fil à la lecture',
       badge: 'PROBLÈME',
       body: [
-        'Approche naïve (**pull**) : à l’ouverture, on récupère les 300 comptes suivis, on lit leurs dernières publications, on **fusionne** et on trie.',
+        'Approche naïve, le **fan-out on read** (fan-out à la lecture) ou **pull** : à l’ouverture, on récupère les 300 comptes suivis, on lit leurs dernières publications, on **fusionne** et on trie.',
         '300 lectures, sur des shards différents, pour **chaque** ouverture de fil, 100 000 fois par seconde. La latence est celle du shard le plus lent : **plus de 400 ms**.',
       ],
       show: core,
@@ -117,8 +117,8 @@ export const newsFeed: Lesson = {
       title: 'Pré-calculer le fil à l’écriture',
       badge: 'CONCEPT',
       body: [
-        'Approche **push** : quand l’auteur publie, des workers de **fan-out** lisent la liste de ses abonnés et ajoutent l’identifiant de la publication **en tête du fil de chacun**.',
-        'Chaque fil est une liste en mémoire (Redis), tronquée aux ~800 dernières entrées, comme chez Twitter en 2012. Ouvrir son fil devient **une seule lecture** : de l’ordre de 20 ms.',
+        'Approche **push**, ou **fan-out on write** (fan-out à l’écriture) : quand l’auteur publie, des workers de **fan-out** lisent la liste de ses abonnés et ajoutent l’identifiant de la publication **en tête de la timeline** (fil pré-calculé) de chacun.',
+        'Chaque timeline est une liste en mémoire (Redis), tronquée aux ~800 dernières entrées, comme chez Twitter en 2012. Ouvrir son fil devient **une seule lecture** : de l’ordre de 20 ms.',
         'On a déplacé le travail de la lecture (fréquente) vers l’écriture (rare). 200 abonnés → 200 écritures par publication, en arrière-plan.',
       ],
       show: push,
@@ -130,11 +130,11 @@ export const newsFeed: Lesson = {
       title: 'Le problème des célébrités',
       badge: 'PROBLÈME',
       body: [
-        'Une chanteuse suivie par **50 millions** de personnes publie. En push, il faut écrire dans **50 millions de fils**.',
-        'Même à 600 000 écritures/s, cela prend **plus d’une minute**, pendant laquelle ses fans ne voient rien et la file de fan-out prend du retard pour tout le monde. Et elle publie dix fois par jour.',
+        'Une chanteuse suivie par **50 millions** de personnes publie. En push, il faut écrire dans **50 millions de timelines**.',
+        'Même à 600 000 écritures/s, cela prend **plus d’une minute**, pendant laquelle ses fans ne voient rien et la queue de fan-out prend du retard pour tout le monde. Et elle publie dix fois par jour.',
       ],
       show: withCeleb,
-      states: { fanout: { status: 'hot', badge: '50 M fils à écrire' }, celeb: { badge: '50 M abonnés', status: 'warn' } },
+      states: { fanout: { status: 'hot', badge: '50 M timelines à écrire' }, celeb: { badge: '50 M abonnés', status: 'warn' } },
       packets: [
         { path: ['celeb', 'app', 'fanout'], kind: 'req', delay: 0, dur: 1.4 },
         ...[0, 0.2, 0.4, 0.6, 0.8, 1, 1.2].map((d) => ({ path: ['fanout', 'timelines'], kind: 'hs' as const, delay: 1.4 + d, dur: 0.7 })),
@@ -147,7 +147,7 @@ export const newsFeed: Lesson = {
       badge: 'À RETENIR',
       body: [
         'On combine : **push** pour les comptes ordinaires (l’immense majorité), **pull** pour les quelques comptes à très nombreux abonnés.',
-        'À l’ouverture, l’app lit le fil pré-calculé, puis va chercher les dernières publications des **quelques célébrités** suivies, et fusionne. Quelques lectures en plus au lieu de 300, et plus aucune tempête d’écritures.',
+        'À l’ouverture, l’app lit la timeline pré-calculée, puis va chercher les dernières publications des **quelques célébrités** suivies, et fusionne. Quelques lectures en plus au lieu de 300, et plus aucune tempête d’écritures.',
         'C’est, dans les grandes lignes, ce que décrivait Twitter en 2012 : plus de fan-out pour les comptes les plus suivis, leurs tweets étant fusionnés à la lecture.',
       ],
       show: withCeleb,
@@ -163,13 +163,13 @@ export const newsFeed: Lesson = {
       ],
     },
     {
-      short: 'Hydratation',
+      short: 'Hydration',
       title: 'Du fil d’identifiants à la page',
       badge: 'CONCEPT',
       body: [
-        'Le fil en cache ne contient que des **identifiants**. Pour afficher la page, on **hydrate** : on récupère les 20 publications (texte, auteur, compteurs) en une requête groupée, depuis un cache de publications.',
-        'On pagine par **curseur** (« après le post 9f3a ») : le fil reçoit sans cesse de nouveaux éléments, un offset produirait des doublons.',
-        'Le tri peut ensuite cesser d’être chronologique : un service de **classement** réordonne les candidats selon l’intérêt prévu.',
+        'Le fil en cache ne contient que des **identifiants**. Pour afficher la page, on fait l’**hydration** (hydratation) : on récupère les 20 publications (texte, auteur, compteurs) en une requête groupée, depuis un cache de publications.',
+        'On fait de la **cursor pagination** (pagination par curseur, « après le post 9f3a ») : le fil reçoit sans cesse de nouveaux éléments, un offset produirait des doublons.',
+        'Le tri peut ensuite cesser d’être chronologique : un service de **ranking** (classement) réordonne les candidats selon l’intérêt prévu.',
       ],
       show: withCeleb,
       packets: [pushRead(0), { path: ['app', 'posts', 'app'], kind: 'hs', delay: 2, dur: 1.2 }],
@@ -181,21 +181,21 @@ export const newsFeed: Lesson = {
       body: ['Une question de suivi classique.'],
       show: withCeleb,
       quiz: {
-        question: 'Un utilisateur **inactif depuis 6 mois** revient. Son fil pré-calculé a expiré du cache. Que fait-on ?',
+        question: 'Un utilisateur **inactif depuis 6 mois** revient. Sa timeline pré-calculée a expiré du cache. Que fait-on ?',
         choices: [
           'On lui montre un fil vide',
           'On reconstruit son fil en pull à la demande, puis on le remet en cache',
-          'On garde en mémoire les fils de tous les utilisateurs pour toujours',
+          'On garde en mémoire les timelines de tous les utilisateurs pour toujours',
           'On rejoue tout le fan-out des 6 derniers mois',
         ],
         answer: 1,
         explanation:
-          'Garder en mémoire les fils des inactifs coûterait très cher pour rien. On ne pré-calcule que pour les utilisateurs actifs ; pour les autres, on reconstruit en pull une fois (lent, mais rare), puis le push reprend.',
+          'Garder en mémoire les timelines des inactifs coûterait très cher pour rien. On ne pré-calcule que pour les utilisateurs actifs ; pour les autres, on reconstruit en pull une fois (lent, mais rare), puis le push reprend.',
       },
     },
     {
       short: 'Construis-le',
-      title: 'Construis-le : le fil d’actualité',
+      title: 'Construis-le : le news feed',
       badge: 'EXERCICE',
       body: [],
       sandbox: feedFanout,
@@ -206,35 +206,35 @@ export const newsFeed: Lesson = {
       badge: 'À RETENIR',
       body: ['Le déroulé type.'],
       cheatsheet: {
-        title: 'Fil d’actualité',
+        title: 'News feed',
         sections: [
           {
             heading: 'Cadrage',
             items: [
-              '~2 000 publications/s, ~35 000 lectures de fil/s : **lecture dominante**.',
-              'Fil en < 200 ms, visibilité en quelques secondes (cohérence à terme).',
+              '~2 000 publications/s, ~35 000 lectures de fil/s : **read-heavy** (lecture dominante).',
+              'Fil en < 200 ms, visibilité en quelques secondes : eventual consistency (cohérence à terme).',
             ],
           },
           {
             heading: 'Fan-out',
             items: [
-              '**Pull** : simple, pas d’écriture, mais lecture lente (N comptes suivis).',
-              '**Push** : lecture en O(1), écriture × abonnés, en arrière-plan via une file.',
+              '**Pull** (fan-out on read) : simple, pas d’écriture, mais lecture lente (N comptes suivis).',
+              '**Push** (fan-out on write) : lecture en O(1), écriture × abonnés, en arrière-plan via une message queue (file de messages).',
               '**Hybride** : push pour tous, pull pour les célébrités.',
             ],
           },
           {
             heading: 'Stockage',
             items: [
-              'Fils = listes d’IDs en mémoire (Redis), tronquées (~800).',
-              'Publications shardées par auteur, cache de publications pour l’hydratation.',
-              'Médias en stockage objet + CDN.',
+              'Timelines (fils pré-calculés) = listes d’IDs en mémoire (Redis), tronquées (~800).',
+              'Publications shardées par auteur, cache de publications pour l’hydration (hydratation).',
+              'Médias en object storage (stockage objet) + CDN.',
             ],
           },
           {
             heading: 'Détails',
             items: [
-              'Pagination par **curseur**.',
+              '**Cursor pagination** (pagination par curseur).',
               'Ne pré-calculer que pour les **actifs**.',
               'Suppression / blocage : filtrer à la lecture.',
             ],
@@ -242,12 +242,12 @@ export const newsFeed: Lesson = {
         ],
         questions: [
           {
-            q: 'Comment supprimer une publication déjà poussée dans 10 000 fils ?',
-            a: 'On ne la retire pas de chaque fil : on la marque supprimée dans la table des publications, et l’hydratation la filtre à la lecture. Un nettoyage paresseux peut retirer l’ID plus tard.',
+            q: 'Comment supprimer une publication déjà poussée dans 10 000 timelines ?',
+            a: 'On ne la retire pas de chaque timeline : on la marque supprimée dans la table des publications, et l’hydration la filtre à la lecture. Un nettoyage paresseux peut retirer l’ID plus tard.',
           },
           {
             q: 'Où placer la limite entre push et pull ?',
-            a: 'Au-delà d’un seuil d’abonnés (par exemple 100 000 à 1 million) ou d’après le coût réel du fan-out. Le seuil se règle avec les métriques : temps de fan-out, latence de lecture, nombre de célébrités suivies par lecteur.',
+            a: 'Au-delà d’un seuil d’abonnés (par exemple 100 000 à 1 million) ou d’après le coût réel du fan-out. Le seuil se règle avec les metrics (métriques) : temps de fan-out, latence de lecture, nombre de célébrités suivies par lecteur.',
           },
         ],
       },

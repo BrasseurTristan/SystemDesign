@@ -31,8 +31,8 @@ export function simulatePartition(config: SimConfig): SimResult {
       badges.eu = { text: cart === 'cp' ? 'minoritaire : refuse' : 'accepte seul', status: cart === 'cp' ? 'hot' : 'warn' }
       badges.us = { text: 'majoritaire', status: 'ok' }
     } else if (t >= CUT_END && t < CUT_END + 1.5) {
-      badges.eu = { text: 'réconciliation…', status: 'warn' }
-      badges.us = { text: 'réconciliation…', status: 'warn' }
+      badges.eu = { text: 'reconciliation…', status: 'warn' }
+      badges.us = { text: 'reconciliation…', status: 'warn' }
     }
     frames.push({
       t,
@@ -70,11 +70,11 @@ function partitionInsight(o: { cart: string; merge: string; stock: string; pass:
   if (o.pass)
     return 'Ça tient ! Le panier reste disponible des deux côtés et les deux versions sont fusionnées par union : rien n’est perdu. Le stock, lui, refuse d’écrire du côté minoritaire : mieux vaut un « réessayez » qu’un vélo vendu deux fois.'
   if (o.stock === 'ap')
-    return 'Pendant la coupure, chaque côté croit avoir le dernier vélo en stock et le vend. À la réconciliation, il y a un client de trop. Pour un stock, on préfère la cohérence (CP) : le côté minoritaire refuse la vente.'
+    return 'Pendant la coupure, chaque côté croit avoir le dernier vélo en stock et le vend. À la réconciliation, il y a un client de trop. Pour un stock, on préfère la consistency (CP) : le côté minoritaire refuse la vente.'
   if (o.cart === 'cp')
     return 'Le côté européen, minoritaire, refuse toutes les modifications de panier pendant 8 secondes : des clients ne peuvent plus rien ajouter. Pour un panier, mieux vaut rester disponible (AP) et réconcilier ensuite.'
   if (o.merge === 'lww')
-    return '« La dernière écriture gagne » garde une version entière du panier et jette l’autre : les articles ajoutés de l’autre côté disparaissent. Un panier se fusionne par union.'
+    return '« Last write wins » garde une version entière du panier et jette l’autre : les articles ajoutés de l’autre côté disparaissent. Un panier se fusionne par union.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -91,7 +91,7 @@ export const partition: SandboxScenario = {
   situation: [
     'La boutique est répliquée entre un datacenter en **Europe** (40 % des clients) et un aux **États-Unis** (60 %).',
     'À t = 6 s, le câble entre les deux **est coupé pendant 8 secondes**. Chaque côté continue de recevoir des clients… et il ne reste **qu’un seul** vélo électrique en stock.',
-    'Choisis le comportement du panier et du stock pendant la coupure, et la façon de réconcilier les paniers.',
+    'Choisis le comportement du panier et du stock pendant la coupure, une **network partition** (partition réseau), et la façon de réconcilier les paniers.',
   ],
   goal: 'Panier disponible, aucun article perdu, aucune survente.',
   fixedNodes: [
@@ -113,8 +113,8 @@ export const partition: SandboxScenario = {
       label: 'Panier pendant la coupure',
       default: 'cp',
       options: [
-        { value: 'cp', label: 'Cohérent (CP)', hint: 'Seul le côté majoritaire accepte les écritures.' },
-        { value: 'ap', label: 'Disponible (AP)', hint: 'Chaque côté accepte, on réconcilie après.' },
+        { value: 'cp', label: 'Consistency (CP)', hint: 'Seul le côté majoritaire accepte les écritures.' },
+        { value: 'ap', label: 'Availability (AP)', hint: 'Chaque côté accepte, on réconcilie après.' },
       ],
     },
     {
@@ -122,7 +122,7 @@ export const partition: SandboxScenario = {
       label: 'Réconcilier deux paniers',
       default: 'lww',
       options: [
-        { value: 'lww', label: 'La dernière écriture gagne' },
+        { value: 'lww', label: 'Last write wins (la dernière écriture gagne)' },
         { value: 'union', label: 'Union des articles' },
       ],
     },
@@ -131,8 +131,8 @@ export const partition: SandboxScenario = {
       label: 'Stock pendant la coupure',
       default: 'ap',
       options: [
-        { value: 'cp', label: 'Cohérent (CP)', hint: 'Le côté minoritaire refuse de vendre.' },
-        { value: 'ap', label: 'Disponible (AP)', hint: 'Chaque côté vend sur sa copie.' },
+        { value: 'cp', label: 'Consistency (CP)', hint: 'Le côté minoritaire refuse de vendre.' },
+        { value: 'ap', label: 'Availability (AP)', hint: 'Chaque côté vend sur sa copie.' },
       ],
     },
   ],
@@ -144,5 +144,5 @@ export const partition: SandboxScenario = {
   ],
   simulate: simulatePartition,
   speed: 1,
-  hints: ['Pendant une coupure, on choisit entre répondre (disponibilité) et répondre juste (cohérence). Le bon choix dépend de la donnée.', 'Si deux versions d’un panier divergent, que veut le client ?'],
+  hints: ['Pendant une coupure, on choisit entre répondre (availability) et répondre juste (consistency). Le bon choix dépend de la donnée.', 'Si deux versions d’un panier divergent, que veut le client ?'],
 }

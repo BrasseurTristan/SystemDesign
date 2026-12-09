@@ -25,7 +25,7 @@ export function simulateSecrets(config: SimConfig): SimResult {
     const progress = leaked ? Math.min(1, (t - LEAK_AT) / 5) : 0
     const badges: SimFrame['badges'] = {}
     if (leaked) {
-      badges.backup = backupReadable ? { text: atRest === 'same' ? 'clé dans la même sauvegarde' : 'lisible', status: 'hot' } : { text: 'chiffré, clé ailleurs', status: 'ok' }
+      badges.backup = backupReadable ? { text: atRest === 'same' ? 'key dans le même backup' : 'lisible', status: 'hot' } : { text: 'chiffré, key ailleurs', status: 'ok' }
       badges.repo = keysLeaked ? { text: 'clé de paiement visible', status: 'hot' } : { text: 'aucun secret', status: 'ok' }
       if (backupReadable) badges.attacker = { text: `${Math.round(cracked * progress)} % mots de passe`, status: cracked ? 'hot' : 'ok' }
     }
@@ -54,10 +54,10 @@ export function simulateSecrets(config: SimConfig): SimResult {
     {
       label: 'Mots de passe trop coûteux à retrouver',
       ok: !backupReadable || cracked === 0,
-      detail: !backupReadable ? 'sauvegarde illisible' : pw === 'plain' ? 'stockés en clair' : pw === 'sha' ? 'dans ce scénario, 62 % retrouvés en 24 h sur une carte graphique' : 'Argon2 salé : chaque essai coûte cher, le cassage en masse devient impraticable',
+      detail: !backupReadable ? 'backup illisible' : pw === 'plain' ? 'stockés en clair' : pw === 'sha' ? 'dans ce scénario, 62 % retrouvés en 24 h sur une carte graphique' : 'Argon2 avec salt : chaque essai coûte cher, le cracking en masse devient impraticable',
     },
-    { label: 'Aucun secret dans le dépôt de code', ok: !keysLeaked, detail: keysLeaked ? 'la clé de l’API de paiement est dans le code' : 'les secrets viennent du coffre au démarrage' },
-    { label: 'Sauvegarde illisible sans la clé', ok: !backupReadable, detail: atRest === 'none' ? 'non chiffrée' : atRest === 'same' ? 'la clé est stockée à côté des données' : 'chiffrement par enveloppe, clé maître dans le KMS' },
+    { label: 'Aucun secret dans le repo', ok: !keysLeaked, detail: keysLeaked ? 'la clé de l’API de paiement est dans le code' : 'les secrets viennent du secrets manager au démarrage' },
+    { label: 'Backup illisible sans la clé', ok: !backupReadable, detail: atRest === 'none' ? 'non chiffrée' : atRest === 'same' ? 'la clé est stockée à côté des données' : 'envelope encryption, master key dans le KMS' },
   ]
   // Le hachage compte même si la sauvegarde est chiffrée : la base elle-même peut fuiter.
   if (!backupReadable && pw !== 'argon') checks[0] = { ...checks[0], ok: false, detail: pw === 'plain' ? 'en clair dans la base : une injection SQL suffit' : 'SHA-256 est trop rapide : une fuite de la base suffit' }
@@ -67,15 +67,15 @@ export function simulateSecrets(config: SimConfig): SimResult {
 
 function secretsInsight(pw: string, secrets: string, atRest: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! La sauvegarde volée est chiffrée avec une clé que seul le KMS détient. Même si la base fuitait autrement, les mots de passe sont hachés avec Argon2 et un sel : chaque essai coûte cher, les casser en masse devient impraticable. Et le dépôt de code ne contient aucun secret.'
-  if (pw === 'plain') return 'Des mots de passe en clair : la moindre fuite les livre tous, et beaucoup servent ailleurs. On ne stocke jamais un mot de passe, seulement un hachage lent et salé.'
+    return 'Ça tient ! Le backup volé est chiffré avec une clé que seul le KMS détient. Même si la base fuitait autrement, les mots de passe sont stockés en hash Argon2 avec un salt : chaque essai coûte cher, les casser en masse devient impraticable. Et le repo ne contient aucun secret.'
+  if (pw === 'plain') return 'Des mots de passe en clair : la moindre fuite les livre tous, et beaucoup servent ailleurs. On ne stocke jamais un mot de passe, seulement un hash (hachage) lent, avec un salt (sel).'
   if (pw === 'sha')
-    return 'SHA-256 est conçu pour être rapide : une seule carte graphique récente en teste plus de 20 milliards par seconde. Il faut une fonction volontairement lente et salée (Argon2, bcrypt, scrypt).'
+    return 'SHA-256 est conçu pour être rapide : une seule carte graphique récente en teste plus de 20 milliards par seconde. Il faut une fonction volontairement lente, avec un salt (Argon2, bcrypt, scrypt).'
   if (secrets === 'repo')
-    return 'La clé de l’API de paiement est écrite dans le code : toute personne qui a accès au dépôt, ou à une copie qui fuit, peut l’utiliser. Les secrets vivent dans un coffre, injectés au démarrage.'
-  if (atRest === 'none') return 'La sauvegarde n’est pas chiffrée : la voler, c’est voler toute la base.'
+    return 'La clé de l’API de paiement est écrite dans le code : toute personne qui a accès au repo, ou à une copie qui fuit, peut l’utiliser. Les secrets vivent dans un secrets manager (gestionnaire de secrets), injectés au démarrage.'
+  if (atRest === 'none') return 'Le backup n’est pas chiffré : le voler, c’est voler toute la base.'
   if (atRest === 'same')
-    return 'Chiffrer avec une clé stockée à côté des données, c’est fermer à clé et laisser la clé sur la porte. La clé maître doit vivre ailleurs, dans un KMS qui n’en sort jamais.'
+    return 'Chiffrer avec une clé stockée à côté des données, c’est fermer à clé et laisser la clé sur la porte. La master key (clé maître) doit vivre ailleurs, dans un KMS dont elle ne sort jamais.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -92,10 +92,10 @@ const edges = (): IsoEdge[] => [
 export const secretsNodes = [
   { id: 'users', shape: 'laptop' as const, at: [-10, 2] as [number, number] },
   { id: 'app', shape: 'block' as const, at: [-4, 2] as [number, number], icon: Server, title: 'App' },
-  { id: 'db', shape: 'cylinder' as const, at: [3, 2] as [number, number], icon: Database, title: 'Base' },
-  { id: 'backup', shape: 'cylinder' as const, at: [9, 2] as [number, number], icon: Archive, title: 'Sauvegarde', size: 0.8, height: 0.9 },
-  { id: 'vault', shape: 'block' as const, at: [-4, -5] as [number, number], icon: Lock, title: 'Coffre · KMS' },
-  { id: 'repo', shape: 'slab' as const, at: [-4, 9] as [number, number], icon: GitBranch, title: 'Dépôt de code' },
+  { id: 'db', shape: 'cylinder' as const, at: [3, 2] as [number, number], icon: Database, title: 'Database (base)' },
+  { id: 'backup', shape: 'cylinder' as const, at: [9, 2] as [number, number], icon: Archive, title: 'Backup (sauvegarde)', size: 0.8, height: 0.9 },
+  { id: 'vault', shape: 'block' as const, at: [-4, -5] as [number, number], icon: Lock, title: 'Secrets manager · KMS (coffre)' },
+  { id: 'repo', shape: 'slab' as const, at: [-4, 9] as [number, number], icon: GitBranch, title: 'Repo (dépôt de code)' },
   { id: 'attacker', shape: 'laptop' as const, at: [9, 9] as [number, number] },
 ]
 
@@ -103,9 +103,9 @@ export const secretsSim: SandboxScenario = {
   id: 'secrets',
   title: 'Construis-le : le jour de la fuite',
   situation: [
-    'À t = 5 s, deux mauvaises nouvelles : une **sauvegarde de la base** a été copiée depuis un stockage mal configuré, et le **dépôt de code** a été publié par erreur.',
+    'À t = 5 s, deux mauvaises nouvelles : un **backup** (sauvegarde) **de la base** a été copié depuis un stockage mal configuré, et le **repo** (dépôt de code) a été publié par erreur.',
     'La base contient les comptes de 2 millions de clients, avec leurs mots de passe. L’app utilise une clé secrète pour l’API de paiement.',
-    'Choisis comment stocker les mots de passe, les secrets, et les données au repos.',
+    'Choisis comment stocker les mots de passe, les secrets, et les données au repos (encryption at rest).',
   ],
   goal: 'Rien d’exploitable : ni mots de passe, ni secrets, ni données lisibles.',
   fixedNodes: secretsNodes,
@@ -123,7 +123,7 @@ export const secretsSim: SandboxScenario = {
       options: [
         { value: 'plain', label: 'En clair' },
         { value: 'sha', label: 'SHA-256' },
-        { value: 'argon', label: 'Argon2 avec sel', hint: 'Hachage lent, conçu pour les mots de passe.' },
+        { value: 'argon', label: 'Argon2 avec salt (sel)', hint: 'Hash (hachage) lent, conçu pour les mots de passe.' },
       ],
     },
     {
@@ -132,7 +132,7 @@ export const secretsSim: SandboxScenario = {
       default: 'repo',
       options: [
         { value: 'repo', label: 'Dans le code' },
-        { value: 'vault', label: 'Dans un coffre à secrets', hint: 'Lue au démarrage, avec rotation.' },
+        { value: 'vault', label: 'Dans un secrets manager (coffre à secrets)', hint: 'Lue au démarrage, avec key rotation.' },
       ],
     },
     {
@@ -142,7 +142,7 @@ export const secretsSim: SandboxScenario = {
       options: [
         { value: 'none', label: 'Non chiffrées' },
         { value: 'same', label: 'Chiffrées, clé dans la base' },
-        { value: 'kms', label: 'Chiffrement par enveloppe (KMS)', hint: 'La clé maître ne quitte jamais le KMS.' },
+        { value: 'kms', label: 'Envelope encryption (chiffrement par enveloppe, KMS)', hint: 'La master key (clé maître) ne quitte jamais le KMS.' },
       ],
     },
   ],
@@ -153,5 +153,5 @@ export const secretsSim: SandboxScenario = {
   ],
   simulate: simulateSecrets,
   speed: 1,
-  hints: ['Pourquoi une fonction de hachage rapide est-elle une mauvaise idée pour des mots de passe ?', 'Où est la clé qui ouvre la sauvegarde ?'],
+  hints: ['Pourquoi une hash function rapide est-elle une mauvaise idée pour des mots de passe ?', 'Où est la clé qui ouvre le backup ?'],
 }

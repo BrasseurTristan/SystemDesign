@@ -13,7 +13,7 @@ export const consistency: Lesson = {
   id: 'consistency',
   chapter: 'Stockage & cohérence',
   chapterIndex: 4,
-  title: 'Cohérence & théorème CAP',
+  title: 'Consistency & théorème CAP',
   summary: 'Quand le réseau coupe, il faut choisir : répondre, ou répondre juste. Et le bon choix dépend de la donnée.',
   minutes: 15,
   level: 'Avancé',
@@ -37,10 +37,10 @@ export const consistency: Lesson = {
     ],
   },
   objectives: [
-    { text: 'Pourquoi les partitions réseau sont inévitables', atStep: 2 },
+    { text: 'Pourquoi les network partitions sont inévitables', atStep: 2 },
     { text: 'Le choix CP ou AP pendant une partition', atStep: 5 },
     { text: 'Réconcilier des versions divergentes', atStep: 6 },
-    { text: 'PACELC et les niveaux de cohérence', atStep: 8 },
+    { text: 'PACELC et les niveaux de consistency', atStep: 8 },
   ],
   steps: [
     {
@@ -59,7 +59,7 @@ export const consistency: Lesson = {
       title: 'Le câble est coupé',
       badge: 'PROBLÈME',
       body: [
-        'Un câble sous-marin endommagé, un routeur mal configuré, une panne chez un opérateur : les deux datacenters **ne se voient plus**, mais chacun reste joignable par ses propres clients. C’est une **partition réseau**.',
+        'Un câble sous-marin endommagé, un routeur mal configuré, une panne chez un opérateur : les deux datacenters **ne se voient plus**, mais chacun reste joignable par ses propres clients. C’est une **network partition** (partition réseau).',
         'Ce n’est pas une hypothèse d’école : dans un système réparti, les partitions **arrivent**. La seule question est ce que fait le système pendant qu’elles durent.',
       ],
       show: all,
@@ -72,7 +72,7 @@ export const consistency: Lesson = {
       badge: 'À RETENIR',
       body: [
         'Un client européen modifie une donnée. Pendant la partition, l’Europe ne peut pas prévenir les États-Unis. Deux options seulement :',
-        '**Refuser** l’écriture pour ne jamais diverger : on garde la **cohérence** (C), on perd la **disponibilité** (A). Ou **accepter** et laisser les copies diverger : on garde A, on perd C.',
+        '**Refuser** l’écriture pour ne jamais diverger : on garde la **consistency** (C, cohérence), on perd l’**availability** (A, disponibilité). Ou **accepter** et laisser les copies diverger : on garde A, on perd C.',
         'Le théorème **CAP** le dit ainsi : en cas de **partition** (P), un système choisit entre **C** et **A**. On ne choisit pas « deux lettres sur trois » : P n’est pas une option.',
       ],
       show: all,
@@ -82,7 +82,7 @@ export const consistency: Lesson = {
     },
     {
       short: 'CP',
-      title: 'Choisir la cohérence (CP)',
+      title: 'Choisir la consistency (CP)',
       badge: 'CONCEPT',
       body: [
         'En **CP**, seul le côté qui a la **majorité** des copies continue d’accepter les écritures. Le côté minoritaire répond « réessayez plus tard ».',
@@ -94,7 +94,7 @@ export const consistency: Lesson = {
     },
     {
       short: 'AP',
-      title: 'Choisir la disponibilité (AP)',
+      title: 'Choisir l’availability (AP)',
       badge: 'CONCEPT',
       body: [
         'En **AP**, chaque côté continue d’accepter les écritures sur sa propre copie. Tout le monde est servi… mais les deux copies **divergent**.',
@@ -110,7 +110,7 @@ export const consistency: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Le câble est réparé : chaque côté a sa version du panier. Il faut **réconcilier**.',
-        '**La dernière écriture gagne** (LWW) : simple, mais on jette l’autre version entière, et les articles ajoutés de l’autre côté disparaissent. **Fusionner** selon la donnée : l’**union** des articles d’un panier, l’addition des compteurs. Les **CRDT** sont des structures conçues pour fusionner sans conflit.',
+        '**Last write wins** (LWW, la dernière écriture gagne) : simple, mais on jette l’autre version entière, et les articles ajoutés de l’autre côté disparaissent. **Fusionner** selon la donnée : l’**union** des articles d’un panier, l’addition des compteurs. Les **CRDT** sont des structures conçues pour fusionner sans conflit.',
         'Sinon, on garde les deux versions et on laisse l’application ou l’utilisateur trancher.',
       ],
       show: all,
@@ -122,7 +122,7 @@ export const consistency: Lesson = {
       title: 'Et quand tout va bien ?',
       badge: 'ASTUCE',
       body: [
-        'CAP ne parle que des partitions. **PACELC** complète : s’il y a **P**artition, choisir entre **A** et **C** ; **E**lse (sinon), choisir entre **L**atence et **C**ohérence.',
+        'CAP ne parle que des partitions. **PACELC** complète : s’il y a **P**artition, choisir entre **A** et **C** ; **E**lse (sinon), choisir entre **L**atency (latence) et **C**onsistency (cohérence).',
         'Attendre que l’autre continent confirme chaque écriture coûte ~80 ms à chaque fois. Répondre tout de suite est rapide, mais une lecture de l’autre côté peut être un instant en retard. Ce compromis-là se paie **tous les jours**, pas seulement pendant les pannes.',
       ],
       show: all,
@@ -134,10 +134,10 @@ export const consistency: Lesson = {
     },
     {
       short: 'Niveaux',
-      title: 'Des niveaux de cohérence',
+      title: 'Des niveaux de consistency',
       badge: 'À RETENIR',
       body: [
-        '**Forte** (linéarisable) : chaque lecture voit la dernière écriture, comme s’il n’y avait qu’une copie. **Lire ses propres écritures** : chacun voit au moins ses modifications. **À terme** (eventual) : les copies finiront par converger. **Faible** : aucune garantie, au mieux (un cache, un appel vidéo).',
+        '**Strong consistency** (cohérence forte, linéarisable) : chaque lecture voit la dernière écriture, comme s’il n’y avait qu’une copie. **Read-your-writes** (lire ses propres écritures) : chacun voit au moins ses modifications. **Eventual consistency** (cohérence à terme) : les copies finiront par converger. **Weak consistency** (cohérence faible) : aucune garantie, au mieux (un cache, un appel vidéo).',
         'Beaucoup de bases permettent de choisir **par requête** (Cassandra : `ONE`, `QUORUM`, `ALL`). En entretien, on choisit **donnée par donnée** et on le justifie.',
       ],
       show: all,
@@ -168,22 +168,22 @@ export const consistency: Lesson = {
       short: 'Fiche',
       title: 'Fiche entretien',
       badge: 'À RETENIR',
-      body: ['L’essentiel sur la cohérence.'],
+      body: ['L’essentiel sur la consistency.'],
       cheatsheet: {
-        title: 'Cohérence & CAP',
+        title: 'Consistency & CAP',
         sections: [
           {
             heading: 'CAP',
             items: [
-              'Pendant une **partition**, choisir **cohérence** ou **disponibilité**.',
+              'Pendant une **network partition** (partition réseau), choisir **consistency** (cohérence) ou **availability** (disponibilité).',
               'Les partitions arrivent : « CA » n’existe pas en réparti.',
-              '**PACELC** : sinon, latence contre cohérence.',
+              '**PACELC** : sinon, latence contre consistency.',
             ],
           },
           {
             heading: 'CP ou AP',
             items: [
-              '**CP** : stock, argent, réservations, verrous, élection de meneur.',
+              '**CP** : stock, argent, réservations, verrous, **leader election** (élection du meneur).',
               '**AP** : paniers, likes, profils, fils, compteurs.',
               'Le choix se fait **par donnée**, pas pour tout le système.',
             ],
@@ -191,25 +191,25 @@ export const consistency: Lesson = {
           {
             heading: 'Réconcilier',
             items: [
-              '**LWW** : simple, perd des écritures.',
+              '**Last write wins** (LWW, la dernière écriture gagne) : simple, perd des écritures.',
               '**Fusion métier** : union, addition, maximum.',
               '**CRDT** : fusion automatique sans conflit.',
-              'Horloges vectorielles pour détecter les écritures concurrentes.',
+              '**Vector clocks** (horloges vectorielles) pour détecter les écritures concurrentes.',
             ],
           },
           {
             heading: 'Niveaux',
-            items: ['**Forte** (linéarisable) · **lire ses écritures** · **monotone** · **à terme** · **faible**.', 'Quorums : W + R > N pour une lecture à jour.'],
+            items: ['**Strong** (forte, linéarisable) · **read-your-writes** (lire ses écritures) · **monotonic reads** (lectures monotones) · **eventual** (à terme) · **weak** (faible).', 'Quorums : W + R > N pour une lecture à jour.'],
           },
         ],
         questions: [
           {
             q: 'Ta base est-elle CP ou AP ?',
-            a: 'Ça dépend souvent de la configuration. Cassandra avec QUORUM en lecture et écriture se comporte de façon plutôt cohérente ; avec ONE, plutôt disponible. Une base à meneur unique n’est pas disponible au sens de CAP (le côté coupé du meneur ne peut plus écrire), mais ses lectures sur répliques asynchrones ne sont pas non plus strictement cohérentes. On répond pour un cas d’usage précis, pas pour un produit.',
+            a: 'Ça dépend souvent de la configuration. Cassandra avec QUORUM en lecture et écriture se comporte de façon plutôt cohérente ; avec ONE, plutôt disponible. Une base **single-leader** (à meneur unique) n’est pas disponible au sens de CAP (le côté coupé du leader ne peut plus écrire), mais ses lectures sur **replicas** (répliques) asynchrones ne sont pas non plus strictement cohérentes. On répond pour un cas d’usage précis, pas pour un produit.',
           },
           {
             q: 'Comment Amazon garde-t-il les paniers toujours disponibles ?',
-            a: 'D’après le papier Dynamo (2007) : le panier est stocké en mode AP, chaque réplique accepte les écritures, même pendant une partition. Les versions divergentes sont détectées (horloges vectorielles) et fusionnées par l’application. Un article supprimé peut réapparaître, mais un ajout au panier n’est jamais perdu : c’est le compromis voulu.',
+            a: 'D’après le papier Dynamo (2007) : le panier est stocké en mode AP, chaque replica accepte les écritures, même pendant une partition. Les versions divergentes sont détectées (vector clocks) et fusionnées par l’application. Un article supprimé peut réapparaître, mais un ajout au panier n’est jamais perdu : c’est le compromis voulu.',
           },
         ],
       },

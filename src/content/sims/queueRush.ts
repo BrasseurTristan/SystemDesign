@@ -92,7 +92,7 @@ export function simulateQueue(config: SimConfig): SimResult {
   const checks = [
     { label: 'Commandes acceptées ≥ 99 %', ok: okPct >= 99, detail: `${fr(okPct, 1)} % acceptées` },
     { label: 'Aucun e-mail perdu', ok: lost === 0, detail: lost ? `${lost} e-mails perdus avec le worker` : 'tous envoyés ou en attente' },
-    { label: 'File vidée avant la fin', ok: drained, detail: drained ? `retard max ${fr(Math.min(maxLag, 99), 0)} s` : `${Math.round(backlog)} messages encore en attente` },
+    { label: 'Queue vidée avant la fin', ok: drained, detail: drained ? `retard max ${fr(Math.min(maxLag, 99), 0)} s` : `${Math.round(backlog)} messages encore en attente` },
   ]
   const pass = checks.every((c) => c.ok)
   return { duration: DURATION, frames, events, checks, pass, insight: queueInsight({ hasQueue, n: workers.length, autoAck, okPct, lost, drained, pass }) }
@@ -100,12 +100,12 @@ export function simulateQueue(config: SimConfig): SimResult {
 
 function queueInsight(o: { hasQueue: boolean; n: number; autoAck: boolean; okPct: number; lost: number; drained: boolean; pass: boolean }) {
   if (o.pass)
-    return 'Ça tient ! La file encaisse la rafale, les workers rattrapent le retard en quelques secondes, et le worker tombé ne perd rien : ses messages non acquittés sont redistribués.'
+    return 'Ça tient ! La queue encaisse la rafale, les workers rattrapent le retard en quelques secondes, et le worker tombé ne perd rien : ses messages sans ack sont redistribués.'
   if (!o.n) return 'Personne n’envoie les e-mails : place des workers.'
   if (!o.hasQueue)
-    return 'Sans file, la commande attend l’envoi de l’e-mail. Pendant la rafale, les workers sont débordés et des clients voient leur commande échouer… pour un simple e-mail. Place une file entre l’API et les workers.'
+    return 'Sans queue, la commande attend l’envoi de l’e-mail. Pendant la rafale, les workers sont débordés et des clients voient leur commande échouer… pour un simple e-mail. Place une queue entre l’API et les workers.'
   if (o.lost) return 'Le worker a acquitté les messages dès leur réception, puis il est mort avant de les envoyer : ils sont perdus. On n’acquitte qu’après avoir fini le travail.'
-  if (!o.drained) return 'La file absorbe la rafale, mais les workers ne font que suivre le rythme normal : le retard ne se résorbe jamais. Ajoute un worker.'
+  if (!o.drained) return 'La queue absorbe la rafale, mais les workers ne font que suivre le rythme normal : le retard ne se résorbe jamais. Ajoute un worker.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -126,9 +126,9 @@ export const queueRush: SandboxScenario = {
   situation: [
     'Chaque commande déclenche un **e-mail de confirmation**. Le site reçoit **200 commandes/s**, avec une rafale à **500/s** pendant 4 secondes.',
     'Un worker envoie **100 e-mails/s**. À t = 12 s, l’un d’eux **plante** pendant 3 secondes avec les messages qu’il traitait.',
-    'Place une file et des workers, et choisis quand le worker acquitte un message.',
+    'Place une **message queue** (file de messages) et des workers, et choisis quand le worker envoie l’**ack** (acquittement) d’un message.',
   ],
-  goal: 'Commandes acceptées ≥ 99 %, aucun e-mail perdu, file vidée avant la fin.',
+  goal: 'Commandes acceptées ≥ 99 %, aucun e-mail perdu, queue vidée avant la fin.',
   fixedNodes: [
     { id: 'users', shape: 'laptop', at: [-6, 2] },
     { id: 'api', shape: 'block', at: [0, 2], icon: Server, title: 'API', subtitle: 'commandes' },
@@ -139,17 +139,17 @@ export const queueRush: SandboxScenario = {
     ...WORKERS.map((id) => ({ id, at: [11, Y[id]] as [number, number], accepts: ['worker'] })),
   ],
   pieces: [
-    { id: 'queue', name: 'File', icon: Inbox, color: 'stone', shape: 'slab', count: 1, title: 'File' },
+    { id: 'queue', name: 'Message queue', icon: Inbox, color: 'stone', shape: 'slab', count: 1, title: 'Message queue (file)' },
     { id: 'worker', name: 'Worker', icon: Mail, color: 'sky', shape: 'block', count: 3, title: 'Worker', subtitle: '100/s' },
   ],
   settings: [
     {
       id: 'ack',
-      label: 'Le worker acquitte le message',
+      label: 'Le worker envoie l’ack',
       default: 'auto',
       options: [
-        { value: 'auto', label: 'Dès réception', hint: 'La file l’oublie tout de suite.' },
-        { value: 'after', label: 'Après l’envoi', hint: 'Sinon, la file le redonne à un autre.' },
+        { value: 'auto', label: 'Dès réception', hint: 'La queue l’oublie tout de suite.' },
+        { value: 'after', label: 'Après l’envoi', hint: 'Sinon, la queue le redonne à un autre.' },
       ],
     },
   ],

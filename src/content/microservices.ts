@@ -24,24 +24,24 @@ export const microservices: Lesson = {
   id: 'microservices',
   chapter: 'Architecture',
   chapterIndex: 6,
-  title: 'Monolithe ou microservices',
+  title: 'Monolith ou microservices',
   summary: 'Quand découper une application, où tracer les frontières, et ce que ça coûte vraiment.',
   minutes: 14,
   level: 'Intermédiaire',
   scene: { nodes: splitNodes, edges, labels: [{ id: 'l-users', node: 'users', text: 'clients', icon: Laptop, dy: 88 }] },
   objectives: [
-    { text: 'Les forces du monolithe', atStep: 1 },
-    { text: 'Découper par domaine métier', atStep: 4 },
+    { text: 'Les forces du monolith', atStep: 1 },
+    { text: 'Découper par business domain', atStep: 4 },
     { text: 'Une base par service', atStep: 5 },
     { text: 'Le prix du réseau, et les événements', atStep: 7 },
   ],
   steps: [
     {
-      short: 'Monolithe',
-      title: 'Le monolithe, un bon départ',
+      short: 'Monolith',
+      title: 'Le monolith, un bon départ',
       badge: 'CONCEPT',
       body: [
-        'Toute l’application dans **un seul déployable**, avec une seule base. Les appels entre modules sont de simples appels de fonction, une commande tient dans **une transaction**, et on débogue tout au même endroit.',
+        'Un **monolith** (monolithe), c’est toute l’application dans **un seul déployable**, avec une seule base. Les appels entre modules sont de simples appels de fonction, une commande tient dans **une transaction**, et on débogue tout au même endroit.',
         'Pour une équipe de quelques personnes, c’est presque toujours le bon choix : simple à développer, à tester et à exploiter.',
       ],
       show: mono,
@@ -53,7 +53,7 @@ export const microservices: Lesson = {
       badge: 'PROBLÈME',
       body: [
         '60 développeurs dans le même code : conflits, tests qui durent une heure, **une mise en production par jour** pour tout le monde. Un bug dans un module bloque la livraison des autres.',
-        'Une fuite mémoire dans le catalogue fait tomber **tout le site**. Et pour encaisser le pic de la recherche, il faut dupliquer l’application entière.',
+        'Un **memory leak** (fuite mémoire) dans le catalogue fait tomber **tout le site**. Et pour encaisser le pic de la recherche, il faut dupliquer l’application entière.',
       ],
       show: mono,
       states: { mono: { status: 'hot', badge: 'tout est tombé' } },
@@ -61,11 +61,11 @@ export const microservices: Lesson = {
     },
     {
       short: 'Modulaire',
-      title: 'D’abord, un monolithe modulaire',
+      title: 'D’abord, un modular monolith',
       badge: 'ASTUCE',
       body: [
-        'Avant de découper en services, on découpe **le code** : des modules aux frontières strictes, chacun avec ses tables, qui ne se parlent que par des interfaces publiques.',
-        'Certaines entreprises s’arrêtent là, avec succès : Shopify a ainsi structuré son grand monolithe en composants plutôt que de le découper en microservices. Et si un jour il faut extraire un service, les frontières sont déjà tracées.',
+        'Avant de découper en services, on découpe **le code** : des modules aux frontières strictes, chacun avec ses tables, qui ne se parlent que par des interfaces publiques. C’est le **modular monolith** (monolithe modulaire).',
+        'Certaines entreprises s’arrêtent là, avec succès : Shopify a ainsi structuré son grand monolith en composants plutôt que de le découper en microservices. Et si un jour il faut extraire un service, les frontières sont déjà tracées.',
       ],
       show: mono,
       states: { mono: { badge: 'catalogue · panier · commandes · recherche' } },
@@ -73,10 +73,10 @@ export const microservices: Lesson = {
     },
     {
       short: 'Par domaine',
-      title: 'Des services par domaine métier',
+      title: 'Des services par business domain',
       badge: 'À RETENIR',
       body: [
-        'Un **microservice** correspond à un **domaine métier** (catalogue, panier, commandes, recherche), avec **une équipe** propriétaire. Il se déploie seul, et se met à l’échelle seul : la recherche peut avoir 20 instances, le panier 3.',
+        'Un **microservice** correspond à un **business domain** (domaine métier) : catalogue, panier, commandes, recherche, avec **une équipe** propriétaire. Il se déploie seul, et se met à l’échelle seul : la recherche peut avoir 20 instances, le panier 3.',
         'Le piège : découper par fonction technique (« le service qui calcule la TVA »). On se retrouve avec 30 services qui s’appellent les uns les autres pour chaque requête.',
       ],
       show: shared,
@@ -88,8 +88,8 @@ export const microservices: Lesson = {
       title: 'Chacun ses données',
       badge: 'À RETENIR',
       body: [
-        'Si tous les services lisent les mêmes tables, renommer une colonne demande l’accord de toutes les équipes : le couplage est revenu, en caché.',
-        'Chaque service **possède** ses données. Les autres passent par son API, ou reçoivent ses événements. Conséquence : plus de jointure ni de transaction entre services (voir les sagas).',
+        'Si tous les services lisent les mêmes tables, renommer une colonne demande l’accord de toutes les équipes : le **coupling** (couplage) est revenu, en caché.',
+        'Chaque service **possède** ses données. Les autres passent par son API, ou reçoivent ses événements. Conséquence : plus de **join** (jointure) ni de transaction entre services (voir les sagas).',
       ],
       show: own,
       packets: SERVICES.map((s, i) => svcReq(s, i * 0.5, `db-${s}`)),
@@ -100,7 +100,7 @@ export const microservices: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Chaque appel passe par le **réseau** : plus lent, et il peut échouer. Si la commande appelle le catalogue, puis le panier, puis la recherche, et que ces quatre services sont chacun disponibles à 99,9 %, elle n’est plus qu’à ~99,6 % (0,999⁴).',
-        'Il faut aussi des traces distribuées, des déploiements automatisés, des sagas pour la cohérence… C’est un coût d’organisation autant que technique.',
+        'Il faut aussi du **distributed tracing** (traçage distribué), des déploiements automatisés, des sagas pour la cohérence… C’est un coût d’organisation autant que technique.',
       ],
       show: own,
       states: { cat: { status: 'down' }, order: { badge: 'attend le catalogue', status: 'hot' } },
@@ -113,7 +113,7 @@ export const microservices: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Au lieu d’appeler le catalogue à chaque commande, le service Commandes **écoute** ses événements (« prix modifié ») et garde une **copie** des prix dont il a besoin.',
-        'Si le catalogue tombe, les commandes continuent. En échange, la copie peut avoir un peu de retard (quelques secondes, par exemple) : une cohérence à terme, acceptable pour beaucoup de données.',
+        'Si le catalogue tombe, les commandes continuent. En échange, la copie peut avoir un peu de retard (quelques secondes, par exemple) : une **eventual consistency** (cohérence à terme), acceptable pour beaucoup de données.',
       ],
       show: evented,
       states: { cat: { status: 'down' }, order: { badge: 'copie locale des prix', status: 'ok' } },
@@ -127,10 +127,10 @@ export const microservices: Lesson = {
       show: evented,
       quiz: {
         question: 'Une jeune entreprise de **4 développeurs** lance son produit. Quelle architecture ?',
-        choices: ['15 microservices dès le départ', 'Un monolithe bien organisé en modules', 'Un service par table de la base', 'Des fonctions serverless pour chaque route'],
+        choices: ['15 microservices dès le départ', 'Un monolith bien organisé en modules', 'Un service par table de la base', 'Des fonctions serverless pour chaque route'],
         answer: 1,
         explanation:
-          'Avec 4 personnes, les microservices ajoutent le coût du réseau, des déploiements et de la cohérence sans bénéfice d’autonomie : il n’y a qu’une équipe. Un monolithe modulaire va vite, et garde la porte ouverte à un découpage plus tard.',
+          'Avec 4 personnes, les microservices ajoutent le coût du réseau, des déploiements et de la cohérence sans bénéfice d’autonomie : il n’y a qu’une équipe. Un modular monolith va vite, et garde la porte ouverte à un découpage plus tard.',
       },
     },
     {
@@ -146,37 +146,37 @@ export const microservices: Lesson = {
       badge: 'À RETENIR',
       body: ['L’essentiel sur le découpage.'],
       cheatsheet: {
-        title: 'Monolithe ou microservices',
+        title: 'Monolith ou microservices',
         sections: [
           {
-            heading: 'Monolithe',
-            items: ['Simple, rapide, une transaction, un débogueur.', 'Le bon départ pour une petite équipe.', '**Modulaire** : frontières strictes, une seule livraison.'],
+            heading: 'Monolith',
+            items: ['Simple, rapide, une transaction, un débogueur.', 'Le bon départ pour une petite équipe.', '**Modular monolith** (monolithe modulaire) : frontières strictes, une seule livraison.'],
           },
           {
             heading: 'Microservices',
             items: [
-              'Un service = un **domaine métier** = une équipe.',
-              'Déploiement et mise à l’échelle indépendants.',
+              'Un service = un **business domain** (domaine métier) = une équipe.',
+              'Déploiement et scaling indépendants.',
               '**Une base par service**, jamais de tables partagées.',
             ],
           },
           {
             heading: 'Le prix',
-            items: ['Latence et pannes réseau.', 'Cohérence à terme, sagas.', 'Observabilité et automatisation obligatoires.'],
+            items: ['Latence et pannes réseau.', '**Eventual consistency** (cohérence à terme), sagas.', '**Observability** (observabilité) et automatisation obligatoires.'],
           },
           {
             heading: 'Communication',
-            items: ['Synchrone : simple, mais disponibilités multipliées.', 'Événements : découplage, copies locales, retard.'],
+            items: ['Synchrone : simple, mais disponibilités multipliées.', 'Événements : **decoupling** (découplage), copies locales, retard.'],
           },
         ],
         questions: [
           {
             q: 'Quand passerais-tu aux microservices ?',
-            a: 'Quand plusieurs équipes se gênent pour livrer, ou qu’une partie a des besoins de charge très différents du reste. Je commence par un monolithe modulaire, puis j’extrais un domaine à la fois, en lui donnant ses propres données.',
+            a: 'Quand plusieurs équipes se gênent pour livrer, ou qu’une partie a des besoins de charge très différents du reste. Je commence par un modular monolith, puis j’extrais un domaine à la fois, en lui donnant ses propres données.',
           },
           {
             q: 'Comment découpes-tu les services ?',
-            a: 'Par domaine métier, autour des données qu’un domaine possède, de façon qu’une fonctionnalité courante ne touche qu’un service. Si chaque requête traverse cinq services, le découpage est mauvais.',
+            a: 'Par business domain, autour des données qu’un domaine possède, de façon qu’une fonctionnalité courante ne touche qu’un service. Si chaque requête traverse cinq services, le découpage est mauvais.',
           },
         ],
       },

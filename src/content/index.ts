@@ -57,7 +57,7 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     items: [requestLifecycle, estimations, api],
   },
   {
-    title: 'Passer à l’échelle',
+    title: 'Scaling',
     tagline: 'Quand un serveur ne suffit plus.',
     items: [loadBalancing, cdn, autoscaling],
   },
@@ -77,7 +77,7 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     items: [queues, rateLimiting, resilience],
   },
   {
-    title: 'Systèmes distribués',
+    title: 'Distributed systems',
     tagline: 'Répartir les données, s’accorder entre machines, garder des transactions justes.',
     items: [consistentHashing, consensus, sagas],
   },
@@ -102,7 +102,7 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     items: [objectStorage, mediaPipeline, videoStreaming],
   },
   {
-    title: 'Traitement de données',
+    title: 'Data processing',
     tagline: 'Faire circuler les événements, calculer sur des téraoctets, réagir en quelques secondes.',
     items: [eventLog, batchProcessing, streamProcessing],
   },
@@ -112,7 +112,7 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
     items: [observability, deployments, slo],
   },
   {
-    title: 'Multi-région',
+    title: 'Multi-region',
     tagline: 'Servir chaque continent de près, répartir les données, survivre à la perte d’une région.',
     items: [geoRouting, multiRegionData, disasterRecoveryLesson],
   },

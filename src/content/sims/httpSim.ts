@@ -102,7 +102,7 @@ function httpInsight(protocol: string, domains: string, compression: string, pas
       ? 'Répartir les ressources sur 4 domaines contourne la limite de 6 connexions par domaine, mais chaque connexion ne porte toujours qu’une requête à la fois. HTTP/2 et HTTP/3 multiplexent tout sur une seule connexion.'
       : 'En HTTP/1.1, le navigateur ouvre au plus 6 connexions par domaine, et chacune attend la réponse avant la requête suivante : 80 ressources, 14 allers-retours.'
   if (domains === 'shard')
-    return 'Avec HTTP/2 ou HTTP/3, découper sur plusieurs domaines devient contre-productif : une connexion de plus par domaine, chacune avec sa poignée de main et son démarrage lent. Garde un seul domaine.'
+    return 'Avec HTTP/2 ou HTTP/3, découper sur plusieurs domaines devient contre-productif : une connexion de plus par domaine, chacune avec son handshake (poignée de main) et son slow start (démarrage lent). Garde un seul domaine.'
   if (protocol === 'h2')
     return 'HTTP/2 multiplexe tout sur une seule connexion TCP. Mais avec 2 % de pertes, chaque paquet perdu bloque tous les flux le temps de la retransmission. QUIC rend les flux indépendants.'
   return 'Presque ! Regarde la vérification qui échoue.'
@@ -149,7 +149,7 @@ export const http: SandboxScenario = {
       default: 'one',
       options: [
         { value: 'one', label: 'Un seul domaine' },
-        { value: 'shard', label: 'Répartir sur 4 domaines', hint: 'L’astuce classique de l’époque HTTP/1.1.' },
+        { value: 'shard', label: 'Répartir sur 4 domaines', hint: 'Le domain sharding (répartition sur plusieurs domaines) : l’astuce classique de l’époque HTTP/1.1.' },
       ],
     },
     {

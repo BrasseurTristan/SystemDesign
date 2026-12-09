@@ -27,16 +27,16 @@ function direct(n: number, gap: number, errEvery = 0): PacketSpec[] {
 
 export const loadBalancing: Lesson = {
   id: 'load-balancing',
-  chapter: 'Passer à l’échelle',
+  chapter: 'Scaling',
   chapterIndex: 2,
-  title: 'Répartition de charge',
-  summary: 'Répartir le trafic sur plusieurs serveurs, et survivre quand l’un d’eux tombe.',
+  title: 'Load balancing',
+  summary: 'Le load balancing (répartition de charge) : répartir le trafic sur plusieurs serveurs, et survivre quand l’un d’eux tombe.',
   minutes: 15,
   level: 'Débutant',
   scene: {
     nodes: [
       { id: 'users', shape: 'laptop', at: [0, 3] },
-      { id: 'lb', shape: 'block', at: [5.5, 3], color: 'mint', icon: Split, title: 'LB', size: 1, height: 1 },
+      { id: 'lb', shape: 'block', at: [5.5, 3], color: 'mint', icon: Split, title: 'Load balancer (répartiteur)', size: 1, height: 1 },
       { id: 's1', shape: 'block', at: [11.5, -1.5], color: 'sky', icon: Server, title: 'Serveur 1' },
       { id: 's2', shape: 'block', at: [11.5, 3], color: 'sky', icon: Server, title: 'Serveur 2' },
       { id: 's3', shape: 'block', at: [11.5, 7.5], color: 'sky', icon: Server, title: 'Serveur 3' },
@@ -57,7 +57,7 @@ export const loadBalancing: Lesson = {
   objectives: [
     { text: 'Pourquoi un seul serveur finit toujours par saturer', atStep: 2 },
     { text: 'Scale up ou scale out : les limites de chacun', atStep: 5 },
-    { text: 'Round-robin, moins de connexions, pondéré', atStep: 8 },
+    { text: 'Round-robin, least connections, weighted', atStep: 8 },
     { text: 'Health checks et sessions partagées', atStep: 10 },
     { text: 'Dimensionner une ferme qui survit à une panne', atStep: 12 },
   ],
@@ -84,8 +84,8 @@ export const loadBalancing: Lesson = {
       title: 'Le trafic grimpe',
       badge: 'PROBLÈME',
       body: [
-        'Une campagne marketing triple le trafic. Le serveur reçoit plus de requêtes qu’il ne peut en traiter : elles s’accumulent dans une **file d’attente**.',
-        'La latence explose, puis la file déborde : des requêtes sont **rejetées** (erreurs 503). Plus la charge approche 100 %, plus l’attente s’allonge vite : dans le modèle de file le plus simple (M/M/1), le temps de réponse est déjà multiplié par 5 à 80 % de charge.',
+        'Une campagne marketing triple le trafic. Le serveur reçoit plus de requêtes qu’il ne peut en traiter : elles s’accumulent dans une **queue** (file d’attente).',
+        'La latence explose, puis la queue déborde : des requêtes sont **rejetées** (erreurs 503). Plus la charge approche 100 %, plus l’attente s’allonge vite : dans le modèle de file le plus simple (M/M/1), le temps de réponse est déjà multiplié par 5 à 80 % de charge.',
       ],
       show: one,
       states: { s2: { load: 1.3, status: 'hot', badge: '130 %' } },
@@ -100,7 +100,7 @@ export const loadBalancing: Lesson = {
       short: 'Scale up',
       title: 'Solution 1 : un plus gros serveur',
       body: [
-        'Le **scale up** (scaling vertical) : on remplace la machine par une plus puissante. 2× plus de CPU, la charge retombe à 65 %.',
+        'Le **scale up** (montée en charge verticale) : on remplace la machine par une plus puissante. 2× plus de CPU, la charge retombe à 65 %.',
         'C’est simple, sans changer une ligne de code. Mais il existe une **taille maximale**, les plus grosses machines coûtent cher, et le changement demande souvent un redémarrage.',
       ],
       show: one,
@@ -114,11 +114,11 @@ export const loadBalancing: Lesson = {
     },
     {
       short: 'Panne',
-      title: 'Le point de défaillance unique',
+      title: 'Le single point of failure',
       badge: 'PROBLÈME',
       body: [
         'Un jour, le gros serveur tombe : panne disque, mise à jour ratée, ou simple redémarrage. **Tout le site est hors ligne.**',
-        'C’est un **SPOF** (Single Point Of Failure) : une seule pièce dont la panne arrête tout. Plus elle est grosse, plus la chute fait mal.',
+        'C’est un **single point of failure** (SPOF, point de défaillance unique) : une seule pièce dont la panne arrête tout. Plus elle est grosse, plus la chute fait mal.',
       ],
       show: one,
       states: { s2: { scale: 1.4, title: 'Gros\nserveur', status: 'down' } },
@@ -134,7 +134,7 @@ export const loadBalancing: Lesson = {
       title: 'Solution 2 : plusieurs serveurs',
       badge: 'CONCEPT',
       body: [
-        'Le **scale out** (scaling horizontal) : trois serveurs ordinaires au lieu d’un gros. Il faut alors quelqu’un pour distribuer les requêtes : le **répartiteur de charge** (load balancer, LB).',
+        'Le **scale out** (montée en charge horizontale) : trois serveurs ordinaires au lieu d’un gros. Il faut alors quelqu’un pour distribuer les requêtes : le **load balancer** (répartiteur de charge, LB).',
         'Les utilisateurs ne voient qu’une seule adresse, celle du LB. Lui choisit un serveur pour chaque requête. Besoin de plus de capacité ? On **ajoute un serveur**, sans rien couper.',
       ],
       show: farm,
@@ -164,11 +164,11 @@ export const loadBalancing: Lesson = {
       packets: viaLb(['s1', 's2', 's3', 's1', 's2', 's3', 's1', 's2', 's3'], 0.55, 0, false),
     },
     {
-      short: 'Moins de conn.',
-      title: 'Algorithme 2 : moins de connexions',
+      short: 'Least conn.',
+      title: 'Algorithme 2 : least connections',
       body: [
         'Certaines requêtes sont lourdes (un export PDF, une recherche complexe). Le serveur 1 en traite une qui dure plusieurs secondes.',
-        'Avec **« least connections »**, le LB envoie chaque nouvelle requête au serveur qui en a le **moins en cours**. Le serveur 1 est épargné le temps de finir.',
+        'Avec **least connections** (moins de connexions), le LB envoie chaque nouvelle requête au serveur qui en a le **moins en cours**. Le serveur 1 est épargné le temps de finir.',
       ],
       show: farm,
       states: {
@@ -179,10 +179,10 @@ export const loadBalancing: Lesson = {
       packets: viaLb(['s2', 's3', 's2', 's3', 's2', 's3', 's2', 's3'], 0.5, 0, false),
     },
     {
-      short: 'Pondéré',
-      title: 'Algorithme 3 : pondéré',
+      short: 'Weighted',
+      title: 'Algorithme 3 : weighted',
       body: [
-        'Le serveur 3 est une machine plus ancienne, **deux fois plus lente**. On donne à chaque serveur un **poids** proportionnel à sa capacité : 2, 2 et 1.',
+        'Le serveur 3 est une machine plus ancienne, **deux fois plus lente**. On donne à chaque serveur un **poids** proportionnel à sa capacité : 2, 2 et 1. C’est l’algorithme **weighted** (pondéré).',
         'Sur 5 requêtes, le LB en envoie 2 au serveur 1, 2 au serveur 2 et 1 seule au 3. Chacun est chargé selon ce qu’il peut encaisser.',
       ],
       show: farm,
@@ -203,7 +203,7 @@ export const loadBalancing: Lesson = {
       title: 'Health checks : écarter un serveur malade',
       badge: 'CONCEPT',
       body: [
-        'À intervalle régulier (toutes les 30 s par défaut sur un ALB d’AWS, souvent réglé plus court), le LB interroge chaque serveur (`GET /health`). Le serveur 3 ne répond plus : après quelques échecs consécutifs (2 par défaut sur un ALB), le LB le **retire de la rotation**.',
+        'À intervalle régulier (toutes les 30 s par défaut sur un ALB d’AWS, souvent réglé plus court), le LB fait un **health check** (vérification de santé) sur chaque serveur (`GET /health`). Le serveur 3 ne répond plus : après quelques échecs consécutifs (2 par défaut sur un ALB), le LB le **retire de la rotation**.',
         'Le trafic se répartit sur les deux survivants. Quand le serveur 3 revient, il est réintégré automatiquement. C’est pour ça qu’on garde **une machine de marge** (N+1).',
       ],
       show: farm,
@@ -227,8 +227,8 @@ export const loadBalancing: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Un utilisateur se connecte sur le serveur 1, qui garde sa session **en mémoire**. Requête suivante → serveur 2 : il ne le connaît pas. **Déconnecté !**',
-        'Rustine : les **sessions collantes** (le LB renvoie toujours le même utilisateur au même serveur). Mais la charge se déséquilibre, et une panne déconnecte tous ses utilisateurs.',
-        'La vraie solution : des serveurs **sans état** (stateless), et les sessions dans un **stockage partagé** comme Redis. N’importe quel serveur peut alors répondre à n’importe qui.',
+        'Rustine : les **sticky sessions** (sessions collantes : le LB renvoie toujours le même utilisateur au même serveur). Mais la charge se déséquilibre, et une panne déconnecte tous ses utilisateurs.',
+        'La vraie solution : des serveurs **stateless** (sans état), et les sessions dans un **stockage partagé** comme Redis. N’importe quel serveur peut alors répondre à n’importe qui.',
       ],
       show: [...farm, 'store', 'e-s1-store', 'e-s2-store', 'e-s3-store'],
       states: { s1: { load: 0.7 }, s2: { load: 0.7 }, s3: { load: 0.7 } },
@@ -243,11 +243,11 @@ export const loadBalancing: Lesson = {
       short: 'Quiz',
       title: 'Et si c’est le LB qui tombe ?',
       badge: 'QUIZ',
-      body: ['Vous avez supprimé le SPOF côté serveurs… mais le répartiteur est maintenant une pièce unique.'],
+      body: ['Vous avez supprimé le SPOF côté serveurs… mais le load balancer est maintenant une pièce unique.'],
       show: farm,
       focus: ['lb', 'e-u-lb', 'users', 'l-users'],
       quiz: {
-        question: 'Comment éviter que le répartiteur de charge devienne lui-même un point de défaillance unique ?',
+        question: 'Comment éviter que le load balancer devienne lui-même un single point of failure ?',
         choices: [
           'Prendre une machine beaucoup plus puissante pour le LB',
           'Deux LB : un actif, un en attente, qui reprend l’adresse IP si le premier tombe',
@@ -256,7 +256,7 @@ export const loadBalancing: Lesson = {
         ],
         answer: 1,
         explanation:
-          'On **duplique le LB** : une paire actif/passif qui partage une IP flottante (ou plusieurs LB actifs annoncés par DNS / anycast). Une machine plus grosse reste un SPOF, et plus de serveurs ne servent à rien si l’entrée est coupée. En pratique, les LB managés du cloud (AWS ALB, GCP LB…) sont déjà redondants.',
+          'On **duplique le LB** : une paire **active-passive** (actif/passif) qui partage une IP flottante (ou plusieurs LB actifs annoncés par DNS / anycast). Une machine plus grosse reste un SPOF, et plus de serveurs ne servent à rien si l’entrée est coupée. En pratique, les LB managés du cloud (AWS ALB, GCP LB…) sont déjà redondants.',
       },
     },
     {
@@ -270,15 +270,15 @@ export const loadBalancing: Lesson = {
       short: 'Fiche',
       title: 'Fiche entretien',
       badge: 'À RETENIR',
-      body: ['L’essentiel de la répartition de charge, à réviser avant un entretien.'],
+      body: ['L’essentiel du load balancing, à réviser avant un entretien.'],
       cheatsheet: {
-        title: 'Répartition de charge',
+        title: 'Load balancing',
         sections: [
           {
             heading: 'Scaler',
             items: [
-              '**Vertical (scale up)** : machine plus grosse. Simple, mais plafond, coût et SPOF.',
-              '**Horizontal (scale out)** : plus de machines derrière un LB. Nécessite des serveurs **sans état**.',
+              '**Scale up** (montée en charge verticale) : machine plus grosse. Simple, mais plafond, coût et SPOF.',
+              '**Scale out** (montée en charge horizontale) : plus de machines derrière un **load balancer** (LB, répartiteur de charge). Nécessite des serveurs **stateless** (sans état).',
               'Garder une marge **N+1** : la ferme doit tenir la charge avec une machine en moins.',
             ],
           },
@@ -286,9 +286,9 @@ export const loadBalancing: Lesson = {
             heading: 'Algorithmes',
             items: [
               '**Round-robin** : chacun son tour. Serveurs et requêtes homogènes.',
-              '**Moins de connexions** : requêtes de durées très variables.',
-              '**Pondéré** : machines de capacités différentes.',
-              '**Hash (IP, clé)** : même client → même serveur (cache local, sessions collantes).',
+              '**Least connections** (moins de connexions) : requêtes de durées très variables.',
+              '**Weighted** (pondéré) : machines de capacités différentes.',
+              '**Hash (IP, clé)** : même client → même serveur (cache local, **sticky sessions**, sessions collantes).',
             ],
           },
           {
@@ -296,17 +296,17 @@ export const loadBalancing: Lesson = {
             items: [
               '**L4** (TCP/UDP) : rapide, ne lit pas le contenu.',
               '**L7** (HTTP) : route selon l’URL, les en-têtes, les cookies.',
-              'Les deux peuvent terminer TLS. Le LB lui-même peut devenir un goulot : on le double (actif-passif ou actif-actif).',
+              'Les deux peuvent terminer TLS. Le LB lui-même peut devenir un goulot : on le double (active-passive ou active-active).',
               'DNS / anycast pour répartir entre régions.',
             ],
           },
           {
             heading: 'Fiabilité',
             items: [
-              '**Health checks** actifs (`/health`) et passifs (erreurs observées).',
+              '**Health checks** (vérifications de santé) actifs (`/health`) et passifs (erreurs observées).',
               '**Connection draining** : finir les requêtes en cours avant de retirer un serveur.',
-              'LB redondant : paire actif/passif, IP flottante, ou service managé.',
-              'Sessions dans un **stockage partagé** (Redis) plutôt que collantes.',
+              'LB redondant : paire active-passive, IP flottante, ou service managé.',
+              'Sessions dans un **stockage partagé** (Redis) plutôt qu’en sticky sessions.',
             ],
           },
         ],
@@ -317,7 +317,7 @@ export const loadBalancing: Lesson = {
           },
           {
             q: 'Un de vos serveurs est deux fois plus lent que les autres. Quel algorithme choisir ?',
-            a: 'Un algorithme pondéré (poids proportionnel à la capacité). « Least connections » aide, car un serveur lent garde ses requêtes plus longtemps, mais à égalité il lui en envoie autant qu’aux autres. Le round-robin pur le surchargerait.',
+            a: 'Un algorithme weighted (pondéré : poids proportionnel à la capacité). Least connections aide, car un serveur lent garde ses requêtes plus longtemps, mais à égalité il lui en envoie autant qu’aux autres. Le round-robin pur le surchargerait.',
           },
           {
             q: 'Comment ajouter ou retirer un serveur sans couper de requêtes ?',

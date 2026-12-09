@@ -17,7 +17,7 @@ export const proximity: Lesson = {
   id: 'proximity',
   chapter: 'Données spécialisées',
   chapterIndex: 7,
-  title: 'La recherche de proximité',
+  title: 'La proximity search',
   summary: 'Trouver ce qui est autour de soi parmi des millions de points, sans calculer toutes les distances.',
   minutes: 13,
   level: 'Intermédiaire',
@@ -35,7 +35,7 @@ export const proximity: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Calculer la distance entre l’utilisateur et chacun des **5 millions** de restaurants, puis trier : des secondes par requête, et l’application en reçoit 10 000 par seconde.',
-        'Il faut un index qui réponde à la question « qu’y a-t-il **dans cette zone** ? » sans tout parcourir.',
+        'C’est la **proximity search** (recherche de proximité) : il faut un index qui réponde à la question « qu’y a-t-il **dans cette zone** ? » sans tout parcourir.',
       ],
       show: base,
       states: { db: { status: 'hot', badge: '5 M distances' } },
@@ -112,7 +112,7 @@ export const proximity: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Les chauffeurs d’une appli de VTC envoient leur position, par exemple toutes les **4 secondes** : 100 000 chauffeurs, 25 000 écritures par seconde. Inutile de les rendre durables : une position a 4 secondes de vie.',
-        'On les garde **en mémoire** (Redis `GEOADD` / `GEOSEARCH`, un ensemble trié indexé par geohash), on retire les positions trop anciennes (l’expiration de Redis s’applique à une clé entière, pas à un membre), et on ne stocke en base que les trajets.',
+        'On les garde **en mémoire** (Redis `GEOADD` / `GEOSEARCH`, un **sorted set** (ensemble trié) indexé par geohash), on retire les positions trop anciennes (le **TTL** de Redis, sa durée d’expiration, s’applique à une clé entière, pas à un membre), et on ne stocke en base que les trajets.',
       ],
       show: withGeo,
       labels: [{ id: 'l-geoadd', node: 'geo', text: 'GEOSEARCH chauffeurs FROMLONLAT 2.35 48.85 BYRADIUS 1 km', tone: 'code', dx: 0, dy: -110 }],
@@ -150,7 +150,7 @@ export const proximity: Lesson = {
       badge: 'À RETENIR',
       body: ['L’essentiel sur la proximité.'],
       cheatsheet: {
-        title: 'Recherche de proximité',
+        title: 'Proximity search (recherche de proximité)',
         sections: [
           {
             heading: 'Le problème',
@@ -172,7 +172,7 @@ export const proximity: Lesson = {
         questions: [
           {
             q: 'Comment trouverais-tu les chauffeurs disponibles à moins de 2 km ?',
-            a: 'Les positions sont en mémoire, indexées par geohash (Redis GEO), mises à jour toutes les quelques secondes, les positions périmées étant purgées. Je cherche dans la cellule de l’utilisateur et ses voisines, je calcule les distances exactes, je trie et je filtre les disponibles. Pour plus de volume, je répartis par région.',
+            a: 'Les positions sont en mémoire, indexées par geohash (Redis GEO), mises à jour toutes les quelques secondes, les positions périmées étant purgées. Je cherche dans la cellule de l’utilisateur et ses voisines, je calcule les distances exactes, je trie et je filtre les disponibles. Pour plus de volume, je fais du sharding par région.',
           },
           {
             q: 'Geohash ou quadtree ?',

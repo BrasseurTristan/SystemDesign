@@ -28,16 +28,16 @@ export const sqlNosql: Lesson = {
     nodes: [
       { id: 'app', shape: 'block', at: [-3, 1.5], icon: Server, title: 'App' },
       { id: 'sql', shape: 'cylinder', at: [5, -6], icon: Database, title: 'SQL', subtitle: 'PostgreSQL' },
-      { id: 'kv', shape: 'cylinder', at: [5, -1], icon: KeyRound, title: 'Clé-valeur', subtitle: 'Redis' },
-      { id: 'doc', shape: 'cylinder', at: [5, 4], icon: FileJson, title: 'Documents', subtitle: 'MongoDB' },
-      { id: 'wide', shape: 'cylinder', at: [5, 9], icon: Columns3, title: 'Colonnes larges', subtitle: 'Cassandra' },
+      { id: 'kv', shape: 'cylinder', at: [5, -1], icon: KeyRound, title: 'Key-value (clé-valeur)', subtitle: 'Redis' },
+      { id: 'doc', shape: 'cylinder', at: [5, 4], icon: FileJson, title: 'Document store (base documents)', subtitle: 'MongoDB' },
+      { id: 'wide', shape: 'cylinder', at: [5, 9], icon: Columns3, title: 'Wide-column (colonnes larges)', subtitle: 'Cassandra' },
     ],
     edges: STORES.map((id) => ({ id: `e-${id}`, from: 'app', to: id, via: [[1, 1.5], [1, Y[id]]] as [number, number][], arrow: 'both' as const })),
     labels: [],
   },
   objectives: [
     { text: 'Ce que garantit une base relationnelle (ACID)', atStep: 3 },
-    { text: 'Clé-valeur, documents, colonnes larges', atStep: 6 },
+    { text: 'Key-value, document store, wide-column', atStep: 6 },
     { text: 'Ce qu’on échange en quittant SQL', atStep: 7 },
     { text: 'Choisir selon le besoin', atStep: 8 },
   ],
@@ -55,10 +55,10 @@ export const sqlNosql: Lesson = {
     },
     {
       short: 'Relationnel',
-      title: 'Le relationnel : des tables et des jointures',
+      title: 'Le relationnel : des tables et des joins',
       badge: 'CONCEPT',
       body: [
-        'Les données sont rangées dans des **tables** au schéma fixe, reliées par des clés : `users`, `orders`, `order_items`. Le langage SQL permet de poser **n’importe quelle question**, même imprévue, grâce aux **jointures**.',
+        'Les données sont rangées dans des **tables** au schéma fixe, reliées par des clés : `users`, `orders`, `order_items`. Le langage SQL permet de poser **n’importe quelle question**, même imprévue, grâce aux **joins** (jointures).',
         'Le schéma est une contrainte, mais aussi une protection : la base refuse une commande sans client, un prix négatif, un e-mail en double.',
       ],
       show: only('sql'),
@@ -70,7 +70,7 @@ export const sqlNosql: Lesson = {
       title: 'Les transactions ACID',
       badge: 'À RETENIR',
       body: [
-        'Un virement débite un compte et en crédite un autre. **Atomicité** : les deux ou aucun. **Cohérence** : les contraintes restent vraies. **Isolation** : deux virements simultanés ne se mélangent pas. **Durabilité** : une fois confirmé, c’est écrit, même si le serveur s’éteint.',
+        'Un virement débite un compte et en crédite un autre. **Atomicity** (atomicité) : les deux ou aucun. **Consistency** (cohérence) : les contraintes restent vraies. **Isolation** : deux virements simultanés ne se mélangent pas. **Durability** (durabilité) : une fois confirmé, c’est écrit, même si le serveur s’éteint.',
         'C’est la grande force des bases relationnelles, et la raison pour laquelle on y range souvent l’argent.',
       ],
       show: only('sql'),
@@ -78,11 +78,11 @@ export const sqlNosql: Lesson = {
       packets: [{ path: ['app', 'sql', 'app'], kind: 'req', returnKind: 'hit', delay: 0, dur: 2 }],
     },
     {
-      short: 'Clé-valeur',
-      title: 'Clé-valeur : le plus simple et le plus rapide',
+      short: 'Key-value',
+      title: 'Key-value : le plus simple et le plus rapide',
       badge: 'CONCEPT',
       body: [
-        'Surtout deux opérations : `GET clé` / `SET clé valeur` (certains gardent les clés triées et lisent aussi par plage). Pas de requête par critère, pas de jointure. En échange, avec un clé-valeur en mémoire comme Redis, des lectures **sous la milliseconde**, et un partitionnement trivial par clé.',
+        'Un **key-value store** (base clé-valeur) offre surtout deux opérations : `GET clé` / `SET clé valeur` (certains gardent les clés triées et lisent aussi par plage). Pas de requête par critère, pas de join. En échange, avec un key-value store en mémoire comme Redis, des lectures **sous la milliseconde**, et un **partitioning** (partitionnement) trivial par clé.',
         'Parfait pour les sessions, les caches, les compteurs, les paniers. Inutilisable dès qu’on veut « tous les utilisateurs de Lyon ».',
       ],
       show: only('sql', 'kv'),
@@ -91,23 +91,23 @@ export const sqlNosql: Lesson = {
       metrics: [{ label: 'Lecture', value: 0.3, unit: 'ms', decimals: 1, tone: 'success' }],
     },
     {
-      short: 'Documents',
-      title: 'Documents : des objets entiers',
+      short: 'Document store',
+      title: 'Document store : des objets entiers',
       badge: 'CONCEPT',
       body: [
-        'Chaque enregistrement est un **document JSON**, avec ses champs imbriqués : un produit et ses variantes, un article et ses commentaires. On lit l’objet entier en une fois, sans jointure.',
-        'Le schéma est **souple** : un vélo a une taille de cadre, un casque un tour de tête. Les jointures (`$lookup` dans MongoDB) et les transactions entre documents existent mais coûtent plus cher : on regroupe dans un document ce qu’on lit ensemble. C’est de la **dénormalisation** : une donnée copiée à plusieurs endroits doit être mise à jour partout.',
+        'Dans un **document store** (base documents), chaque enregistrement est un **document JSON**, avec ses champs imbriqués : un produit et ses variantes, un article et ses commentaires. On lit l’objet entier en une fois, sans join.',
+        'Le schéma est **souple** : un vélo a une taille de cadre, un casque un tour de tête. Les joins (`$lookup` dans MongoDB) et les transactions entre documents existent mais coûtent plus cher : on regroupe dans un document ce qu’on lit ensemble. C’est de la **denormalization** (dénormalisation) : une donnée copiée à plusieurs endroits doit être mise à jour partout.',
       ],
       show: only('sql', 'kv', 'doc'),
       labels: [{ id: 'l-doc', node: 'doc', text: '{ "nom": "Vélo", "cadre": "M", "variantes": [...] }', tone: 'code', dx: 0, dy: 95 }],
       packets: [call('doc', 0), call('doc', 0.8)],
     },
     {
-      short: 'Colonnes larges',
-      title: 'Colonnes larges : écrire énormément',
+      short: 'Wide-column',
+      title: 'Wide-column : écrire énormément',
       badge: 'CONCEPT',
       body: [
-        'Cassandra ou ScyllaDB rangent les lignes par **clé de partition**, triées à l’intérieur par une **clé de tri** : `(capteur_id) → mesures triées par date`. Les écritures sont séquentielles sur disque, et le débit grandit avec le nombre de machines : en 2011, Netflix a dépassé **un million d’écritures par seconde** sur 288 nœuds.',
+        'Les bases **wide-column** (colonnes larges) comme Cassandra ou ScyllaDB rangent les lignes par **partition key** (clé de partition), triées à l’intérieur par une **sort key** (clé de tri) : `(capteur_id) → mesures triées par date`. Les écritures sont séquentielles sur disque, et le débit grandit avec le nombre de machines : en 2011, Netflix a dépassé **un million d’écritures par seconde** sur 288 nœuds.',
         'Contrepartie : on conçoit la table **pour une requête précise**. Une question imprévue (« les capteurs au-dessus de 40 °C ») n’a pas de réponse efficace.',
       ],
       show: all,
@@ -119,8 +119,8 @@ export const sqlNosql: Lesson = {
       title: 'Ce qu’on échange vraiment',
       badge: 'À RETENIR',
       body: [
-        'Les bases NoSQL ont souvent été conçues pour se **répartir sur beaucoup de machines** dès le départ. Pour y arriver, elles ont renoncé à une partie de ce qui est difficile à distribuer : **jointures**, **transactions** larges, requêtes libres. Beaucoup privilégient la disponibilité et une cohérence **à terme** (on parle de BASE, par opposition à ACID).',
-        'Le relationnel sait aussi se répartir (répliques, sharding, Vitess, CockroachDB…), avec plus d’efforts. Le vrai choix : **la souplesse des requêtes et la cohérence**, ou **un modèle taillé pour un accès précis à très grande échelle**.',
+        'Les bases NoSQL ont souvent été conçues pour se **répartir sur beaucoup de machines** dès le départ. Pour y arriver, elles ont renoncé à une partie de ce qui est difficile à distribuer : **joins**, **transactions** larges, requêtes libres. Beaucoup privilégient la disponibilité et une **eventual consistency** (cohérence à terme) : on parle de BASE, par opposition à ACID.',
+        'Le relationnel sait aussi se répartir (**replicas** (répliques), sharding, Vitess, CockroachDB…), avec plus d’efforts. Le vrai choix : **la souplesse des requêtes et la cohérence**, ou **un modèle taillé pour un accès précis à très grande échelle**.',
       ],
       show: all,
       packets: STORES.map((s, i) => call(s, i * 0.4)),
@@ -130,7 +130,7 @@ export const sqlNosql: Lesson = {
       title: 'Une base par besoin ?',
       badge: 'ASTUCE',
       body: [
-        'Une grande application utilise souvent plusieurs bases, chacune pour ce qu’elle fait bien : c’est la **persistance polyglotte**.',
+        'Une grande application utilise souvent plusieurs bases, chacune pour ce qu’elle fait bien : c’est la **polyglot persistence** (persistance polyglotte).',
         'Mais chaque base est un système de plus à sauvegarder, surveiller et maîtriser. Conseil d’entretien : **partir de PostgreSQL**, et justifier chaque autre base par un besoin chiffré (débit, latence, forme des données).',
       ],
       show: all,
@@ -145,7 +145,7 @@ export const sqlNosql: Lesson = {
       show: all,
       quiz: {
         question: 'Tu conçois une application de **réservation de places de concert** : il ne faut jamais vendre deux fois la même place. Quelle base pour les réservations ?',
-        choices: ['Un clé-valeur en mémoire', 'Une base relationnelle avec transactions', 'Une base à colonnes larges', 'Des fichiers JSON dans un stockage objet'],
+        choices: ['Un key-value store en mémoire', 'Une base relationnelle avec transactions', 'Une base wide-column', 'Des fichiers JSON dans un object storage'],
         answer: 1,
         explanation:
           'Réserver une place, c’est vérifier qu’elle est libre et la marquer prise, de façon atomique, même avec des milliers d’acheteurs simultanés. Une transaction avec une contrainte d’unicité (ou un verrou sur la ligne) le garantit simplement.',
@@ -169,18 +169,18 @@ export const sqlNosql: Lesson = {
           {
             heading: 'Relationnel',
             items: [
-              'Schéma, jointures, requêtes libres, **ACID**.',
+              'Schéma, joins (jointures), requêtes libres, **ACID**.',
               'Argent, réservations, inventaire, tout ce qui a des relations fortes.',
-              'Se répartit avec répliques, partitionnement, ou NewSQL.',
+              'Se répartit avec replicas (répliques), partitioning (partitionnement), ou NewSQL.',
             ],
           },
           {
             heading: 'NoSQL',
             items: [
-              '**Clé-valeur** : sessions, cache, compteurs. Accès par clé uniquement.',
-              '**Documents** : objets imbriqués, schéma souple (catalogue, contenus).',
-              '**Colonnes larges** : écritures massives, requêtes prévues (séries temporelles, messages).',
-              '**Graphe** : relations à plusieurs sauts (recommandations, fraude).',
+              '**Key-value** (clé-valeur) : sessions, cache, compteurs. Accès par clé uniquement.',
+              '**Document store** (base documents) : objets imbriqués, schéma souple (catalogue, contenus).',
+              '**Wide-column** (colonnes larges) : écritures massives, requêtes prévues (time series, messages).',
+              '**Graph database** (base orientée graphe) : relations à plusieurs sauts (recommandations, fraude).',
             ],
           },
           {
@@ -196,10 +196,10 @@ export const sqlNosql: Lesson = {
         questions: [
           {
             q: 'Pourquoi ne pas tout mettre dans MongoDB ?',
-            a: 'On peut, mais les jointures (`$lookup`) sont moins naturelles, il n’y a pas de clés étrangères, et les transactions entre documents restent plus coûteuses. Si les données sont très reliées (commandes, clients, paiements), on finit par recoder dans l’application ce que SQL faisait gratuitement.',
+            a: 'On peut, mais les joins (`$lookup`) sont moins naturels, il n’y a pas de **foreign keys** (clés étrangères), et les transactions entre documents restent plus coûteuses. Si les données sont très reliées (commandes, clients, paiements), on finit par recoder dans l’application ce que SQL faisait gratuitement.',
           },
           {
-            q: 'Qu’est-ce que la persistance polyglotte ?',
+            q: 'Qu’est-ce que la polyglot persistence (persistance polyglotte) ?',
             a: 'Utiliser plusieurs bases dans un même système, chacune pour le besoin qu’elle sert le mieux : PostgreSQL pour les commandes, Redis pour les sessions, Elasticsearch pour la recherche. On la justifie par des besoins chiffrés, car chaque base ajoute un coût d’exploitation.',
           },
         ],

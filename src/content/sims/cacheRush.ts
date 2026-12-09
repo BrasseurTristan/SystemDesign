@@ -146,7 +146,7 @@ export function simulateCacheRush(config: SimConfig): SimResult {
     {
       label: 'Aucune base au-dessus de 80 %',
       ok: maxLoad <= 0.8,
-      detail: `pic à ${Math.round(maxLoad * 100)} % (${maxNode === 'db' ? 'base principale' : 'réplica ' + maxNode.slice(1)})`,
+      detail: `pic à ${Math.round(maxLoad * 100)} % (${maxNode === 'db' ? 'base principale' : 'replica ' + maxNode.slice(1)})`,
     },
     { label: 'Latence p95 ≤ 50 ms', ok: p95 <= 50, detail: `p95 = ${Math.round(p95)} ms` },
     { label: 'Données périmées ≤ 1 %', ok: stalePct <= 1, detail: `${stalePct.toFixed(1)} % des lectures` },
@@ -176,16 +176,16 @@ function cacheInsight(o: {
 }): string {
   const hr = `${Math.round(o.hitRate * 100)} %`
   if (o.pass)
-    return `Ça tient ! ${hr} des lectures sont servies par le cache, et l’invalidation à l’écriture garantit qu’on ne sert pas de vieux prix.${o.replicas ? ' Les réplicas ajoutent de la marge… mais attention au retard de réplication.' : ''}`
+    return `Ça tient ! ${hr} des lectures sont servies par le cache, et l’invalidation à l’écriture garantit qu’on ne sert pas de vieux prix.${o.replicas ? ' Les replicas ajoutent de la marge… mais attention au replication lag.' : ''}`
   if (!o.hasCache && o.replicas)
-    return 'Les réplicas répartissent les lectures, mais chacun en reçoit encore trop : ajouter des bases coûte cher et ne règle pas le problème de fond. Les mêmes produits sont lus encore et encore : c’est exactement le cas où un cache brille.'
+    return 'Les replicas répartissent les lectures, mais chacun en reçoit encore trop : ajouter des bases coûte cher et ne règle pas le problème de fond. Les mêmes produits sont lus encore et encore : c’est exactement le cas où un cache brille.'
   if (!o.hasCache) return 'Chaque lecture frappe la base : 100 lectures/s pour 45 de capacité. Elle s’écroule.'
   if (o.maxLoad > 0.8 && o.ttl <= 2)
     return `Avec un TTL de 2 s, les entrées expirent avant d’être réutilisées : seulement ${hr} de hits. La base reçoit encore trop de lectures.`
   if (o.stalePct > 1 && !o.invalidate)
     return `Le cache soulage la base (${hr} de hits) mais sert des prix périmés : quand un produit change, l’ancienne valeur reste en cache jusqu’à expiration du TTL. Invalide l’entrée à chaque écriture.`
   if (o.stalePct > 1 && o.replicas)
-    return 'Piège classique : après une écriture, le cache est vidé, la lecture suivante part sur un réplica… qui n’a pas encore reçu la mise à jour. Le cache se remplit alors avec l’ancienne valeur. Retire les réplicas, ou lis la base principale juste après une écriture.'
+    return 'Piège classique : après une écriture, le cache est vidé, la lecture suivante part sur une replica… qui n’a pas encore reçu la mise à jour. Le cache se remplit alors avec l’ancienne valeur. Retire les replicas, ou lis la base principale juste après une écriture.'
   return 'Presque ! Regarde quelle vérification échoue et ajuste le TTL ou les pièces.'
 }
 
@@ -206,14 +206,14 @@ export const cacheRush: SandboxScenario = {
   title: 'Construis-le : la base des soldes',
   situation: [
     'Une boutique en ligne : **100 lectures/s** de fiches produit, et **5 mises à jour de prix/s**. Quelques produits vedettes concentrent l’essentiel des lectures.',
-    'La base principale tient **45 opérations/s**. Tu peux poser un **cache** à côté du serveur, et jusqu’à deux **réplicas** de lecture (45 lectures/s chacun, avec 1 s de retard).',
+    'La base principale tient **45 opérations/s**. Tu peux poser un **cache** à côté du serveur, et jusqu’à deux **read replicas** (réplicas de lecture : 45 lectures/s chacun, avec 1 s de **replication lag**, retard de réplication).',
     'Règle aussi le **TTL** du cache et ce qu’on fait quand un prix change.',
     'Ta mission : aucune base au-dessus de 80 %, une latence p95 sous 50 ms, et presque aucun prix périmé (≤ 1 %). Les mesures commencent après 5 s, le temps que le cache se remplisse.',
   ],
   goal: 'Base ≤ 80 %, p95 ≤ 50 ms et ≤ 1 % de lectures périmées.',
   fixedNodes: [
     { id: 'app', shape: 'block', at: [0, 2], color: 'sky', icon: Server, title: 'App' },
-    { id: 'db', shape: 'cylinder', at: [7, 2], color: 'lilac', icon: Database, title: 'BDD' },
+    { id: 'db', shape: 'cylinder', at: [7, 2], color: 'lilac', icon: Database, title: 'Database (base)' },
   ],
   labels: [],
   slots: [
@@ -223,12 +223,12 @@ export const cacheRush: SandboxScenario = {
   ],
   pieces: [
     { id: 'cache', name: 'Cache', icon: Zap, color: 'rose', shape: 'block', count: 1, title: 'Cache' },
-    { id: 'replica', name: 'Réplica', icon: Copy, color: 'lilac', shape: 'cylinder', count: 2, title: 'Réplica' },
+    { id: 'replica', name: 'Read replica', icon: Copy, color: 'lilac', shape: 'cylinder', count: 2, title: 'Read replica (réplique de lecture)' },
   ],
   settings: [
     {
       id: 'ttl',
-      label: 'Durée de vie (TTL)',
+      label: 'TTL (durée de vie)',
       default: '2s',
       options: [
         { value: '2s', label: '2 s' },
@@ -248,7 +248,7 @@ export const cacheRush: SandboxScenario = {
   ],
   edges: cacheEdges,
   metrics: [
-    { key: 'hit', label: 'Taux de hit', unit: '%' },
+    { key: 'hit', label: 'Hit ratio', unit: '%' },
     { key: 'dbload', label: 'Charge base', unit: '%', danger: (v) => v > 80 },
     { key: 'stale', label: 'Périmées', unit: '%', danger: (v) => v > 1 },
   ],

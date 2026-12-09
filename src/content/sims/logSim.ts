@@ -56,9 +56,9 @@ export function simulateLog(config: SimConfig): SimResult {
   }
 
   const checks = [
-    { label: 'Retard ≤ 5 000 événements', ok: lag <= 5, detail: many ? 'trois consommateurs se partagent 12 partitions' : `une partition, un seul lecteur : ${Math.round(lag)} k événements en retard` },
+    { label: 'Consumer lag ≤ 5 000 événements', ok: lag <= 5, detail: many ? 'trois consumers se partagent 12 partitions' : `une partition, un seul lecteur : ${Math.round(lag)} k événements en retard` },
     { label: 'Les événements d’une commande restent dans l’ordre', ok: !disorder, detail: disorder ? `${Math.round(misordered)} commandes traitées dans le désordre` : many ? 'toute une commande va dans la même partition' : 'une seule partition : ordre total' },
-    { label: 'Aucun événement perdu au redémarrage', ok: !loses, detail: loses ? 'position enregistrée avant le traitement : 1 800 événements sautés' : 'position enregistrée après : rien de perdu, quelques-uns rejoués' },
+    { label: 'Aucun événement perdu au redémarrage', ok: !loses, detail: loses ? 'offset enregistré avant le traitement : 1 800 événements sautés' : 'offset enregistré après : rien de perdu, quelques-uns rejoués' },
   ]
   const pass = checks.every((c) => c.ok)
   return { duration: DURATION, frames, events, checks, pass, insight: logInsight(partitions, key, commit, pass) }
@@ -66,13 +66,13 @@ export function simulateLog(config: SimConfig): SimResult {
 
 function logInsight(partitions: string, key: string, commit: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Les 12 partitions se répartissent entre les consommateurs, la clé de partition garde chaque commande dans le même ordre, et la position n’est enregistrée qu’après traitement : un redémarrage rejoue quelques événements, n’en perd aucun.'
+    return 'Ça tient ! Les 12 partitions se répartissent entre les consumers, la partition key garde chaque commande dans le même ordre, et l’offset n’est enregistré qu’après traitement : un redémarrage rejoue quelques événements, n’en perd aucun.'
   if (partitions === '1')
-    return 'Dans un groupe de consommateurs, une partition n’est lue que par un seul membre : il traite 2 500 événements par seconde quand il en arrive 10 000. Ajouter des consommateurs ne sert à rien sans plus de partitions.'
+    return 'Dans un consumer group, une partition n’est lue que par un seul membre : il traite 2 500 événements par seconde quand il en arrive 10 000. Ajouter des consumers ne sert à rien sans plus de partitions.'
   if (key === 'random')
     return 'Sans clé, les événements d’une même commande se dispersent entre partitions, lues en parallèle : « payée » peut passer avant « créée ». L’ordre n’est garanti que dans une partition : partitionne par identifiant de commande.'
   if (commit === 'before')
-    return 'Le consommateur enregistre sa position avant d’avoir traité les événements : quand il redémarre, il reprend après des événements jamais traités. Enregistre la position après, et rends le traitement idempotent.'
+    return 'Le consumer enregistre son offset avant d’avoir traité les événements : quand il redémarre, il reprend après des événements jamais traités. Enregistre l’offset après, et rends le traitement idempotent.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -83,19 +83,19 @@ const edges = (): IsoEdge[] => [
 
 export const logNodes = [
   { id: 'shop', shape: 'block' as const, at: [-10, 2] as [number, number], icon: ShoppingCart, title: 'Commandes' },
-  { id: 'log', shape: 'slab' as const, at: [-4, 2] as [number, number], icon: ScrollText, title: 'Journal' },
-  ...CONSUMERS.map((c, i) => ({ id: c, shape: 'block' as const, at: [6, CY[c]] as [number, number], icon: Cpu, title: `Consommateur ${i + 1}` })),
+  { id: 'log', shape: 'slab' as const, at: [-4, 2] as [number, number], icon: ScrollText, title: 'Event log (journal)' },
+  ...CONSUMERS.map((c, i) => ({ id: c, shape: 'block' as const, at: [6, CY[c]] as [number, number], icon: Cpu, title: `Consumer ${i + 1} (consommateur)` })),
 ]
 
 export const logSim: SandboxScenario = {
   id: 'log',
-  title: 'Construis-le : le journal des commandes',
+  title: 'Construis-le : l’event log des commandes',
   situation: [
-    'Chaque commande produit des événements (`créée`, `payée`, `expédiée`) : **10 000 par seconde** au pic. Un consommateur en traite 2 500 par seconde et par partition.',
-    'Les événements d’une même commande doivent être traités **dans l’ordre**. À t = 9 s, un consommateur **redémarre**.',
-    'Choisis le nombre de partitions, la clé de partition et le moment où le consommateur enregistre sa position.',
+    'Chaque commande produit des événements (`créée`, `payée`, `expédiée`) : **10 000 par seconde** au pic. Un **consumer** (consommateur) en traite 2 500 par seconde et par partition.',
+    'Les événements d’une même commande doivent être traités **dans l’ordre**. À t = 9 s, un consumer **redémarre**.',
+    'Choisis le nombre de partitions, la **partition key** (clé de partition) et le moment où le consumer enregistre son **offset** (position).',
   ],
-  goal: 'Retard ≤ 5 000, ordre respecté par commande, aucun événement perdu.',
+  goal: 'Consumer lag ≤ 5 000, ordre respecté par commande, aucun événement perdu.',
   fixedNodes: logNodes,
   slots: [],
   pieces: [],
@@ -106,12 +106,12 @@ export const logSim: SandboxScenario = {
       default: '1',
       options: [
         { value: '1', label: '1 partition' },
-        { value: '12', label: '12 partitions', hint: 'Réparties entre 3 consommateurs.' },
+        { value: '12', label: '12 partitions', hint: 'Réparties entre 3 consumers.' },
       ],
     },
     {
       id: 'key',
-      label: 'Clé de partition',
+      label: 'Partition key',
       default: 'random',
       options: [
         { value: 'random', label: 'Aucune (au hasard)' },
@@ -120,21 +120,21 @@ export const logSim: SandboxScenario = {
     },
     {
       id: 'commit',
-      label: 'Enregistrer la position',
+      label: 'Enregistrer l’offset',
       default: 'before',
       options: [
         { value: 'before', label: 'À la lecture' },
-        { value: 'after', label: 'Après le traitement', hint: 'Au moins une fois : le traitement doit être idempotent.' },
+        { value: 'after', label: 'Après le traitement', hint: 'At-least-once (au moins une fois) : le traitement doit être idempotent.' },
       ],
     },
   ],
   edges,
   metrics: [
-    { key: 'lag', label: 'Retard', unit: 'k', danger: (v) => v > 5 },
+    { key: 'lag', label: 'Consumer lag', unit: 'k', danger: (v) => v > 5 },
     { key: 'order', label: 'Désordre', unit: '', danger: (v) => v > 0 },
     { key: 'lost', label: 'Perdus', unit: '', danger: (v) => v > 0 },
   ],
   simulate: simulateLog,
   speed: 1,
-  hints: ['Combien de consommateurs d’un même groupe peuvent lire une partition à la fois ?', 'Où l’ordre des événements est-il garanti ?'],
+  hints: ['Combien de consumers d’un même consumer group peuvent lire une partition à la fois ?', 'Où l’ordre des événements est-il garanti ?'],
 }

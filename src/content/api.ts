@@ -8,15 +8,15 @@ export const api: Lesson = {
   chapter: 'Fondamentaux',
   chapterIndex: 1,
   title: 'Concevoir une API',
-  summary: 'Un contrat clair, une pagination qui tient la charge, et des relances qui ne débitent pas deux fois.',
+  summary: 'Un contrat clair, une pagination qui tient la charge, et des retries (nouvelles tentatives) qui ne débitent pas deux fois.',
   minutes: 12,
   level: 'Débutant',
   scene: {
     nodes: [
       { id: 'client', shape: 'laptop', at: [-7, 2] },
-      { id: 'gateway', shape: 'block', at: [-1, 2], icon: DoorOpen, title: 'API', subtitle: 'passerelle', size: 1, height: 1 },
+      { id: 'gateway', shape: 'block', at: [-1, 2], icon: DoorOpen, title: 'API', subtitle: 'gateway', size: 1, height: 1 },
       { id: 'svc', shape: 'block', at: [5, 2], icon: Server, title: 'Commandes' },
-      { id: 'db', shape: 'cylinder', at: [5, -4.5], icon: Database, title: 'BDD' },
+      { id: 'db', shape: 'cylinder', at: [5, -4.5], icon: Database, title: 'Database (base)' },
     ],
     edges: [
       { id: 'e-client-gateway', from: 'client', to: 'gateway', arrow: 'both' },
@@ -27,9 +27,9 @@ export const api: Lesson = {
   },
   objectives: [
     { text: 'Ressources, verbes et codes HTTP', atStep: 2 },
-    { text: 'Paginer par curseur plutôt que par offset', atStep: 4 },
+    { text: 'La cursor pagination plutôt que l’offset', atStep: 4 },
     { text: 'Rendre une opération rejouable (Idempotency-Key)', atStep: 6 },
-    { text: 'Versionner et limiter le débit', atStep: 8 },
+    { text: 'Versionner et faire du rate limiting', atStep: 8 },
   ],
   steps: [
     {
@@ -79,11 +79,11 @@ export const api: Lesson = {
       metrics: [{ label: 'Page 500 (exemple)', value: 380, unit: 'ms', tone: 'danger' }],
     },
     {
-      short: 'Curseur',
-      title: 'Paginer avec un curseur',
+      short: 'Cursor',
+      title: 'La cursor pagination',
       badge: 'ASTUCE',
       body: [
-        'À la place, la réponse renvoie un **curseur** : l’identifiant du dernier élément vu. La page suivante demande « ce qui vient après » : `?after=ord_8f3a&limit=20`.',
+        'À la place, la réponse renvoie un **cursor** (curseur) : l’identifiant du dernier élément vu. C’est la **cursor pagination** (pagination par curseur). La page suivante demande « ce qui vient après » : `?after=ord_8f3a&limit=20`.',
         'La base saute directement au bon endroit grâce à l’index (`WHERE id < \'ord_8f3a\' ORDER BY id DESC LIMIT 20`) : la page 500 est aussi rapide que la page 1, et les insertions ne décalent plus rien.',
         'Le prix : on ne peut plus sauter directement « à la page 37 ». Pour un fil ou un historique, personne ne le demande.',
       ],
@@ -111,13 +111,13 @@ export const api: Lesson = {
       ],
     },
     {
-      short: 'Idempotence',
-      title: 'Rendre la relance sans danger',
+      short: 'Idempotency',
+      title: 'Rendre le retry sans danger',
       badge: 'CONCEPT',
       body: [
         'Une opération est **idempotente** si la rejouer donne le même résultat. `GET`, `PUT` et `DELETE` le sont par nature ; `POST` ne l’est pas.',
-        'Pour `POST /payments`, le client génère une clé unique et l’envoie dans un en-tête `Idempotency-Key: 7c1e…`. Le serveur enregistre la clé avec la réponse.',
-        'Si la même clé revient, le serveur **ne débite pas une deuxième fois** : il renvoie la réponse déjà enregistrée. La relance devient sans risque.',
+        'Pour `POST /payments`, le client génère une **idempotency key** (clé d’idempotence) unique et l’envoie dans un en-tête `Idempotency-Key: 7c1e…`. Le serveur enregistre la clé avec la réponse.',
+        'Si la même clé revient, le serveur **ne débite pas une deuxième fois** : il renvoie la réponse déjà enregistrée. Le retry devient sans risque.',
       ],
       show: all,
       states: { svc: { status: 'ok', badge: 'clé déjà vue' } },
@@ -147,12 +147,12 @@ export const api: Lesson = {
       ],
     },
     {
-      short: 'Débit',
-      title: 'Limiter le débit',
+      short: 'Rate limit',
+      title: 'Le rate limiting',
       badge: 'CONCEPT',
       body: [
         'Un client buggé qui boucle, ou un robot, peut envoyer des milliers de requêtes par seconde et faire tomber le service pour tout le monde.',
-        'La passerelle applique un **rate limit** par client : par exemple un **seau à jetons** de 100 jetons, rechargé de 10 par seconde. Chaque requête consomme un jeton ; seau vide, réponse `429 Too Many Requests` avec `Retry-After`.',
+        'L’**API gateway** (passerelle d’API) applique un **rate limit** (limite de débit) par client : par exemple un **token bucket** (seau à jetons) de 100 tokens, rechargé de 10 par seconde. Chaque requête consomme un token ; bucket vide, réponse `429 Too Many Requests` avec `Retry-After`.',
         'Le service derrière reste protégé, et les autres clients ne voient rien.',
       ],
       show: all,
@@ -164,7 +164,7 @@ export const api: Lesson = {
     },
     {
       short: 'Quiz 1',
-      title: 'À toi : idempotence',
+      title: 'À toi : l’idempotency',
       badge: 'QUIZ',
       body: ['Le client a eu un timeout. Que peut-il rejouer sans précaution ?'],
       show: all,
@@ -173,7 +173,7 @@ export const api: Lesson = {
         choices: ['GET et POST', 'GET, PUT et DELETE', 'POST et PATCH', 'Toutes, si le serveur est bien codé'],
         answer: 1,
         explanation:
-          '`GET` ne change rien, `PUT` remplace par la même valeur, `DELETE` supprime une ressource déjà supprimée : rejouer ne change pas l’état final sur le serveur (RFC 9110). `POST` crée à chaque appel, d’où la clé d’idempotence.',
+          '`GET` ne change rien, `PUT` remplace par la même valeur, `DELETE` supprime une ressource déjà supprimée : rejouer ne change pas l’état final sur le serveur (RFC 9110). `POST` crée à chaque appel, d’où l’idempotency key.',
       },
     },
     {
@@ -183,16 +183,16 @@ export const api: Lesson = {
       body: ['Un cas d’entretien classique.'],
       show: all,
       quiz: {
-        question: 'Tu conçois le **fil d’actualité** d’un réseau social : nouveaux posts en continu, défilement infini. Quelle pagination ?',
+        question: 'Tu conçois le **news feed** (fil d’actualité) d’un réseau social : nouveaux posts en continu, défilement infini. Quelle pagination ?',
         choices: [
           'Offset et limit, c’est le plus simple',
-          'Un curseur (après tel identifiant ou telle date)',
+          'Un cursor (après tel identifiant ou telle date)',
           'Renvoyer tout le fil d’un coup',
           'Numéros de page avec un cache',
         ],
         answer: 1,
         explanation:
-          'Le fil reçoit sans arrêt de nouveaux éléments : avec un offset, tout se décale et on voit des doublons, et les pages lointaines coûtent cher. Le curseur reste stable et utilise l’index.',
+          'Le fil reçoit sans arrêt de nouveaux éléments : avec un offset, tout se décale et on voit des doublons, et les pages lointaines coûtent cher. Le cursor reste stable et utilise l’index.',
       },
     },
     {
@@ -215,16 +215,16 @@ export const api: Lesson = {
             heading: 'Pagination',
             items: [
               '**Offset** : simple, saut de page possible, lent en profondeur, instable si insertions.',
-              '**Curseur** : rapide et stable, idéal pour fils et historiques.',
+              '**Cursor pagination** (pagination par curseur) : rapide et stable, idéal pour fils et historiques.',
               'Toujours une **limite maximale** côté serveur.',
             ],
           },
           {
             heading: 'Fiabilité',
             items: [
-              'Relances avec **backoff exponentiel + jitter**.',
-              '**Idempotency-Key** pour les `POST` sensibles (paiement, commande).',
-              '**Rate limiting** (seau à jetons) → `429` + `Retry-After`.',
+              '**Retries** (nouvelles tentatives) avec **exponential backoff** (attente exponentielle) + **jitter**.',
+              '**Idempotency key** (clé d’idempotence, en-tête `Idempotency-Key`) pour les `POST` sensibles (paiement, commande).',
+              '**Rate limiting** (limitation de débit) par **token bucket** (seau à jetons) → `429` + `Retry-After`.',
             ],
           },
           {
@@ -239,7 +239,7 @@ export const api: Lesson = {
         questions: [
           {
             q: 'Comment éviter de débiter deux fois un client qui réessaie ?',
-            a: 'Le client génère une clé d’idempotence unique par paiement et l’envoie avec la requête. Le serveur stocke (clé → résultat) de manière atomique avec le débit ; si la clé revient, il renvoie le résultat stocké sans redébiter. Les clés finissent par expirer : chez Stripe, elles peuvent être purgées au bout de 24 h.',
+            a: 'Le client génère une idempotency key unique par paiement et l’envoie avec la requête. Le serveur stocke (clé → résultat) de manière atomique avec le débit ; si la clé revient, il renvoie le résultat stocké sans redébiter. Les clés finissent par expirer : chez Stripe, elles peuvent être purgées au bout de 24 h.',
           },
           {
             q: 'REST, GraphQL ou gRPC ?',

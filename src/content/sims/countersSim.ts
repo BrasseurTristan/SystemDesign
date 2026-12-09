@@ -25,7 +25,7 @@ export function simulateCounters(config: SimConfig): SimResult {
   let k = 0
   for (let t = 0; t < DURATION - 1e-9; t += DT) {
     const badges: SimFrame['badges'] = {}
-    if (hotLoad > 1) badges.db = { text: 'ligne de la vidéo verrouillée', status: 'hot' }
+    if (hotLoad > 1) badges.db = { text: 'row lock sur la vidéo', status: 'hot' }
     else badges.db = { text: '1 écriture/s par vidéo', status: 'ok' }
     badges.redis = { text: `${memGb >= 1 ? `${memGb} Go` : `${Math.round(memGb * 1000)} Mo`} de visiteurs`, status: memGb > MAX_MEM_GB ? 'hot' : 'ok' }
     frames.push({
@@ -57,13 +57,13 @@ export function simulateCounters(config: SimConfig): SimResult {
 
 function countersInsight(views: string, unique: string, top: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Les vues s’additionnent en mémoire et partent en base une fois par seconde. Un HyperLogLog estime les visiteurs uniques à ~1 % près dans 12 Ko au plus. Et l’ensemble trié garde le classement à jour à chaque vue : lire le top 100 ne coûte rien.'
+    return 'Ça tient ! Les vues s’additionnent en mémoire et partent en base une fois par seconde. Un HyperLogLog estime les visiteurs uniques à ~1 % près dans 12 Ko au plus. Et le sorted set garde le leaderboard à jour à chaque vue : lire le top 100 ne coûte rien.'
   if (views === 'row')
-    return '10 000 vues par seconde sur la même vidéo, c’est 10 000 UPDATE sur la même ligne : ils attendent tous le même verrou. Additionne en mémoire et écris par lots.'
+    return '10 000 vues par seconde sur la même vidéo, c’est 10 000 UPDATE sur la même ligne, une hot row (ligne chaude) : ils attendent tous le même lock (verrou). Additionne en mémoire et écris en batch.'
   if (unique === 'set')
     return 'Garder chaque identifiant de visiteur pour chaque vidéo demande 48 Go par jour. Un HyperLogLog estime le nombre d’éléments distincts avec une erreur standard de 0,81 % dans 12 Ko au plus (Redis).'
   if (top === 'sql')
-    return 'Trier 10 millions de vidéos à chaque affichage du classement prend ici près d’une seconde. Un ensemble trié (sorted set) maintient l’ordre à chaque incrément.'
+    return 'Trier 10 millions de vidéos à chaque affichage du leaderboard prend ici près d’une seconde. Un sorted set (ensemble trié) maintient l’ordre à chaque incrément.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -79,17 +79,17 @@ export const countersNodes = [
   { id: 'users', shape: 'laptop' as const, at: [-12, -5] as [number, number] },
   { id: 'board', shape: 'laptop' as const, at: [-12, 7] as [number, number] },
   { id: 'api', shape: 'block' as const, at: [-4, 1.5] as [number, number], icon: Server, title: 'API' },
-  { id: 'redis', shape: 'block' as const, at: [3, -4] as [number, number], icon: MemoryStick, title: 'Redis', subtitle: 'en mémoire' },
-  { id: 'db', shape: 'cylinder' as const, at: [3, 6] as [number, number], icon: Database, title: 'Base', subtitle: 'vidéos' },
+  { id: 'redis', shape: 'block' as const, at: [3, -4] as [number, number], icon: MemoryStick, title: 'Redis', subtitle: 'in-memory' },
+  { id: 'db', shape: 'cylinder' as const, at: [3, 6] as [number, number], icon: Database, title: 'Database (base)', subtitle: 'vidéos' },
 ]
 
 export const countersSim: SandboxScenario = {
   id: 'counters',
-  title: 'Construis-le : vues, visiteurs et classement',
+  title: 'Construis-le : vues, visiteurs et leaderboard',
   situation: [
     'La plateforme reçoit **50 000 vues par seconde**, dont **20 %** sur la vidéo du moment. Dans cet exercice, une seule ligne de la base supporte ~2 000 mises à jour par seconde.',
-    'Il faut afficher le nombre de **visiteurs uniques** du jour (200 millions de personnes), et un **top 100** en direct, consulté sans arrêt.',
-    'Choisis comment compter les vues, les visiteurs, et tenir le classement.',
+    'Il faut afficher le nombre de **visiteurs uniques** du jour (200 millions de personnes), et un **leaderboard** (classement) **top 100** en direct, consulté sans arrêt.',
+    'Choisis comment compter les vues, les visiteurs, et tenir le leaderboard.',
   ],
   goal: 'La base tient, ≤ 1 Go pour les visiteurs, top 100 ≤ 20 ms.',
   fixedNodes: countersNodes,
@@ -106,7 +106,7 @@ export const countersSim: SandboxScenario = {
       default: 'row',
       options: [
         { value: 'row', label: 'UPDATE vues = vues + 1', hint: 'À chaque vue.' },
-        { value: 'batch', label: 'Compteur en mémoire, écrit par lots', hint: 'INCR, puis une écriture par seconde.' },
+        { value: 'batch', label: 'Compteur en mémoire, en batch writes (écritures par lots)', hint: 'INCR, puis une écriture par seconde.' },
       ],
     },
     {
@@ -120,17 +120,17 @@ export const countersSim: SandboxScenario = {
     },
     {
       id: 'top',
-      label: 'Classement',
+      label: 'Leaderboard',
       default: 'sql',
       options: [
         { value: 'sql', label: 'ORDER BY vues DESC LIMIT 100' },
-        { value: 'zset', label: 'Ensemble trié', hint: 'Sorted set : le score monte à chaque vue.' },
+        { value: 'zset', label: 'Sorted set (ensemble trié)', hint: 'Le score monte à chaque vue.' },
       ],
     },
   ],
   edges,
   metrics: [
-    { key: 'hot', label: 'Ligne chaude', unit: '%', danger: (v) => v > 100 },
+    { key: 'hot', label: 'Hot row', unit: '%', danger: (v) => v > 100 },
     { key: 'mem', label: 'Mémoire visiteurs', unit: 'Mo', danger: (v) => v > MAX_MEM_GB * 1000 },
     { key: 'top', label: 'Top 100', unit: 'ms', danger: (v) => v > MAX_TOP_MS },
   ],

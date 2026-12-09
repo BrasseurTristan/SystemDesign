@@ -48,7 +48,7 @@ export function simulateWebhook(config: SimConfig): SimResult {
         ? { text: '500 sur les virements', status: 'hot' }
         : queued
           ? { text: '200 en 30 ms', status: 'ok' }
-          : { text: `${WORK_S} s : le prestataire abandonne`, status: 'hot' },
+          : { text: `${WORK_S} s : le PSP abandonne`, status: 'hot' },
     }
     if (forgedNow) badges.attacker = verify ? { text: 'signature invalide : 400', status: 'ok' } : { text: `${FORGED} faux « paiement réussi »`, status: 'hot' }
     if (recon && day >= BUG_FROM + 1) badges.recon = { text: lost && day >= BUG_FROM + 1 ? 'virements retrouvés' : 'rapport du jour : OK', status: 'ok' }
@@ -88,14 +88,14 @@ export function simulateWebhook(config: SimConfig): SimResult {
       detail: shippedTwice ? `${fr(shippedTwice)} commandes expédiées en double` : 'un événement déjà vu est ignoré',
     },
     {
-      label: `Réponse au prestataire en moins de ${PSP_WAIT_S} s`,
+      label: `Réponse au PSP en moins de ${PSP_WAIT_S} s`,
       ok: queued,
-      detail: queued ? 'l’événement est rangé dans une file, puis 200 tout de suite' : `${WORK_S} s de traitement avant de répondre`,
+      detail: queued ? 'l’événement est rangé dans une queue, puis 200 tout de suite' : `${WORK_S} s de traitement avant de répondre`,
     },
     {
       label: 'Chaque paiement reçu a sa commande',
       ok: missing === 0,
-      detail: missing ? `${missing} virements payés jamais confirmés : le prestataire a cessé de réessayer après ${RETRY_DAYS} jours` : 'la réconciliation quotidienne rattrape les événements perdus',
+      detail: missing ? `${missing} virements payés jamais confirmés : le PSP a cessé de réessayer après ${RETRY_DAYS} jours` : 'la reconciliation quotidienne rattrape les événements perdus',
     },
   ]
   const pass = checks.every((c) => c.ok)
@@ -111,26 +111,26 @@ export function simulateWebhook(config: SimConfig): SimResult {
 
 function webhookInsight(o: { verify: boolean; queued: boolean; dedupe: boolean; recon: boolean; pass: boolean }) {
   if (o.pass)
-    return 'Ça tient ! La signature écarte les faux événements, la file permet de répondre 200 tout de suite, l’identifiant de l’événement empêche de traiter deux fois le même, et la réconciliation quotidienne retrouve les virements que les webhooks ont laissé passer.'
+    return 'Ça tient ! La signature écarte les faux événements, la queue permet de répondre 200 tout de suite, l’identifiant de l’événement empêche de traiter deux fois le même, et la reconciliation quotidienne retrouve les virements que les webhooks ont laissé passer.'
   if (!o.verify)
-    return 'N’importe qui peut appeler ton URL de webhook. Sans vérifier la signature du prestataire, un faux « paiement réussi » suffit pour recevoir une commande gratuite.'
+    return 'N’importe qui peut appeler ton URL de webhook. Sans vérifier la signature du PSP, un faux « paiement réussi » suffit pour recevoir une commande gratuite.'
   if (!o.queued)
-    return `Facture et e-mail prennent ${WORK_S} s, mais le prestataire n’attend que ${PSP_WAIT_S} s : il considère chaque envoi comme raté et le renvoie. Range l’événement dans une file, réponds 200, et traite-le ensuite.`
+    return `Facture et e-mail prennent ${WORK_S} s, mais le PSP n’attend que ${PSP_WAIT_S} s : il considère chaque envoi comme raté et le renvoie. Range l’événement dans une queue, réponds 200, et traite-le ensuite.`
   if (!o.dedupe)
-    return 'Un webhook peut arriver plusieurs fois : le prestataire garantit « au moins une fois », pas « exactement une fois ». Note l’identifiant de chaque événement traité et ignore ceux que tu as déjà vus.'
+    return 'Un webhook peut arriver plusieurs fois : le PSP garantit l’**at-least-once** (au moins une fois), pas l’**exactly-once** (exactement une fois). Note l’identifiant de chaque événement traité et ignore ceux que tu as déjà vus.'
   if (!o.recon)
-    return `Le bug a duré 4 jours, plus que les ${RETRY_DAYS} jours pendant lesquels le prestataire réessaie : les premiers virements sont perdus. Les webhooks ne suffisent pas, il faut comparer chaque jour tes commandes au rapport du prestataire.`
+    return `Le bug a duré 4 jours, plus que les ${RETRY_DAYS} jours pendant lesquels le PSP réessaie : les premiers virements sont perdus. Les webhooks ne suffisent pas, il faut comparer chaque jour tes commandes au rapport du PSP.`
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
 export const webhookNodes: IsoNode[] = [
-  { id: 'psp', shape: 'block', at: [-12, -2], icon: CreditCard, title: 'Prestataire' },
+  { id: 'psp', shape: 'block', at: [-12, -2], icon: CreditCard, title: 'PSP (prestataire)' },
   { id: 'attacker', shape: 'laptop', at: [-12, 7] },
   { id: 'hook', shape: 'block', at: [-4, -2], icon: Webhook, title: 'Webhook', subtitle: '/webhooks/paiement' },
-  { id: 'queue', shape: 'slab', at: [2, -7], icon: Inbox, title: 'File' },
+  { id: 'queue', shape: 'slab', at: [2, -7], icon: Inbox, title: 'Message queue (file)' },
   { id: 'worker', shape: 'block', at: [8, -7], icon: Cog, title: 'Worker' },
   { id: 'orders', shape: 'cylinder', at: [8, 2], icon: Database, title: 'Commandes' },
-  { id: 'recon', shape: 'block', at: [0, 8], icon: FileSearch, title: 'Réconciliation', subtitle: 'chaque nuit' },
+  { id: 'recon', shape: 'block', at: [0, 8], icon: FileSearch, title: 'Reconciliation', subtitle: 'chaque nuit' },
 ]
 
 export const webhookEdges = (config: SimConfig): IsoEdge[] => {
@@ -158,9 +158,9 @@ export const webhook: SandboxScenario = {
   id: 'webhook',
   title: 'Construis-le : confirmer les commandes',
   situation: [
-    'Le prestataire t’envoie un webhook à chaque paiement : **5 000 par jour**. Dans l’exercice, 1 % arrivent deux fois, et le prestataire abandonne un appel au bout de **10 s**. Préparer la facture et l’e-mail prend **15 s**.',
-    'Le jour 3, quelqu’un découvre ton URL et envoie **50 faux « paiement réussi »**. Du jour 1 au jour 5, un bug fait répondre `500` à tous les **virements** (60 par jour). Le prestataire réessaie pendant **3 jours**, puis abandonne.',
-    'Règle la réception des webhooks, et décide si tu compares chaque jour tes commandes au rapport du prestataire.',
+    'Le **payment provider** (prestataire de paiement), ou PSP, t’envoie un webhook à chaque paiement : **5 000 par jour**. Dans l’exercice, 1 % arrivent deux fois, et le PSP abandonne un appel au bout de **10 s**. Préparer la facture et l’e-mail prend **15 s**.',
+    'Le jour 3, quelqu’un découvre ton URL et envoie **50 faux « paiement réussi »**. Du jour 1 au jour 5, un bug fait répondre `500` à tous les **virements** (60 par jour). Le PSP réessaie pendant **3 jours**, puis abandonne.',
+    'Règle la réception des webhooks, et décide si tu compares chaque jour tes commandes au rapport du PSP.',
   ],
   goal: 'Aucune commande sans paiement ni en double, des réponses en moins de 10 s, et chaque paiement reçu confirmé.',
   fixedNodes: webhookNodes,
@@ -174,7 +174,7 @@ export const webhook: SandboxScenario = {
       default: 'none',
       options: [
         { value: 'none', label: 'Faire confiance au contenu' },
-        { value: 'signature', label: 'Vérifier la signature', hint: 'HMAC SHA-256 du corps et de l’horodatage, avec le secret partagé.' },
+        { value: 'signature', label: 'Vérifier la signature', hint: 'HMAC SHA-256 du corps et du timestamp (horodatage), avec le secret partagé.' },
       ],
     },
     {
@@ -183,7 +183,7 @@ export const webhook: SandboxScenario = {
       default: 'sync',
       options: [
         { value: 'sync', label: 'Tout faire, puis répondre 200' },
-        { value: 'queue', label: 'Ranger dans une file, répondre 200', hint: 'Un worker traite ensuite.' },
+        { value: 'queue', label: 'Ranger dans une message queue (file), répondre 200', hint: 'Un worker traite ensuite.' },
       ],
     },
     {
@@ -197,11 +197,11 @@ export const webhook: SandboxScenario = {
     },
     {
       id: 'recon',
-      label: 'Réconciliation',
+      label: 'Reconciliation',
       default: 'none',
       options: [
         { value: 'none', label: 'Aucune, les webhooks suffisent' },
-        { value: 'daily', label: 'Chaque nuit, contre le rapport du prestataire' },
+        { value: 'daily', label: 'Chaque nuit, contre le rapport du PSP' },
       ],
     },
   ],
@@ -214,5 +214,5 @@ export const webhook: SandboxScenario = {
   simulate: simulateWebhook,
   speed: 1,
   timeLabel: (t, d) => `jour ${Math.min(DAYS, Math.floor(t / S_PER_DAY) + 1)} / ${d / S_PER_DAY}`,
-  hints: ['Qui d’autre que le prestataire peut appeler ton URL ?', 'Que se passe-t-il si une panne dure plus longtemps que les nouveaux essais du prestataire ?'],
+  hints: ['Qui d’autre que le PSP peut appeler ton URL ?', 'Que se passe-t-il si une panne dure plus longtemps que les retries du PSP ?'],
 }

@@ -23,9 +23,9 @@ export const videoStreaming: Lesson = {
   scene: { nodes: streamNodes, edges, labels: streamLabels },
   objectives: [
     { text: 'Pourquoi découper en segments', atStep: 2 },
-    { text: 'Plusieurs qualités, débit adaptatif', atStep: 4 },
+    { text: 'Plusieurs qualités, adaptive bitrate', atStep: 4 },
     { text: 'Diffuser par un CDN', atStep: 5 },
-    { text: 'Le cas du direct', atStep: 6 },
+    { text: 'Le cas du live streaming', atStep: 6 },
   ],
   steps: [
     {
@@ -45,7 +45,7 @@ export const videoStreaming: Lesson = {
       title: 'Découper en segments',
       badge: 'À RETENIR',
       body: [
-        'Les protocoles **HLS** et **DASH** découpent la vidéo en **segments** de quelques secondes (Apple recommande 6 s pour HLS), décrits par une **liste de lecture** (manifeste). Le lecteur télécharge le manifeste, puis les segments un par un, en gardant quelques secondes d’avance.',
+        'Les protocoles **HLS** et **DASH** découpent la vidéo en **segments** de quelques secondes (Apple recommande 6 s pour HLS), décrits par un **manifest** (manifeste, la liste de lecture). Le lecteur télécharge le manifest, puis les segments un par un, en gardant quelques secondes d’avance.',
         'Ce sont de simples fichiers servis en HTTP : n’importe quel serveur web ou CDN sait les servir.',
       ],
       show: direct,
@@ -54,11 +54,11 @@ export const videoStreaming: Lesson = {
     },
     {
       short: 'Qualités',
-      title: 'Une échelle de qualités',
+      title: 'Un bitrate ladder',
       badge: 'CONCEPT',
       body: [
-        'Chaque segment existe en plusieurs **qualités** : chez Apple, par exemple, 360p vers 0,4 Mb/s, puis 540p, 720p, jusqu’à 1080p vers 6 à 8 Mb/s, parfois 4K. C’est l’**échelle de débits**, produite au transcodage.',
-        'Comme les segments de toutes les qualités commencent aux mêmes instants (chacun par une image clé), on peut passer de l’une à l’autre **entre deux segments**, sans coupure.',
+        'Chaque segment existe en plusieurs **qualités** : chez Apple, par exemple, 360p vers 0,4 Mb/s, puis 540p, 720p, jusqu’à 1080p vers 6 à 8 Mb/s, parfois 4K. C’est le **bitrate ladder** (échelle de débits), produit par le **transcoding** (transcodage).',
+        'Comme les segments de toutes les qualités commencent aux mêmes instants (chacun par une **keyframe**, image clé), on peut passer de l’une à l’autre **entre deux segments**, sans coupure.',
       ],
       show: direct,
       labels: [{ id: 'l-ladder', node: 'origin', text: '360p · 480p · 720p · 1080p', tone: 'note', dx: 0, dy: -110 }],
@@ -66,10 +66,10 @@ export const videoStreaming: Lesson = {
     },
     {
       short: 'Adaptatif',
-      title: 'Le débit adaptatif',
+      title: 'L’adaptive bitrate',
       badge: 'À RETENIR',
       body: [
-        'Le **lecteur** mesure son débit et le remplissage de sa mémoire tampon, et choisit la qualité du **segment suivant** : 1080p sur la fibre, 720p en 4G, 360p dans le train.',
+        'Avec l’**adaptive bitrate (ABR)** (débit adaptatif), le **lecteur** mesure son débit et le remplissage de son **buffer** (mémoire tampon), et choisit la qualité du **segment suivant** : 1080p sur la fibre, 720p en 4G, 360p dans le train.',
         'Il démarre souvent en basse qualité pour afficher l’image au plus vite, puis monte. C’est le client qui décide : le serveur se contente de servir des fichiers.',
       ],
       show: direct,
@@ -85,23 +85,23 @@ export const videoStreaming: Lesson = {
       title: 'Diffuser par un CDN',
       badge: 'CONCEPT',
       body: [
-        'Un million de spectateurs à 5 Mb/s, c’est **5 Tb/s**. Aucune origine ne tient ça. Mais un segment publié **ne change jamais** : il se met en cache pour longtemps.',
-        'Le **CDN** le garde dans des serveurs proches des spectateurs. Le premier spectateur d’une région le fait venir de l’origine ; les milliers suivants le reçoivent du cache. Les grandes plateformes posent même leurs serveurs chez les opérateurs (Netflix Open Connect).',
+        'Un million de spectateurs à 5 Mb/s, c’est **5 Tb/s**. Aucune **origin** (serveur d’origine) ne tient ça. Mais un segment publié **ne change jamais** : il se met en cache pour longtemps.',
+        'Le **CDN** le garde dans des serveurs proches des spectateurs. Le premier spectateur d’une région le fait venir de l’origin ; les milliers suivants le reçoivent du cache. Les grandes plateformes posent même leurs serveurs chez les opérateurs (Netflix Open Connect).',
       ],
       show: viaCdn,
       states: { cdn: { badge: '99 % servis ici', status: 'ok' }, origin: { badge: '3 Gb/s', status: 'ok' } },
       packets: [fromCdn('fibre', 0, true), fromCdn('mobile', 0.6), fromCdn('train', 0.9), fromCdn('fibre', 1.4)],
       metrics: [
-        { label: 'Sans CDN (exercice)', value: 5000, unit: 'Gb/s à l’origine', tone: 'danger' },
-        { label: 'Avec CDN (exercice)', value: 3, unit: 'Gb/s à l’origine', tone: 'success' },
+        { label: 'Sans CDN (exercice)', value: 5000, unit: 'Gb/s à l’origin', tone: 'danger' },
+        { label: 'Avec CDN (exercice)', value: 3, unit: 'Gb/s à l’origin', tone: 'success' },
       ],
     },
     {
-      short: 'Direct',
-      title: 'Et le direct ?',
+      short: 'Live',
+      title: 'Et le live streaming ?',
       badge: 'ASTUCE',
       body: [
-        'En direct, les segments sont produits au fil de l’eau et le manifeste s’allonge. Chaque segment doit être encodé, publié, puis téléchargé, et le lecteur démarre au moins 3 segments avant la fin de la liste : avec des segments de 6 s, déjà **18 s de retard**, plus l’encodage et la diffusion.',
+        'En **live streaming** (diffusion en direct), les segments sont produits au fil de l’eau et le manifest s’allonge. Chaque segment doit être encodé, publié, puis téléchargé, et le lecteur démarre au moins 3 segments avant la fin de la liste : avec des segments de 6 s, déjà **18 s de retard**, plus l’encodage et la diffusion.',
         'Pour réduire ce retard, on raccourcit les segments ou on les envoie par morceaux (LL-HLS, CMAF) : Apple annonce environ 2 s ou moins pour LL-HLS. En dessous, pour la visioconférence, on passe à **WebRTC**, sans segments ni CDN classique.',
       ],
       show: viaCdn,
@@ -114,11 +114,11 @@ export const videoStreaming: Lesson = {
       body: ['Une question de conception.'],
       show: viaCdn,
       quiz: {
-        question: 'Qui choisit la qualité du prochain segment dans un streaming adaptatif ?',
-        choices: ['Le serveur d’origine', 'Le CDN', 'Le lecteur, selon son débit et sa mémoire tampon', 'Le créateur de la vidéo'],
+        question: 'Qui choisit la qualité du prochain segment avec l’adaptive bitrate ?',
+        choices: ['L’origin (serveur d’origine)', 'Le CDN', 'Le lecteur, selon son débit et son buffer', 'Le créateur de la vidéo'],
         answer: 2,
         explanation:
-          'Le serveur publie toutes les qualités dans le manifeste ; c’est le lecteur qui mesure ses conditions et choisit, segment par segment. Ça permet de servir des fichiers statiques, parfaitement cachables.',
+          'Le serveur publie toutes les qualités dans le manifest ; c’est le lecteur qui mesure ses conditions et choisit, segment par segment. Ça permet de servir des fichiers statiques, parfaitement cachables.',
       },
     },
     {
@@ -138,28 +138,28 @@ export const videoStreaming: Lesson = {
         sections: [
           {
             heading: 'Format',
-            items: ['**HLS / DASH** : manifeste + segments de quelques secondes (6 s chez Apple).', 'Fichiers HTTP statiques.'],
+            items: ['**HLS / DASH** : **manifest** (manifeste) + segments de quelques secondes (6 s chez Apple).', 'Fichiers HTTP statiques.'],
           },
           {
             heading: 'Qualités',
-            items: ['Échelle de débits : 360p → 1080p (→ 4K).', '**Débit adaptatif** choisi par le lecteur.', 'Démarrage bas, puis montée.'],
+            items: ['**Bitrate ladder** (échelle de débits) : 360p → 1080p (→ 4K).', '**Adaptive bitrate (ABR)** (débit adaptatif) choisi par le lecteur.', 'Démarrage bas, puis montée.'],
           },
           {
             heading: 'Diffusion',
-            items: ['**CDN** : segments immuables, cache long.', 'Serveurs chez les opérateurs pour les géants.', 'L’origine ne sert que les miss.'],
+            items: ['**CDN** : segments immuables, cache long.', 'Serveurs chez les opérateurs pour les géants.', 'L’**origin** (serveur d’origine) ne sert que les miss.'],
           },
           {
-            heading: 'Direct',
-            items: ['Segments classiques : ≥ 3 segments de retard (18 s et plus).', 'LL-HLS : ~2 s ou moins (Apple).', 'WebRTC pour le temps réel (visio).'],
+            heading: 'Live',
+            items: ['**Live streaming** (direct) avec segments classiques : ≥ 3 segments de retard (18 s et plus).', 'LL-HLS : ~2 s ou moins (Apple).', 'WebRTC pour le temps réel (visio).'],
           },
         ],
         questions: [
           {
             q: 'Conçois la lecture vidéo d’une plateforme comme Netflix.',
-            a: 'Les vidéos sont transcodées en amont en une échelle de qualités, découpées en segments HLS ou DASH et stockées dans un stockage objet. Le lecteur lit le manifeste et choisit la qualité de chaque segment selon son débit. Les segments sont servis par un CDN, au plus près des spectateurs ; l’origine ne voit presque que les premiers accès.',
+            a: 'Les vidéos sont transcodées en amont en un bitrate ladder, découpées en segments HLS ou DASH et stockées dans un **object storage** (stockage objet). Le lecteur lit le manifest et choisit la qualité de chaque segment selon son débit. Les segments sont servis par un CDN, au plus près des spectateurs ; l’origin ne voit presque que les premiers accès.',
           },
           {
-            q: 'Pourquoi le direct a-t-il du retard ?',
+            q: 'Pourquoi le live streaming a-t-il du retard ?',
             a: 'Chaque segment doit être encodé, publié, puis téléchargé, et le lecteur garde quelques segments d’avance. Avec des segments de 6 s, on dépasse déjà 18 s. On réduit avec des segments plus courts ou envoyés par morceaux, ou WebRTC pour l’interactif.',
           },
         ],

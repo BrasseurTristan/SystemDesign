@@ -17,7 +17,7 @@ export const slo: Lesson = {
   id: 'slo',
   chapter: 'En production',
   chapterIndex: 5,
-  title: 'SLI, SLO et budget d’erreur',
+  title: 'SLI, SLO et error budget',
   summary: 'Décider combien de fiabilité suffit, la mesurer comme les clients la vivent, et s’en servir pour arbitrer.',
   minutes: 14,
   level: 'Avancé',
@@ -26,13 +26,13 @@ export const slo: Lesson = {
     edges,
     labels: [
       { id: 'l-users', node: 'users', text: 'clients', icon: Laptop, dy: 88 },
-      { id: 'l-oncall', node: 'oncall', text: 'astreinte', icon: Laptop, dy: 88 },
+      { id: 'l-oncall', node: 'oncall', text: 'on-call', icon: Laptop, dy: 88 },
     ],
   },
   objectives: [
     { text: 'SLI, SLO, SLA', atStep: 4 },
     { text: 'Ce que coûte chaque « 9 »', atStep: 5 },
-    { text: 'Le budget d’erreur pour arbitrer', atStep: 6 },
+    { text: 'L’error budget pour arbitrer', atStep: 6 },
     { text: 'Alerter sur la consommation du budget', atStep: 8 },
   ],
   steps: [
@@ -41,7 +41,7 @@ export const slo: Lesson = {
       title: '« Il faut que ça marche tout le temps »',
       badge: 'PROBLÈME',
       body: [
-        'Viser 100 % de disponibilité est impossible : le réseau du client, son opérateur, les dépendances tombent parfois. Et chaque « 9 » supplémentaire peut coûter beaucoup plus cher que le précédent (jusqu’à 100 fois, selon le livre SRE de Google).',
+        'Viser 100 % d’**availability** (disponibilité) est impossible : le réseau du client, son opérateur, les dépendances tombent parfois. Et chaque « 9 » supplémentaire peut coûter beaucoup plus cher que le précédent (jusqu’à 100 fois, selon le livre SRE de Google).',
         'Viser trop haut, c’est aussi ne plus rien livrer, par peur de casser. Il faut décider **combien de fiabilité suffit**, et le mesurer.',
       ],
       show: base,
@@ -53,7 +53,7 @@ export const slo: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un **SLI** (indicateur de niveau de service) est une mesure de ce que vit l’utilisateur, sous forme de ratio : **requêtes réussies / requêtes totales**, ou **requêtes en moins de 300 ms / requêtes totales**.',
-        'Une sonde qui appelle `/health` toutes les 30 s dit « le serveur tourne », pas « les clients sont servis » : si le paiement échoue, `/health` répond toujours 200.',
+        'Un **health check** (vérification de santé) qui appelle `/health` toutes les 30 s dit « le serveur tourne », pas « les clients sont servis » : si le paiement échoue, `/health` répond toujours 200.',
       ],
       show: withProbe,
       states: { probe: { badge: '/health : 200', status: 'ok' }, api: { badge: 'paiement : 500', status: 'warn' } },
@@ -64,8 +64,8 @@ export const slo: Lesson = {
       title: 'Le SLO : l’objectif',
       badge: 'CONCEPT',
       body: [
-        'Un **SLO** fixe un objectif sur le SLI, sur une période : « **99,9 %** des requêtes réussissent, sur 30 jours glissants ».',
-        'Le **SLA** est la promesse contractuelle faite aux clients, avec des pénalités : 99,5 % par exemple. Le SLO interne est **plus exigeant** que le SLA, pour réagir avant de rompre le contrat.',
+        'Un **SLO** (objectif de niveau de service) fixe un objectif sur le SLI, sur une période : « **99,9 %** des requêtes réussissent, sur 30 jours glissants ».',
+        'Le **SLA** (accord de niveau de service) est la promesse contractuelle faite aux clients, avec des pénalités : 99,5 % par exemple. Le SLO interne est **plus exigeant** que le SLA, pour réagir avant de rompre le contrat.',
       ],
       show: base,
       labels: [{ id: 'l-slo', node: 'api', text: 'SLO 99,9 % · SLA 99,5 %', tone: 'note', dx: 0, dy: -110 }],
@@ -77,8 +77,8 @@ export const slo: Lesson = {
       badge: 'À RETENIR',
       body: [
         'Sur 30 jours : **99 %** autorise 7 h 12 d’erreurs, **99,9 %** 43 minutes, **99,99 %** 4 minutes, **99,999 %** 26 secondes.',
-        'Et un service ne peut pas faire mieux que ce dont il dépend : une API qui appelle une base à 99,95 % puis un prestataire à 99,9 % est au mieux à 99,95 % × 99,9 % ≈ **99,85 %**. Les disponibilités se **multiplient**.',
-        'À l’inverse, deux composants **en parallèle**, dont un seul suffit, se couvrent : 1 − (1 − 99,9 %) × (1 − 99,9 %) = **99,9999 %**. C’est tout l’intérêt de la redondance.',
+        'Et un service ne peut pas faire mieux que ce dont il dépend : une API qui appelle une base à 99,95 % puis un prestataire à 99,9 % est au mieux à 99,95 % × 99,9 % ≈ **99,85 %**. Les availabilities se **multiplient**.',
+        'À l’inverse, deux composants **en parallèle**, dont un seul suffit, se couvrent : 1 − (1 − 99,9 %) × (1 − 99,9 %) = **99,9999 %**. C’est tout l’intérêt de la **redundancy** (redondance).',
       ],
       show: base,
       states: { db: { badge: '99,95 %' } },
@@ -91,25 +91,25 @@ export const slo: Lesson = {
     },
     {
       short: 'Budget',
-      title: 'Le budget d’erreur',
+      title: 'L’error budget',
       badge: 'À RETENIR',
       body: [
-        'Un SLO de 99,9 % donne un **budget** de 0,1 % d’erreurs : 43 minutes par mois. C’est un outil de décision partagé entre produit et exploitation.',
-        'Il reste du budget ? On livre, on expérimente. Il est épuisé ? On **gèle** les nouveautés et on consacre l’effort à la fiabilité jusqu’à ce qu’il se reconstitue. Plus besoin de débattre au ressenti.',
+        'Un SLO de 99,9 % donne un **error budget** (budget d’erreur) de 0,1 % d’erreurs : 43 minutes par mois. C’est un outil de décision partagé entre produit et exploitation.',
+        'Il reste du budget ? On livre, on expérimente. Il est épuisé ? On décrète un **feature freeze** (gel des nouveautés) et on consacre l’effort à la fiabilité jusqu’à ce qu’il se reconstitue. Plus besoin de débattre au ressenti.',
       ],
       show: base,
       states: { api: { badge: 'budget : 62 %', status: 'ok' } },
       packets: [call(0), call(0.6, 'err'), call(1.2), call(1.8)],
     },
     {
-      short: 'Alertes',
-      title: 'Alerter à chaque erreur ?',
+      short: 'Alerts',
+      title: 'Une alert à chaque erreur ?',
       badge: 'PROBLÈME',
       body: [
-        'Une alerte par erreur, c’est 200 alertes par mois : l’astreinte ne les lit plus et rate la vraie panne. Un seuil fixe (« > 1 % pendant 5 min ») attrape la panne franche, mais pas la **fuite lente** à 0,4 % qui dure deux jours et mange plus d’un quart du budget d’un SLO à 99,9 %.',
+        'Une **alert** (alerte) par erreur, c’est 200 alerts par mois : l’**on-call** (astreinte) ne les lit plus et rate la vraie panne. Un seuil fixe (« > 1 % pendant 5 min ») attrape la panne franche, mais pas la **fuite lente** à 0,4 % qui dure deux jours et mange plus d’un quart du budget d’un SLO à 99,9 %.',
       ],
       show: all,
-      states: { oncall: { badge: 'encore une alerte', status: 'hot' } },
+      states: { oncall: { badge: 'encore une alert', status: 'hot' } },
       packets: [call(0, 'err'), page(0.8), call(1.2, 'err'), page(2)],
     },
     {
@@ -117,7 +117,7 @@ export const slo: Lesson = {
       title: 'Alerter sur la vitesse de consommation',
       badge: 'ASTUCE',
       body: [
-        'Le **burn rate** mesure à quelle vitesse le budget fond : 1 signifie « au rythme qui l’épuise pile en 30 jours ». Le SRE Workbook de Google recommande, pour 99,9 % : réveiller l’astreinte à **14,4× sur 1 heure** (2 % du budget brûlés, une panne franche) ou **6× sur 6 heures** (5 %), et ouvrir un ticket à **1× sur 3 jours** (10 %, une fuite lente).',
+        'Le **burn rate** mesure à quelle vitesse le budget fond : 1 signifie « au rythme qui l’épuise pile en 30 jours ». Le SRE Workbook de Google recommande, pour 99,9 % : réveiller l’on-call à **14,4× sur 1 heure** (2 % du budget brûlés, une panne franche) ou **6× sur 6 heures** (5 %), et ouvrir un ticket à **1× sur 3 jours** (10 %, une fuite lente).',
         'Ainsi, une erreur isolée ne réveille personne, mais une fuite qui menace le mois est vue avant d’avoir vidé le budget.',
       ],
       show: all,
@@ -131,16 +131,16 @@ export const slo: Lesson = {
       body: ['Une question de fiabilité.'],
       show: all,
       quiz: {
-        question: 'Ton service a consommé tout son budget d’erreur du mois au 12e jour. Que fait l’équipe ?',
-        choices: ['Rien : le SLO n’est qu’un indicateur', 'Elle relève l’objectif pour se motiver', 'Elle gèle les nouveautés risquées et travaille la fiabilité', 'Elle supprime les alertes'],
+        question: 'Ton service a consommé tout son error budget du mois au 12e jour. Que fait l’équipe ?',
+        choices: ['Rien : le SLO n’est qu’un indicateur', 'Elle relève l’objectif pour se motiver', 'Elle gèle les nouveautés risquées et travaille la fiabilité', 'Elle supprime les alerts'],
         answer: 2,
         explanation:
-          'C’est le rôle du budget : tant qu’il en reste, on prend des risques pour livrer ; une fois épuisé, la priorité passe à la fiabilité (correctifs, tests, automatisation) jusqu’à ce qu’il se reconstitue.',
+          'C’est le rôle du budget : tant qu’il en reste, on prend des risques pour livrer ; une fois épuisé, c’est le feature freeze : la priorité passe à la fiabilité (correctifs, tests, automatisation) jusqu’à ce qu’il se reconstitue.',
       },
     },
     {
       short: 'Construis-le',
-      title: 'Construis-le : un mois d’astreinte',
+      title: 'Construis-le : un mois d’on-call',
       badge: 'EXERCICE',
       body: [],
       sandbox: sloBudget,
@@ -151,27 +151,27 @@ export const slo: Lesson = {
       badge: 'À RETENIR',
       body: ['L’essentiel sur les SLO.'],
       cheatsheet: {
-        title: 'SLI, SLO, budget d’erreur',
+        title: 'SLI, SLO, error budget',
         sections: [
           {
             heading: 'Définitions',
             items: [
-              '**SLI** : ratio mesuré côté utilisateur (réussites / total).',
-              '**SLO** : objectif sur une période (99,9 % sur 30 jours).',
-              '**SLA** : promesse contractuelle, moins exigeante que le SLO.',
+              '**SLI** (indicateur de niveau de service) : ratio mesuré côté utilisateur (réussites / total).',
+              '**SLO** (objectif de niveau de service) : objectif sur une période (99,9 % sur 30 jours).',
+              '**SLA** (accord de niveau de service) : promesse contractuelle, moins exigeante que le SLO.',
             ],
           },
           {
             heading: 'Les neufs (30 jours)',
-            items: ['99 % → 7 h 12', '99,9 % → 43 min', '99,99 % → 4 min 19 s', 'Dépendances en série : les disponibilités se multiplient.', 'En parallèle : 1 − (1 − A) × (1 − B).'],
+            items: ['99 % → 7 h 12', '99,9 % → 43 min', '99,99 % → 4 min 19 s', 'Dépendances en série : les **availabilities** (disponibilités) se multiplient.', 'En parallèle : 1 − (1 − A) × (1 − B).'],
           },
           {
-            heading: 'Budget d’erreur',
-            items: ['100 % − SLO.', 'Reste du budget : on livre.', 'Budget épuisé : gel des nouveautés, priorité fiabilité.'],
+            heading: 'Error budget',
+            items: ['**Error budget** (budget d’erreur) = 100 % − SLO.', 'Reste du budget : on livre.', 'Budget épuisé : **feature freeze** (gel des nouveautés), priorité fiabilité.'],
           },
           {
-            heading: 'Alertes',
-            items: ['Sur le **burn rate**, pas sur chaque erreur.', 'SRE Workbook : 14,4× sur 1 h, 6× sur 6 h (alerte), 1× sur 3 jours (ticket).', 'Chaque alerte demande une action.'],
+            heading: 'Alerts',
+            items: ['**Alerts** (alertes) sur le **burn rate**, pas sur chaque erreur.', 'SRE Workbook : 14,4× sur 1 h, 6× sur 6 h (alert), 1× sur 3 jours (ticket).', 'Chaque alert demande une action.'],
           },
         ],
         questions: [
@@ -181,7 +181,7 @@ export const slo: Lesson = {
           },
           {
             q: 'Pourquoi ne pas viser 100 % ?',
-            a: 'C’est impossible (réseau, dépendances, erreurs humaines), chaque « 9 » coûte bien plus cher que le précédent, et les clients ne perçoivent pas la différence au-delà de la fiabilité de leur propre connexion. Un budget d’erreur laisse de la place pour livrer.',
+            a: 'C’est impossible (réseau, dépendances, erreurs humaines), chaque « 9 » coûte bien plus cher que le précédent, et les clients ne perçoivent pas la différence au-delà de la fiabilité de leur propre connexion. Un error budget laisse de la place pour livrer.',
           },
         ],
       },

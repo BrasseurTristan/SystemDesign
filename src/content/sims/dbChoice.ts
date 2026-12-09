@@ -5,7 +5,7 @@ import type { SandboxScenario, SimConfig, SimEvent, SimFrame, SimResult } from '
 const DURATION = 12
 const DT = 0.25
 
-const LABEL: Record<string, string> = { sql: 'SQL', kv: 'clé-valeur', doc: 'documents', wide: 'colonnes larges' }
+const LABEL: Record<string, string> = { sql: 'SQL', kv: 'key-value', doc: 'document store', wide: 'wide-column' }
 
 /** Pour chaque besoin : ce que chaque famille de base donne. */
 const NEEDS = [
@@ -81,7 +81,7 @@ export function simulateDbChoice(config: SimConfig): SimResult {
   const pass = checks.every((c) => c.ok)
   const wrong = NEEDS.filter((n) => choice(n.id) !== n.best)
   const insight = pass
-    ? 'Ça tient ! Chaque donnée est rangée dans la base qui correspond à sa forme et à son usage : c’est la persistance polyglotte. Le prix : quatre systèmes à exploiter, donc on ne le fait que quand le besoin est réel.'
+    ? 'Ça tient ! Chaque donnée est rangée dans la base qui correspond à sa forme et à son usage : c’est la polyglot persistence (persistance polyglotte). Le prix : quatre systèmes à exploiter, donc on ne le fait que quand le besoin est réel.'
     : `À revoir : ${wrong.map((n) => n.title.toLowerCase()).join(', ')}. Demande-toi pour chacun : faut-il des transactions ? lit-on par clé ou par critère ? la forme des données change-t-elle ? combien d’écritures par seconde ?`
   return { duration: DURATION, frames, events, checks, pass, insight }
 }
@@ -99,9 +99,9 @@ const edges = (): IsoEdge[] => NEEDS.map((n) => ({ id: `e-${n.id}`, from: 'app',
 
 const OPTIONS = [
   { value: 'sql', label: 'SQL (PostgreSQL)' },
-  { value: 'kv', label: 'Clé-valeur (Redis)' },
-  { value: 'doc', label: 'Documents (MongoDB)' },
-  { value: 'wide', label: 'Colonnes larges (Cassandra)' },
+  { value: 'kv', label: 'Key-value (clé-valeur, Redis)' },
+  { value: 'doc', label: 'Document store (base documents, MongoDB)' },
+  { value: 'wide', label: 'Wide-column (colonnes larges, Cassandra)' },
 ]
 
 export const dbChoice: SandboxScenario = {

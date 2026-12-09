@@ -55,8 +55,8 @@ export const requestLifecycle: Lesson = {
   scene: {
     nodes: [
       { id: 'client', shape: 'laptop', at: [0, 9] },
-      { id: 'dns', shape: 'block', at: [0, 2], color: 'amber', icon: Globe, title: 'DNS', subtitle: 'résolveur' },
-      { id: 'server', shape: 'block', at: [4.5, 4.5], color: 'sky', icon: Server, title: 'Serveur\nweb', height: 1.5 },
+      { id: 'dns', shape: 'block', at: [0, 2], color: 'amber', icon: Globe, title: 'DNS', subtitle: 'resolver' },
+      { id: 'server', shape: 'block', at: [4.5, 4.5], color: 'sky', icon: Server, title: 'Web server\n(serveur web)', height: 1.5 },
       { id: 'db', shape: 'cylinder', at: [4.5, -1.5], color: 'lilac', icon: Database },
       { id: 'edge', shape: 'block', at: [-4.5, 5.5], color: 'mint', icon: Radio, title: 'Edge', subtitle: 'Sydney', size: 1, height: 1.1 },
     ],
@@ -102,7 +102,7 @@ export const requestLifecycle: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un navigateur ne sait pas joindre « shop.example » : il lui faut une **adresse IP** (par exemple `203.0.113.42`). C’est le rôle du **DNS**, l’annuaire d’Internet.',
-        'Le navigateur interroge un **résolveur** (souvent celui de votre FAI). S’il ne connaît pas la réponse, le résolveur demande aux serveurs racine, puis à ceux de `.example`, puis à ceux du domaine.',
+        'Le navigateur interroge un **resolver** (résolveur, souvent celui de votre FAI). S’il ne connaît pas la réponse, le resolver demande aux **root servers** (serveurs racine), puis à ceux de `.example`, puis à ceux du domaine.',
         'Première visite, dans notre exemple : **~40 ms** avant même d’avoir contacté la boutique.',
       ],
       show: withDns,
@@ -115,7 +115,7 @@ export const requestLifecycle: Lesson = {
       title: 'La réponse est mise en cache',
       badge: 'ASTUCE',
       body: [
-        'Chaque réponse DNS porte une durée de vie, le **TTL** (ici 5 minutes). Le navigateur, le système et le résolveur la gardent en mémoire jusque-là.',
+        'Chaque réponse DNS porte une durée de vie, le **TTL** (ici 5 minutes). Le navigateur, le système et le resolver la gardent en mémoire jusque-là.',
         'Visite suivante : l’IP est déjà connue, la recherche DNS coûte **0 ms**.',
         'Revers de la médaille : si vous changez l’IP de votre serveur, certains clients continueront d’utiliser l’ancienne jusqu’à expiration du TTL. On baisse donc le TTL **avant** une migration.',
       ],
@@ -129,7 +129,7 @@ export const requestLifecycle: Lesson = {
       title: 'Ouvrir la connexion : TCP',
       badge: 'CONCEPT',
       body: [
-        'Avec l’IP en poche, le navigateur ouvre une connexion **TCP** vers le serveur, à Francfort. C’est une poignée de main en trois temps : `SYN`, `SYN-ACK`, `ACK`.',
+        'Avec l’IP en poche, le navigateur ouvre une connexion **TCP** vers le serveur, à Francfort. C’est un **handshake** (poignée de main) en trois temps : `SYN`, `SYN-ACK`, `ACK`.',
         'Le client ne peut rien envoyer d’utile avant la fin de cet échange : cela coûte **un aller-retour complet** (RTT), ici environ 20 ms.',
       ],
       show: [...withServer, 'l-rtt'],
@@ -176,7 +176,7 @@ export const requestLifecycle: Lesson = {
       title: 'Le serveur interroge la base',
       body: [
         'Le serveur ne connaît pas la liste des produits par cœur : il la demande à la **base de données**, via une requête SQL.',
-        'Le serveur et la base sont dans le même centre de données : l’aller-retour est **rapide (~0,5 ms)**, mais la requête elle-même prend ici ~10 ms.',
+        'Le serveur et la base sont dans le même **datacenter** (centre de données) : l’aller-retour est **rapide (~0,5 ms)**, mais la requête elle-même prend ici ~10 ms.',
         'C’est souvent ici que naissent les lenteurs « mystérieuses » : une requête sans index, ou cent petites requêtes au lieu d’une.',
       ],
       show: [...all, 'l-sql'],
@@ -219,7 +219,7 @@ export const requestLifecycle: Lesson = {
         ],
         answer: 1,
         explanation:
-          'La connexion coûte **deux allers-retours** (TCP puis TLS) : elle passe de 40 à 200 ms. Le travail du serveur et la base, eux, ne bougent pas : ils sont dans le même centre de données. La latence réseau se **multiplie** par le nombre d’allers-retours.',
+          'La connexion coûte **deux allers-retours** (TCP puis TLS) : elle passe de 40 à 200 ms. Le travail du serveur et la base, eux, ne bougent pas : ils sont dans le même datacenter. La latence réseau se **multiplie** par le nombre d’allers-retours.',
       },
       metrics: M(40, 40, 45, 30),
     },
@@ -229,7 +229,7 @@ export const requestLifecycle: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Même page, mais l’utilisateur est à **Sydney** et le serveur en **Virginie** : chaque aller-retour prend environ **200 ms** au lieu de 20.',
-        'Deux allers-retours de poignée de main, plus celui de la requête, plus le téléchargement : dans cet exemple, **705 ms** avant que la page ne s’affiche.',
+        'Deux allers-retours de handshake, plus celui de la requête, plus le téléchargement : dans cet exemple, **705 ms** avant que la page ne s’affiche.',
         'Le serveur n’est pas plus lent. C’est la **vitesse de la lumière** dans la fibre (~200 000 km/s) qui fixe la limite : on ne l’optimise pas, on la contourne.',
       ],
       show: [...all, 'l-sql'],
@@ -243,8 +243,8 @@ export const requestLifecycle: Lesson = {
       title: 'Rapprocher le contenu',
       badge: 'ASTUCE',
       body: [
-        'Un **CDN** place des serveurs « edge » près des utilisateurs. La poignée de main se fait avec l’edge de Sydney (10 ms d’aller-retour), qui garde une connexion **déjà ouverte** vers la Virginie.',
-        'Si la page est cacheable, l’edge répond directement : **< 50 ms**. Sinon, on a quand même économisé les poignées de main : **≈ 295 ms** au lieu de 705.',
+        'Un **CDN** place des **edge servers** (serveurs de périphérie) près des utilisateurs. Le handshake se fait avec l’edge de Sydney (10 ms d’aller-retour), qui garde une connexion **déjà ouverte** vers la Virginie.',
+        'Si la page est cacheable, l’edge répond directement : **< 50 ms**. Sinon, on a quand même économisé les handshakes : **≈ 295 ms** au lieu de 705.',
         'Autres leviers : réutiliser les connexions (keep-alive), **HTTP/3** (connexion + chiffrement en un seul aller-retour), et réduire le nombre d’allers-retours vers la base.',
       ],
       show: [...all, 'edge', 'e-edge', 'e-edge-srv'],
@@ -275,7 +275,7 @@ export const requestLifecycle: Lesson = {
             heading: 'Les étapes',
             items: [
               '**DNS** : nom → IP, mis en cache selon le TTL.',
-              '**TCP** : poignée de main, 1 aller-retour.',
+              '**TCP** : handshake (poignée de main), 1 aller-retour.',
               '**TLS 1.3** : clés et certificat, 1 aller-retour (2 en TLS 1.2).',
               '**HTTP** : requête + traitement serveur + base.',
               '**Téléchargement** : plusieurs paquets, slow start TCP.',
@@ -284,7 +284,7 @@ export const requestLifecycle: Lesson = {
           {
             heading: 'Ordres de grandeur',
             items: [
-              'Même centre de données : **~0,5 ms** d’aller-retour.',
+              'Même datacenter (centre de données) : **~0,5 ms** d’aller-retour.',
               'Même continent : **~15–50 ms**.',
               'Transatlantique : **~70–110 ms**.',
               'Sydney ↔ Virginie : **~200 ms**.',
@@ -295,7 +295,7 @@ export const requestLifecycle: Lesson = {
             heading: 'Réduire la latence',
             items: [
               '**CDN / edge** près des utilisateurs.',
-              'Réutiliser les connexions (**keep-alive**, pool).',
+              'Réutiliser les connexions (**keep-alive**, **connection pool**).',
               '**HTTP/3 (QUIC)** : connexion + chiffrement en 1 aller-retour.',
               'Moins d’allers-retours vers la base (pas de requêtes N+1).',
             ],
@@ -316,7 +316,7 @@ export const requestLifecycle: Lesson = {
           },
           {
             q: 'Pourquoi une page est-elle lente pour des utilisateurs à l’autre bout du monde ?',
-            a: 'La latence se multiplie par le nombre d’allers-retours (DNS, TCP, TLS, requête, slow start). À 200 ms par aller-retour, 4 allers-retours font déjà 800 ms. Solutions : CDN, connexions réutilisées, HTTP/3, réplicas régionaux.',
+            a: 'La latence se multiplie par le nombre d’allers-retours (DNS, TCP, TLS, requête, slow start). À 200 ms par aller-retour, 4 allers-retours font déjà 800 ms. Solutions : CDN, connexions réutilisées, HTTP/3, replicas régionaux.',
           },
           {
             q: 'À quoi sert le TTL d’un enregistrement DNS ?',

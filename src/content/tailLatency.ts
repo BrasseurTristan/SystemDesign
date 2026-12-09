@@ -20,15 +20,15 @@ export const tailLatency: Lesson = {
   id: 'tail-latency',
   chapter: 'Performance',
   chapterIndex: 14,
-  title: 'La latence de queue',
+  title: 'La tail latency',
   summary: 'Pourquoi une requête sur cent, multipliée par cent serveurs, finit par toucher presque tout le monde.',
   minutes: 12,
   level: 'Avancé',
   scene: { nodes: tailNodes, edges, labels: tail.labels ?? [{ id: 'l-users', node: 'users', text: 'utilisateurs', icon: Laptop, dy: 80 }] },
   objectives: [
     { text: 'Moyenne et percentiles', atStep: 3 },
-    { text: 'L’effet d’éventail', atStep: 4 },
-    { text: 'Requêtes relancées et liées', atStep: 7 },
+    { text: 'Le fan-out', atStep: 4 },
+    { text: 'Hedged requests et tied requests', atStep: 7 },
   ],
   steps: [
     {
@@ -37,7 +37,7 @@ export const tailLatency: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Le tableau de bord affiche une latence **moyenne** de 100 ms. Tout va bien ? Le livre SRE de Google prévient : à 1 000 requêtes par seconde avec 100 ms de moyenne, 1 % des requêtes peuvent facilement prendre **5 secondes**.',
-        'Une moyenne mélange tout le monde. Ceux qui attendent, eux, ne sont pas dans la moyenne : ils sont dans la **queue** de la distribution.',
+        'Une moyenne mélange tout le monde. Ceux qui attendent, eux, ne sont pas dans la moyenne : ils sont dans la **queue** de la distribution : c’est la **tail latency** (latence de queue).',
       ],
       show: all,
       states: { s2: { status: 'hot', badge: 'pause' } },
@@ -63,11 +63,11 @@ export const tailLatency: Lesson = {
       packets: fanOut(0),
     },
     {
-      short: 'Éventail',
-      title: 'L’effet d’éventail',
+      short: 'Fan-out',
+      title: 'Le fan-out',
       badge: 'À RETENIR',
       body: [
-        'Une recherche interroge **100 serveurs** en parallèle et attend le plus lent. Dans l’article *The Tail at Scale* (Dean et Barroso, Google), chaque serveur répond en général en 10 ms, mais son p99 est d’**une seconde**.',
+        'Une recherche interroge **100 serveurs** en parallèle et attend le plus lent : c’est le **fan-out** (effet d’éventail). Dans l’article *The Tail at Scale* (Dean et Barroso, Google), chaque serveur répond en général en 10 ms, mais son p99 est d’**une seconde**.',
         'La probabilité qu’aucun des 100 ne soit lent est 0,99¹⁰⁰ ≈ 37 %. Donc **63 %** des recherches prennent plus d’une seconde : le p99 d’un serveur est devenu la médiane de l’utilisateur.',
       ],
       show: all,
@@ -83,11 +83,11 @@ export const tailLatency: Lesson = {
       title: 'D’où viennent les pauses',
       badge: 'CONCEPT',
       body: [
-        'Rien n’est « cassé » : un ramasse-miettes qui s’arrête, une tâche de fond, une compaction, une file d’attente, un voisin qui occupe le même disque. À grande échelle, ces aléas sont **inévitables**.',
+        'Rien n’est « cassé » : un **garbage collector** (ramasse-miettes) qui s’arrête, une tâche de fond, une compaction, une file d’attente, un voisin qui occupe le même disque. À grande échelle, ces aléas sont **inévitables**.',
         'L’article de Dean et Barroso en tire la conclusion : plutôt que d’espérer éliminer toute variabilité, il faut construire des systèmes **tolérants à la latence**, comme on construit des systèmes tolérants aux pannes.',
       ],
       show: all,
-      states: { s1: { badge: 'ramasse-miettes', status: 'warn' }, s4: { badge: 'compaction', status: 'warn' } },
+      states: { s1: { badge: 'garbage collector', status: 'warn' }, s4: { badge: 'compaction', status: 'warn' } },
       packets: fanOut(0, 's1'),
     },
     {
@@ -95,7 +95,7 @@ export const tailLatency: Lesson = {
       title: 'Relancer celles qui tardent',
       badge: 'ASTUCE',
       body: [
-        'Une **requête relancée** (*hedged request*) : si un serveur n’a pas répondu au bout de son **p95**, on envoie la même requête à une autre copie, et on garde la première réponse. Le surcoût reste d’environ **5 %**.',
+        'Une **hedged request** (requête relancée) : si un serveur n’a pas répondu au bout de son **p95**, on envoie la même requête à une autre copie, et on garde la première réponse. Le surcoût reste d’environ **5 %**.',
         'Dans un essai de Google (1 000 clés lues sur 100 serveurs BigTable), relancer après 10 ms fait passer le p99,9 de **1 800 ms à 74 ms**, pour seulement **2 %** de requêtes en plus.',
       ],
       show: all,
@@ -113,11 +113,11 @@ export const tailLatency: Lesson = {
       ],
     },
     {
-      short: 'Liées',
-      title: 'Les requêtes liées',
+      short: 'Tied',
+      title: 'Les tied requests',
       badge: 'CONCEPT',
       body: [
-        'Variante : la **requête liée** (*tied request*). On l’envoie tout de suite à deux serveurs, chacun sachant que l’autre l’a reçue. Le premier qui **commence** à la traiter prévient l’autre, qui l’annule.',
+        'Variante : la **tied request** (requête liée). On l’envoie tout de suite à deux serveurs, chacun sachant que l’autre l’a reçue. Le premier qui **commence** à la traiter prévient l’autre, qui l’annule.',
         'La requête n’attend plus dans la file la plus encombrée, et le travail fait en double reste minime. Sur un cluster peu chargé, l’article mesure ainsi un p99,9 qui passe de 98 à 61 ms.',
       ],
       show: all,
@@ -152,35 +152,35 @@ export const tailLatency: Lesson = {
       short: 'Fiche',
       title: 'Fiche entretien',
       badge: 'À RETENIR',
-      body: ['L’essentiel sur la latence de queue.'],
+      body: ['L’essentiel sur la tail latency.'],
       cheatsheet: {
-        title: 'La latence de queue',
+        title: 'La tail latency',
         sections: [
           {
             heading: 'Mesurer',
-            items: ['La moyenne cache les lents.', 'p50, p99, p99,9 : la forme de la distribution.', 'Histogrammes plutôt que moyennes.'],
+            items: ['La moyenne cache les lents : c’est la tail latency (latence de queue).', 'p50, p99, p99,9 : la forme de la distribution.', 'Histogrammes plutôt que moyennes.'],
           },
           {
-            heading: 'Éventail',
-            items: ['Attendre N serveurs : 1 − (1 − p)ᴺ de lents.', '1 % lent × 100 serveurs → 63 % de requêtes lentes.'],
+            heading: 'Fan-out',
+            items: ['Fan-out (effet d’éventail) vers N serveurs : 1 − (1 − p)ᴺ de lents.', '1 % lent × 100 serveurs → 63 % de requêtes lentes.'],
           },
           {
             heading: 'Remèdes',
             items: [
-              '**Requête relancée** après le p95 : ~5 % de charge en plus.',
-              '**Requête liée** : deux serveurs, annulation dès que l’un commence.',
+              '**Hedged request** (requête relancée) après le p95 : ~5 % de charge en plus.',
+              '**Tied request** (requête liée) : deux serveurs, annulation dès que l’un commence.',
               'Réponse partielle si la qualité le permet.',
             ],
           },
           {
             heading: 'Causes',
-            items: ['Ramasse-miettes, tâches de fond, files d’attente.', 'Ressources partagées entre services.', 'Inévitables : il faut les tolérer.'],
+            items: ['Garbage collector (ramasse-miettes), tâches de fond, files d’attente.', 'Ressources partagées entre services.', 'Inévitables : il faut les tolérer.'],
           },
         ],
         questions: [
           {
             q: 'Ton service a un bon p50 mais un p99 terrible. Que regardes-tu ?',
-            a: 'D’abord l’éventail : combien de serveurs chaque requête attend, car il multiplie la probabilité d’en croiser un lent. Ensuite les causes de pauses (ramasse-miettes, tâches de fond, files). Puis je limite l’effet : requêtes relancées après le p95, requêtes liées, ou réponses partielles quand c’est acceptable.',
+            a: 'D’abord le fan-out : combien de serveurs chaque requête attend, car il multiplie la probabilité d’en croiser un lent. Ensuite les causes de pauses (garbage collector, tâches de fond, files). Puis je limite l’effet : hedged requests après le p95, tied requests, ou réponses partielles quand c’est acceptable.',
           },
           {
             q: 'Pourquoi ne pas envoyer chaque requête en double ?',

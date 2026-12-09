@@ -8,7 +8,7 @@ const world = [...withEdge, 'u-tokyo', 'edge-tokyo', 'e-tokyo-edge', 'e-tokyo-or
 
 export const cdn: Lesson = {
   id: 'cdn',
-  chapter: 'Passer à l’échelle',
+  chapter: 'Scaling',
   chapterIndex: 2,
   title: 'Le CDN',
   summary: 'Servir chaque utilisateur depuis une machine proche de lui, sans servir de vieux prix.',
@@ -18,7 +18,7 @@ export const cdn: Lesson = {
     nodes: [
       { id: 'u-paris', shape: 'laptop', at: [-7, 3] },
       { id: 'edge-paris', shape: 'block', at: [-2, 3], icon: Radio, title: 'Edge', subtitle: 'Paris', size: 1, height: 1 },
-      { id: 'origin', shape: 'block', at: [6, 3], icon: Server, title: 'Origine', subtitle: 'Virginie', height: 1.6 },
+      { id: 'origin', shape: 'block', at: [6, 3], icon: Server, title: 'Origin (origine)', subtitle: 'Virginie', height: 1.6 },
       { id: 'u-tokyo', shape: 'laptop', at: [6, -9] },
       { id: 'edge-tokyo', shape: 'block', at: [6, -4], icon: Radio, title: 'Edge', subtitle: 'Tokyo', size: 1, height: 1 },
     ],
@@ -38,17 +38,17 @@ export const cdn: Lesson = {
   },
   objectives: [
     { text: 'Pourquoi la distance coûte plusieurs allers-retours', atStep: 1 },
-    { text: 'Hit et miss sur un serveur edge', atStep: 3 },
+    { text: 'Hit et miss sur un edge server', atStep: 3 },
     { text: 'Cache-Control, URLs versionnées et purge', atStep: 5 },
     { text: 'Ce qu’un CDN apporte aux pages dynamiques', atStep: 6 },
   ],
   steps: [
     {
       short: 'Distance',
-      title: 'L’origine est loin',
+      title: 'L’origin est loin',
       badge: 'PROBLÈME',
       body: [
-        'La boutique est hébergée en **Virginie**. Un client à Paris est à environ **90 ms** d’aller-retour : la lumière dans la fibre ne va pas plus vite.',
+        'Le serveur de la boutique, l’**origin** (origine), est hébergé en **Virginie**. Un client à Paris est à environ **90 ms** d’aller-retour : la lumière dans la fibre ne va pas plus vite.',
         'Et une page, ce n’est pas un aller-retour : connexion TCP, négociation TLS, puis la requête, soit **3 allers-retours** avant le premier octet. Puis des dizaines d’images, de CSS et de JS : la page médiane fait environ 70 requêtes.',
         'Résultat : **~300 ms avant que quoi que ce soit s’affiche**, et la page complète prend plus d’une seconde.',
       ],
@@ -68,8 +68,8 @@ export const cdn: Lesson = {
       title: 'Un serveur près de chez toi',
       badge: 'CONCEPT',
       body: [
-        'Un **CDN** (Content Delivery Network) possède des centaines de serveurs **edge** répartis dans le monde. Le DNS (ou l’anycast) envoie chaque client vers un edge proche.',
-        'L’edge de Paris est à **5 ms**. Les poignées de main TCP et TLS se font avec lui : 3 allers-retours ne coûtent plus que 15 ms.',
+        'Un **CDN** (Content Delivery Network) possède des centaines d’**edge servers** (serveurs de périphérie) répartis dans le monde. Le DNS (ou l’anycast) envoie chaque client vers un edge proche.',
+        'L’edge de Paris est à **5 ms**. Les **handshakes** (poignées de main) TCP et TLS se font avec lui : 3 allers-retours ne coûtent plus que 15 ms.',
       ],
       show: withEdge,
       packets: [
@@ -87,9 +87,9 @@ export const cdn: Lesson = {
       title: 'Le premier visiteur paie (miss)',
       badge: 'CONCEPT',
       body: [
-        'La première fois qu’on demande `logo.png` à Paris, l’edge ne l’a pas : c’est un **miss**. Il va le chercher à l’origine, le renvoie au client **et le garde**.',
+        'La première fois qu’on demande `logo.png` à Paris, l’edge ne l’a pas : c’est un **miss**. Il va le chercher à l’origin, le renvoie au client **et le garde**.',
         'Tous les visiteurs suivants de la région l’obtiennent directement depuis l’edge : c’est un **hit**.',
-        'Comme les edges sont nombreux, chacun fait ses propres miss. Beaucoup de CDN ajoutent un niveau intermédiaire, le **bouclier d’origine**, qui regroupe les miss : dans le meilleur cas, l’origine ne reçoit qu’une demande par fichier.',
+        'Comme les edges sont nombreux, chacun fait ses propres miss. Beaucoup de CDN ajoutent un niveau intermédiaire, l’**origin shield** (bouclier d’origine), qui regroupe les miss : dans le meilleur cas, l’origin ne reçoit qu’une demande par fichier.',
       ],
       show: withEdge,
       labels: [{ id: 'l-miss', node: 'edge-paris', text: 'MISS', tone: 'danger', dx: 0, dy: -95 }],
@@ -104,7 +104,7 @@ export const cdn: Lesson = {
       title: 'Le monde entier, servi localement',
       body: [
         'Même chose à Tokyo, à environ 150 ms de la Virginie : l’edge local répond aux hits en quelques millisecondes.',
-        'Avec un taux de hit de 90 %, l’origine ne voit plus qu’**une requête sur dix**. Elle a besoin de moins de serveurs, et sa facture de bande passante sortante s’effondre (le CDN, lui, a son propre coût).',
+        'Avec un **hit ratio** (taux de hit) de 90 %, l’origin ne voit plus qu’**une requête sur dix**. Elle a besoin de moins de serveurs, et sa facture de bande passante sortante s’effondre (le CDN, lui, a son propre coût).',
       ],
       show: world,
       states: { 'edge-paris': { badge: '92 % hit', status: 'ok' }, 'edge-tokyo': { badge: '88 % hit', status: 'ok' }, origin: { badge: '10 % du trafic' } },
@@ -114,16 +114,16 @@ export const cdn: Lesson = {
         { path: ['u-tokyo', 'edge-tokyo', 'origin', 'edge-tokyo', 'u-tokyo'], kind: 'req', returnKind: 'res', delay: 1.2, dur: 2.8 },
       ],
       metrics: [
-        { label: 'Taux de hit', value: 90, unit: '%', tone: 'success' },
-        { label: 'Trafic origine', value: 10, unit: '%', tone: 'success' },
+        { label: 'Hit ratio', value: 90, unit: '%', tone: 'success' },
+        { label: 'Trafic origin', value: 10, unit: '%', tone: 'success' },
       ],
     },
     {
       short: 'Cache-Control',
-      title: 'C’est l’origine qui décide',
+      title: 'C’est l’origin qui décide',
       badge: 'À RETENIR',
       body: [
-        'L’edge ne devine pas combien de temps garder un fichier : l’origine le lui dit avec l’en-tête **`Cache-Control`**.',
+        'L’edge ne devine pas combien de temps garder un fichier : l’origin le lui dit avec l’en-tête **`Cache-Control`**.',
         'Pour les fichiers statiques, on met une empreinte dans le nom : `app.3f9a2c.js`. Le contenu ne change jamais sous ce nom, donc on peut le cacher **un an** : `max-age=31536000, immutable`.',
         'Nouveau déploiement ? Nouveau nom (`app.81bd07.js`), donc nouvelle URL : pas besoin d’invalider quoi que ce soit.',
       ],
@@ -140,7 +140,7 @@ export const cdn: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Une fiche produit contient un prix et un stock : la cacher un jour, c’est afficher de vieux prix. Mais la cacher **une minute** (`s-maxage=60`) absorbe déjà l’essentiel du trafic d’une page populaire.',
-        'Même ce qui ne se cache pas du tout (panier, paiement) profite de l’edge : il termine TLS près du client, et garde des **connexions chaudes** vers l’origine. Il reste un seul aller-retour long au lieu de trois.',
+        'Même ce qui ne se cache pas du tout (panier, paiement) profite de l’edge : il termine TLS près du client, et garde des **connexions chaudes** vers l’origin. Il reste un seul aller-retour long au lieu de trois.',
         'Pour corriger une erreur tout de suite, on peut aussi **purger** une URL sur tous les edges : Fastly et Cloudflare annoncent moins de 150 ms, d’autres CDN prennent plus longtemps.',
       ],
       show: withEdge,
@@ -188,16 +188,16 @@ export const cdn: Lesson = {
           {
             heading: 'Principe',
             items: [
-              'Des **edges** partout dans le monde ; le DNS (ou l’anycast) envoie vers le plus proche.',
-              '**Hit** : servi par l’edge. **Miss** : l’edge va à l’origine et garde la copie.',
-              '**Bouclier d’origine** : un niveau intermédiaire qui regroupe les miss.',
+              'Des **edge servers** (serveurs de périphérie) partout dans le monde ; le DNS (ou l’anycast) envoie vers le plus proche.',
+              '**Hit** : servi par l’edge. **Miss** : l’edge va à l’**origin** (origine) et garde la copie.',
+              '**Origin shield** (bouclier d’origine) : un niveau intermédiaire qui regroupe les miss.',
             ],
           },
           {
             heading: 'Gains',
             items: [
-              'Latence : poignées de main TCP/TLS près du client.',
-              'Charge et **bande passante** de l’origine divisées par le taux de hit.',
+              'Latence : **handshakes** (poignées de main) TCP/TLS près du client.',
+              'Charge et **bande passante** de l’origin divisées par le **hit ratio** (taux de hit).',
               'Absorbe les pics et une partie des attaques DDoS.',
             ],
           },
@@ -213,18 +213,18 @@ export const cdn: Lesson = {
             heading: 'Pièges',
             items: [
               'Ne jamais cacher une réponse **personnalisée** sans la clé qui va avec (cookie, langue).',
-              'Une purge globale fait revenir tout le trafic sur l’origine d’un coup.',
+              'Une purge globale fait revenir tout le trafic sur l’origin d’un coup.',
             ],
           },
         ],
         questions: [
           {
             q: 'Comment servir des vidéos à des millions d’utilisateurs ?',
-            a: 'Découper les vidéos en segments de quelques secondes (HLS/DASH) en plusieurs qualités, stockés dans un stockage objet et servis par un CDN. Les segments sont immuables, donc cachables longtemps ; le client choisit la qualité selon son débit. L’origine ne sert presque que les miss.',
+            a: 'Découper les vidéos en segments de quelques secondes (HLS/DASH) en plusieurs qualités, stockés dans un **object storage** (stockage objet) et servis par un CDN. Les segments sont immuables, donc cachables longtemps ; le client choisit la qualité selon son débit (**adaptive bitrate**, ABR). L’origin ne sert presque que les miss.',
           },
           {
             q: 'Pull CDN ou push CDN ?',
-            a: 'Pull : l’edge va chercher le fichier à l’origine au premier miss, simple et adapté à la plupart des sites ; à chaque expiration du TTL, il le redemande, même inchangé. Push : on téléverse le contenu sur le CDN à l’avance, utile pour de gros fichiers peu demandés ou un lancement prévu, au prix de plus de stockage.',
+            a: 'Pull : l’edge va chercher le fichier à l’origin au premier miss, simple et adapté à la plupart des sites ; à chaque expiration du TTL, il le redemande, même inchangé. Push : on téléverse le contenu sur le CDN à l’avance, utile pour de gros fichiers peu demandés ou un lancement prévu, au prix de plus de stockage.',
           },
         ],
       },

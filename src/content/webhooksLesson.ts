@@ -20,8 +20,8 @@ export const webhooksLesson: Lesson = {
   id: 'webhooks-reconciliation',
   chapter: 'Paiements',
   chapterIndex: 15,
-  title: 'Webhooks et réconciliation',
-  summary: 'Recevoir les événements du prestataire sans se faire tromper ni rien perdre, puis vérifier chaque jour que les comptes collent.',
+  title: 'Webhooks et reconciliation',
+  summary: 'Recevoir les événements du payment provider (prestataire de paiement) sans se faire tromper ni rien perdre, puis vérifier chaque jour que les comptes collent.',
   minutes: 12,
   level: 'Avancé',
   scene: { nodes: webhookNodes, edges, labels: [{ id: 'l-attacker', node: 'attacker', text: 'attaquant', icon: Bug, dy: 80 }] },
@@ -33,10 +33,10 @@ export const webhooksLesson: Lesson = {
   steps: [
     {
       short: 'Le retour',
-      title: 'Le prestataire te rappelle',
+      title: 'Le PSP te rappelle',
       badge: 'CONCEPT',
       body: [
-        'Un paiement ne se termine pas toujours pendant la requête : un virement prend des jours, une validation 3D Secure attend le client. Le prestataire **t’appelle** quand l’état change : c’est un **webhook**, une requête HTTP vers une URL que tu lui as donnée.',
+        'Un paiement ne se termine pas toujours pendant la requête : un virement prend des jours, une validation 3D Secure attend le client. Le **payment provider** (prestataire de paiement), ou PSP, **t’appelle** quand l’état change : c’est un **webhook**, une requête HTTP vers une URL que tu lui as donnée.',
         'Chez toi, ce webhook confirme la commande, prépare la facture, déclenche l’expédition.',
       ],
       show: sync,
@@ -48,7 +48,7 @@ export const webhooksLesson: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Ton URL de webhook est publique. Sans contrôle, un faux « paiement réussi » suffit pour recevoir une commande gratuite.',
-        'Stripe signe chaque envoi dans l’en-tête `Stripe-Signature` : un **HMAC SHA-256** calculé avec un secret partagé, sur le contenu et un horodatage. Ses bibliothèques refusent par défaut un envoi vieux de plus de **5 minutes**, contre le rejeu. On compare les signatures en temps constant.',
+        'Stripe signe chaque envoi dans l’en-tête `Stripe-Signature` : un **HMAC SHA-256** calculé avec un secret partagé, sur le contenu et un **timestamp** (horodatage). Ses bibliothèques refusent par défaut un envoi vieux de plus de **5 minutes**, contre les **replay attacks** (attaques par rejeu). On compare les signatures en temps constant.',
       ],
       show: [...sync, ...attack],
       states: { hook: { badge: 'signature invalide : 400', status: 'ok' } },
@@ -59,8 +59,8 @@ export const webhooksLesson: Lesson = {
       title: 'Répondre d’abord, traiter ensuite',
       badge: 'À RETENIR',
       body: [
-        'Stripe demande de renvoyer **rapidement un statut 2xx**, avant toute logique longue qui pourrait dépasser le délai ; Adyen aussi demande d’accuser réception avant d’appliquer la logique métier.',
-        'On vérifie la signature, on range l’événement dans une **file**, on répond `200`. Un worker fait ensuite le travail lent (facture, e-mail, expédition), à son rythme.',
+        'Stripe demande de renvoyer **rapidement un statut 2xx**, avant toute logique longue qui pourrait dépasser le timeout ; Adyen aussi demande d’accuser réception avant d’appliquer la logique métier.',
+        'On vérifie la signature, on range l’événement dans une **message queue** (file de messages), on répond `200`. Un worker fait ensuite le travail lent (facture, e-mail, expédition), à son rythme.',
       ],
       show: queued,
       states: { hook: { badge: '200 en 30 ms', status: 'ok' } },
@@ -68,11 +68,11 @@ export const webhooksLesson: Lesson = {
     },
     {
       short: 'Doublons',
-      title: 'Au moins une fois, dans le désordre',
+      title: 'At-least-once, dans le désordre',
       badge: 'PROBLÈME',
       body: [
-        'Un même événement peut arriver **plus d’une fois**. Stripe conseille de noter l’identifiant de chaque événement traité et d’ignorer ceux déjà vus.',
-        'Et l’ordre n’est **pas garanti** : un « remboursé » peut arriver avant le « payé ». Le worker vérifie l’état actuel (au besoin en le relisant chez le prestataire) au lieu de supposer que les événements arrivent dans l’ordre.',
+        'Un même événement peut arriver **plus d’une fois** : la livraison est **at-least-once** (au moins une fois). Stripe conseille de noter l’identifiant de chaque événement traité et d’ignorer ceux déjà vus.',
+        'Et l’ordre n’est **pas garanti** : un « remboursé » peut arriver avant le « payé ». Le worker vérifie l’état actuel (au besoin en le relisant chez le PSP) au lieu de supposer que les événements arrivent dans l’ordre.',
       ],
       show: queued,
       states: { worker: { badge: 'evt_3Q… déjà traité', status: 'ok' } },
@@ -80,10 +80,10 @@ export const webhooksLesson: Lesson = {
     },
     {
       short: 'Abandon',
-      title: 'Le prestataire finit par abandonner',
+      title: 'Le PSP finit par abandonner',
       badge: 'PROBLÈME',
       body: [
-        'Si ton serveur ne répond pas `2xx`, le prestataire réessaie. Stripe le fait pendant **jusqu’à 3 jours**, avec un backoff exponentiel ; Adyen jusqu’à **30 jours**.',
+        'Si ton serveur ne répond pas `2xx`, le PSP réessaie. Stripe le fait pendant **jusqu’à 3 jours**, avec un exponential backoff ; Adyen jusqu’à **30 jours**.',
         'Une panne plus longue, un bug qui renvoie `500` sur un seul type d’événement, une URL mal configurée : passé ce délai, l’événement est **perdu** pour les webhooks. La commande est payée, mais personne ne le sait.',
       ],
       show: queued,
@@ -91,12 +91,12 @@ export const webhooksLesson: Lesson = {
       packets: [{ path: ['psp', 'hook'], kind: 'err', delay: 0, dur: 0.8, stopAt: 0.95 }, { path: ['psp', 'hook'], kind: 'err', delay: 1.2, dur: 0.8, stopAt: 0.95 }],
     },
     {
-      short: 'Réconciliation',
-      title: 'La réconciliation',
+      short: 'Reconciliation',
+      title: 'La reconciliation',
       badge: 'CONCEPT',
       body: [
-        'On ne fait donc pas confiance aux seuls webhooks. Chaque jour, on **compare** ses propres comptes aux rapports du prestataire et aux relevés de la banque, ligne à ligne, sur un identifiant commun.',
-        'Stripe fournit un rapport qui fait correspondre chaque virement reçu en banque aux paiements qu’il regroupe. Uber décrit le même travail à grande échelle : recouper les transactions entre les prestataires et les relevés bancaires, pour que **chaque transaction soit comptée**.',
+        'On ne fait donc pas confiance aux seuls webhooks. Chaque jour, on **compare** ses propres comptes aux rapports du PSP et aux relevés de la banque, ligne à ligne, sur un identifiant commun : c’est la **reconciliation**.',
+        'Stripe fournit un rapport qui fait correspondre chaque virement reçu en banque aux paiements qu’il regroupe. Uber décrit le même travail à grande échelle : recouper les transactions entre les PSP et les relevés bancaires, pour que **chaque transaction soit comptée**.',
       ],
       show: [...queued, ...recon],
       states: { recon: { badge: '60 paiements sans commande', status: 'warn' } },
@@ -109,16 +109,16 @@ export const webhooksLesson: Lesson = {
       body: ['Un webhook lent.'],
       show: [...queued, ...recon],
       quiz: {
-        question: 'Ton webhook met 20 s à répondre, et le prestataire le renvoie plusieurs fois. Que fais-tu ?',
+        question: 'Ton webhook met 20 s à répondre, et le PSP le renvoie plusieurs fois. Que fais-tu ?',
         choices: [
-          'Je demande au prestataire d’attendre plus longtemps',
-          'Je vérifie la signature, je range l’événement dans une file, je réponds 200, et je dédoublonne sur l’id de l’événement',
-          'Je désactive les nouveaux essais du prestataire',
+          'Je demande au PSP d’attendre plus longtemps',
+          'Je vérifie la signature, je range l’événement dans une queue, je réponds 200, et je dédoublonne sur l’id de l’événement',
+          'Je désactive les retries du PSP',
           'Je traite l’événement deux fois plus vite',
         ],
         answer: 1,
         explanation:
-          'Le prestataire attend un 2xx rapide. Ranger l’événement puis répondre règle le délai ; dédoublonner sur l’identifiant protège des envois répétés, qui arrivent de toute façon (au moins une fois).',
+          'Le PSP attend un 2xx rapide. Ranger l’événement puis répondre règle le timeout ; dédoublonner sur l’identifiant protège des envois répétés, qui arrivent de toute façon (at-least-once).',
       },
     },
     {
@@ -132,21 +132,21 @@ export const webhooksLesson: Lesson = {
       short: 'Fiche',
       title: 'Fiche entretien',
       badge: 'À RETENIR',
-      body: ['L’essentiel sur les webhooks et la réconciliation.'],
+      body: ['L’essentiel sur les webhooks et la reconciliation.'],
       cheatsheet: {
-        title: 'Webhooks et réconciliation',
+        title: 'Webhooks et reconciliation',
         sections: [
           {
             heading: 'Recevoir',
-            items: ['Vérifier la signature (HMAC SHA-256, horodatage).', 'Tolérance de 5 min contre le rejeu.', 'Répondre 2xx vite, traiter dans une file.'],
+            items: ['Vérifier la signature : HMAC SHA-256, timestamp (horodatage).', 'Tolérance de 5 min contre les replay attacks (attaques par rejeu).', 'Répondre 2xx vite, traiter via une message queue (file de messages).'],
           },
           {
             heading: 'Garanties',
-            items: ['Au moins une fois : dédoublonner sur l’id.', 'Ordre non garanti : relire l’état.', 'Nouveaux essais : 3 jours (Stripe), 30 jours (Adyen).'],
+            items: ['At-least-once (au moins une fois) : dédoublonner sur l’id.', 'Ordre non garanti : relire l’état.', 'Retries (nouveaux essais) : 3 jours (Stripe), 30 jours (Adyen).'],
           },
           {
-            heading: 'Réconcilier',
-            items: ['Chaque jour : ses comptes contre le prestataire et la banque.', 'Rapprocher sur un identifiant commun.', 'Chaque écart s’explique ou se corrige.'],
+            heading: 'Reconciliation',
+            items: ['Chaque jour : ses comptes contre le payment provider (PSP) et la banque.', 'Rapprocher sur un identifiant commun.', 'Chaque écart s’explique ou se corrige.'],
           },
           {
             heading: 'Pièges',
@@ -156,11 +156,11 @@ export const webhooksLesson: Lesson = {
         questions: [
           {
             q: 'Comment sécurises-tu un endpoint de webhook ?',
-            a: 'Je vérifie la signature HMAC avec le secret partagé et l’horodatage, en rejetant les envois trop vieux contre le rejeu, et je compare en temps constant. Je ne fais confiance qu’aux événements signés, et au besoin je relis l’objet chez le prestataire.',
+            a: 'Je vérifie la signature HMAC avec le secret partagé et l’horodatage, en rejetant les envois trop vieux contre les replay attacks, et je compare en temps constant. Je ne fais confiance qu’aux événements signés, et au besoin je relis l’objet chez le PSP.',
           },
           {
             q: 'Les webhooks suffisent-ils pour savoir qui a payé ?',
-            a: 'Non. Ils arrivent au moins une fois, dans le désordre, et le prestataire abandonne après quelques jours d’échecs. Je les complète par une réconciliation quotidienne : je compare mon grand livre aux rapports du prestataire et aux relevés bancaires, et chaque écart est expliqué ou corrigé.',
+            a: 'Non. Ils arrivent au moins une fois, dans le désordre, et le PSP abandonne après quelques jours d’échecs. Je les complète par une reconciliation quotidienne : je compare mon ledger aux rapports du PSP et aux relevés bancaires, et chaque écart est expliqué ou corrigé.',
           },
         ],
       },

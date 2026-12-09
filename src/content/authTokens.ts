@@ -24,7 +24,7 @@ export const authTokens: Lesson = {
   id: 'auth-tokens',
   chapter: 'Sécurité',
   chapterIndex: 8,
-  title: 'Sessions et jetons',
+  title: 'Sessions et tokens',
   summary: 'Savoir qui fait chaque requête, sur des dizaines de serveurs, et pouvoir couper l’accès d’un voleur.',
   minutes: 13,
   level: 'Intermédiaire',
@@ -38,9 +38,9 @@ export const authTokens: Lesson = {
   },
   objectives: [
     { text: 'Sessions côté serveur', atStep: 2 },
-    { text: 'Les jetons signés (JWT)', atStep: 3 },
-    { text: 'Jeton court et renouvellement', atStep: 5 },
-    { text: 'Où garder le jeton dans le navigateur', atStep: 6 },
+    { text: 'Les signed tokens (JWT)', atStep: 3 },
+    { text: 'Access token court et refresh token', atStep: 5 },
+    { text: 'Où garder le token dans le navigateur', atStep: 6 },
   ],
   steps: [
     {
@@ -49,7 +49,7 @@ export const authTokens: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Chaque requête HTTP arrive seule : le serveur ne sait pas qu’elle vient de la même personne que la précédente. Après la connexion, le navigateur doit donc présenter **une preuve** à chaque requête.',
-        'Deux grandes familles : un **identifiant de session**, qui renvoie à des données gardées par le serveur, ou un **jeton signé**, qui contient lui-même l’identité.',
+        'Deux grandes familles : un **session ID** (identifiant de session), qui renvoie à des données gardées par le serveur, ou un **signed token** (jeton signé), qui contient lui-même l’identité.',
       ],
       show: front,
       packets: [login(0), ...jwtReq(1.8)],
@@ -59,8 +59,8 @@ export const authTokens: Lesson = {
       title: 'La session côté serveur',
       badge: 'CONCEPT',
       body: [
-        'À la connexion, le serveur crée une session (`utilisateur 42, rôle client`) dans un magasin, et envoie au navigateur un identifiant aléatoire dans un cookie.',
-        'À chaque requête, le serveur relit la session. Simple et **révocable à tout moment** : supprimer la session déconnecte aussitôt. Mais avec 20 services, chacun doit relire le magasin à chaque requête : il devient un point chaud.',
+        'À la connexion, le serveur crée une session (`utilisateur 42, rôle client`) dans un **session store** (magasin de sessions), et envoie au navigateur un identifiant aléatoire dans un cookie.',
+        'À chaque requête, le serveur relit la session. Simple et **révocable à tout moment** : supprimer la session déconnecte aussitôt. Mais avec 20 services, chacun doit relire le session store à chaque requête : il devient un **hotspot** (point chaud).',
       ],
       show: withSessions,
       states: { sessions: { badge: '1 lecture par requête', status: 'warn' } },
@@ -68,10 +68,10 @@ export const authTokens: Lesson = {
     },
     {
       short: 'JWT',
-      title: 'Le jeton signé (JWT)',
+      title: 'Le signed token (JWT)',
       badge: 'À RETENIR',
       body: [
-        'Un **JWT** contient l’identité et une date d’expiration, **signés** par le service d’authentification : `en-tête.contenu.signature`. Avec une signature asymétrique (RS256, ES256…), tout service qui connaît la clé publique vérifie la signature **sur place**, sans appel réseau.',
+        'Un **JWT** contient l’identité et une date d’expiration, **signés** par l’**auth service** (service d’authentification) : `en-tête.contenu.signature`. Avec une **asymmetric signature** (signature asymétrique : RS256, ES256…), tout service qui connaît la **public key** (clé publique) vérifie la signature **sur place**, sans appel réseau.',
         'Le contenu est encodé, **pas chiffré** : n’importe qui peut le lire. On n’y met donc rien de secret.',
       ],
       show: front,
@@ -84,20 +84,20 @@ export const authTokens: Lesson = {
       title: 'On ne peut pas « effacer » un JWT',
       badge: 'PROBLÈME',
       body: [
-        'Un jeton est volé. Le client se déconnecte… mais le JWT reste **valable jusqu’à son expiration** : les services le vérifient seuls, sans demander à personne.',
-        'Avec une expiration à 30 jours, le voleur a 30 jours. On pourrait tenir une liste de jetons révoqués, mais il faudrait la consulter à chaque requête : on retrouve le point chaud des sessions.',
+        'Un token est volé. Le client se déconnecte… mais le JWT reste **valable jusqu’à son expiration** : les services le vérifient seuls, sans demander à personne.',
+        'Avec une expiration à 30 jours, le voleur a 30 jours. On pourrait tenir une **revocation list** (liste de révocation), mais il faudrait la consulter à chaque requête : on retrouve le hotspot des sessions.',
       ],
       show: withAttacker,
-      states: { auth: { badge: 'jeton révoqué', status: 'ok' }, attacker: { badge: 'valable 30 jours', status: 'hot' } },
+      states: { auth: { badge: 'token révoqué', status: 'ok' }, attacker: { badge: 'valable 30 jours', status: 'hot' } },
       packets: [thief(0, true), thief(1.2, true)],
     },
     {
       short: 'Renouveler',
-      title: 'Jeton court, renouvellement révocable',
+      title: 'Access token court, refresh token révocable',
       badge: 'À RETENIR',
       body: [
-        'Le **jeton d’accès** ne vit que quelques minutes, par exemple **15 minutes**. Pour en obtenir un nouveau, le client présente un **jeton de renouvellement** (refresh token), gardé et vérifié par le service d’authentification seulement.',
-        'Révoquer, c’est refuser le renouvellement : le voleur est bloqué en 15 minutes au plus. Et à chaque renouvellement, on remplace le jeton de renouvellement : si un ancien est réutilisé, c’est le signe d’un vol, on révoque le jeton actif.',
+        'L’**access token** (jeton d’accès) ne vit que quelques minutes, par exemple **15 minutes**. Pour en obtenir un nouveau, le client présente un **refresh token** (jeton de renouvellement), gardé et vérifié par l’auth service seulement.',
+        'Révoquer, c’est refuser le renouvellement : le voleur est bloqué en 15 minutes au plus. Et à chaque renouvellement, on remplace le refresh token (la **refresh token rotation**) : si un ancien est réutilisé, c’est le signe d’un vol, on révoque le token actif.',
       ],
       show: withAttacker,
       states: { auth: { badge: 'renouvellement refusé', status: 'ok' }, attacker: { badge: 'expiré après 15 min', status: 'ok' } },
@@ -105,11 +105,11 @@ export const authTokens: Lesson = {
     },
     {
       short: 'Navigateur',
-      title: 'Où garder le jeton',
+      title: 'Où garder le token',
       badge: 'ASTUCE',
       body: [
         'Dans `localStorage`, tout script de la page peut le lire : une seule faille **XSS** (un script injecté) et il part chez l’attaquant.',
-        'Dans un cookie **HttpOnly** (illisible en JavaScript), **Secure** (HTTPS seulement) et **SameSite** (pas envoyé, ou seulement sur une navigation simple, quand la requête vient d’un autre site : contre le CSRF). Sur mobile, on utilise le trousseau sécurisé du système.',
+        'Dans un cookie **HttpOnly** (illisible en JavaScript), **Secure** (HTTPS seulement) et **SameSite** (pas envoyé, ou seulement sur une navigation simple, quand la requête vient d’un autre site : contre le CSRF). Sur mobile, on utilise le **keychain** (trousseau sécurisé) du système.',
       ],
       show: withAttacker,
       labels: [{ id: 'l-cookie', node: 'client', text: 'Set-Cookie: at=…; HttpOnly; Secure; SameSite=Lax', tone: 'code', dx: 0, dy: -105 }],
@@ -125,13 +125,13 @@ export const authTokens: Lesson = {
         question: 'Un administrateur est rétrogradé en simple utilisateur. Avec des JWT d’accès de 15 minutes, que se passe-t-il ?',
         choices: [
           'Il perd ses droits immédiatement partout',
-          'Il garde ses droits d’administrateur jusqu’à 15 minutes, le temps que son jeton expire',
+          'Il garde ses droits d’administrateur jusqu’à 15 minutes, le temps que son token expire',
           'Il garde ses droits pour toujours',
           'Son compte est supprimé',
         ],
         answer: 1,
         explanation:
-          'Le rôle est écrit dans le jeton, vérifié sans appel central : il reste valable jusqu’à expiration. Au renouvellement suivant, le nouveau jeton portera le nouveau rôle. Pour les actions sensibles, on peut revérifier les droits en direct.',
+          'Le rôle est écrit dans le token, vérifié sans appel central : il reste valable jusqu’à expiration. Au renouvellement suivant, le nouveau token portera le nouveau rôle. Pour les actions sensibles, on peut revérifier les droits en direct.',
       },
     },
     {
@@ -147,11 +147,11 @@ export const authTokens: Lesson = {
       badge: 'À RETENIR',
       body: ['L’essentiel sur l’authentification.'],
       cheatsheet: {
-        title: 'Sessions et jetons',
+        title: 'Sessions et tokens (jetons)',
         sections: [
           {
             heading: 'Sessions',
-            items: ['Identifiant aléatoire, données côté serveur.', 'Révocation immédiate.', 'Magasin partagé (Redis) consulté à chaque requête.'],
+            items: ['**Session ID** (identifiant de session) aléatoire, données côté serveur.', 'Révocation immédiate.', '**Session store** (magasin de sessions) partagé (Redis), consulté à chaque requête.'],
           },
           {
             heading: 'JWT',
@@ -159,21 +159,21 @@ export const authTokens: Lesson = {
           },
           {
             heading: 'Durée de vie',
-            items: ['Accès court (quelques minutes).', 'Renouvellement révocable, remplacé à chaque usage.', 'Réutilisation d’un ancien = vol : on révoque.'],
+            items: ['**Access token** (jeton d’accès) court : quelques minutes.', '**Refresh token** (jeton de renouvellement) révocable, remplacé à chaque usage.', 'Réutilisation d’un ancien = vol : on révoque.'],
           },
           {
             heading: 'Navigateur',
-            items: ['Cookie **HttpOnly, Secure, SameSite**.', 'Pas de localStorage (XSS).', 'Mobile : trousseau du système.'],
+            items: ['Cookie **HttpOnly, Secure, SameSite**.', 'Pas de localStorage (XSS).', 'Mobile : keychain (trousseau) du système.'],
           },
         ],
         questions: [
           {
             q: 'Sessions ou JWT ?',
-            a: 'Les sessions sont simples et révocables, mais demandent un magasin partagé consulté à chaque requête. Les JWT se vérifient localement, idéal entre services, mais ne se révoquent pas : on les garde courts, avec un jeton de renouvellement révocable.',
+            a: 'Les sessions sont simples et révocables, mais demandent un session store partagé consulté à chaque requête. Les JWT se vérifient localement, idéal entre services, mais ne se révoquent pas : on les garde courts, avec un refresh token révocable.',
           },
           {
             q: 'Comment déconnecter un utilisateur de partout ?',
-            a: 'Je révoque ses jetons de renouvellement côté authentification : il ne peut plus obtenir de nouveau jeton d’accès, et l’actuel expire en quelques minutes. Si l’immédiateté est indispensable, une courte liste de révocation en mémoire, consultée pour les actions sensibles.',
+            a: 'Je révoque ses refresh tokens côté auth service : il ne peut plus obtenir de nouvel access token, et l’actuel expire en quelques minutes. Si l’immédiateté est indispensable, une courte revocation list en mémoire, consultée pour les actions sensibles.',
           },
         ],
       },

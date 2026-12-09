@@ -51,7 +51,7 @@ export function simulateCascade(config: SimConfig): SimResult {
     }
 
     const badges: SimFrame['badges'] = { front: { text: `${Math.min(THREADS, Math.round(busy))} / ${THREADS} threads`, status: exhausted ? 'hot' : busy > 120 ? 'warn' : 'ok' } }
-    if (open) badges.reco = { text: 'disjoncteur ouvert', status: 'warn' }
+    if (open) badges.reco = { text: 'circuit breaker ouvert', status: 'warn' }
     else if (outage) badges.reco = { text: 'ne répond plus', status: 'hot' }
     frames.push({
       t,
@@ -98,15 +98,15 @@ export function simulateCascade(config: SimConfig): SimResult {
 
 function cascadeInsight(o: { timeoutKey: string; breaker: boolean; fallback: boolean; payPct: number; p95: number; pass: boolean }) {
   if (o.pass)
-    return 'Ça tient ! Le délai court libère vite les threads, le disjoncteur s’ouvre après quelques échecs et arrête d’appeler un service mort, et la liste des best-sellers remplace les recommandations.'
+    return 'Ça tient ! Le timeout court libère vite les threads, le circuit breaker s’ouvre après quelques échecs et arrête d’appeler un service mort, et la liste des best-sellers remplace les recommandations.'
   if (o.payPct < 99)
     return o.timeoutKey === 'none'
-      ? 'Sans délai, chaque page attend les recommandations pour toujours. En 2 secondes, les 200 threads sont bloqués et même le paiement, qui n’a rien à voir, tombe. Une panne en cascade.'
-      : 'Un délai de 30 s ne sert à rien ici : 100 pages/s × 30 s = 3 000 threads nécessaires. Le délai doit se régler d’après la latence normale du service (un percentile élevé), pas « au cas où ».'
+      ? 'Sans timeout, chaque page attend les recommandations pour toujours. En 2 secondes, les 200 threads sont bloqués et même le paiement, qui n’a rien à voir, tombe. Une cascading failure.'
+      : 'Un timeout de 30 s ne sert à rien ici : 100 pages/s × 30 s = 3 000 threads nécessaires. Le timeout doit se régler d’après la latence normale du service (un percentile élevé), pas « au cas où ».'
   if (o.p95 > 300)
-    return 'Le délai court sauve le site, mais chaque page attend encore 500 ms un service qu’on sait mort. Un disjoncteur arrête d’appeler après quelques échecs et répond tout de suite.'
+    return 'Le timeout court sauve le site, mais chaque page attend encore 500 ms un service qu’on sait mort. Un circuit breaker arrête d’appeler après quelques échecs et répond tout de suite.'
   if (!o.fallback)
-    return 'Le site est rapide et le paiement marche, mais la moitié des pages n’ont plus de recommandations. Prévois une réponse de secours : la liste des best-sellers, en cache.'
+    return 'Le site est rapide et le paiement marche, mais la moitié des pages n’ont plus de recommandations. Prévois un fallback (réponse de secours) : la liste des best-sellers, en cache.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -129,7 +129,7 @@ export const cascade: SandboxScenario = {
   situation: [
     'La boutique sert **100 pages/s** avec **200 threads**. Chaque page appelle le service de **recommandations** ; le tunnel d’achat appelle le **paiement**.',
     'À t = 6 s, le service de recommandations **ne répond plus** (il ne renvoie pas d’erreur : il ne répond simplement pas) pendant 12 secondes.',
-    'Règle le délai d’attente, le disjoncteur et la réponse de secours.',
+    'Règle le **timeout** (délai d’attente), le **circuit breaker** (disjoncteur) et le **fallback** (réponse de secours).',
   ],
   goal: 'Paiement ≥ 99 %, latence p95 ≤ 300 ms, recommandations affichées ≥ 95 %.',
   fixedNodes: nodes,
@@ -139,7 +139,7 @@ export const cascade: SandboxScenario = {
   settings: [
     {
       id: 'timeout',
-      label: 'Délai d’attente vers les recos',
+      label: 'Timeout vers les recos',
       default: 'none',
       options: [
         { value: 'none', label: 'Aucun', hint: 'Le réglage par défaut de beaucoup de clients HTTP.' },
@@ -149,7 +149,7 @@ export const cascade: SandboxScenario = {
     },
     {
       id: 'breaker',
-      label: 'Disjoncteur',
+      label: 'Circuit breaker',
       default: 'off',
       options: [
         { value: 'off', label: 'Non' },

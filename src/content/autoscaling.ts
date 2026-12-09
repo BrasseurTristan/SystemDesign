@@ -19,7 +19,7 @@ const loadAll = (n: number, load: number, extra: Partial<NodeState> = {}) =>
 
 export const autoscaling: Lesson = {
   id: 'autoscaling',
-  chapter: 'Passer à l’échelle',
+  chapter: 'Scaling',
   chapterIndex: 2,
   title: 'L’autoscaling',
   summary: 'Ajouter des serveurs quand le trafic monte, les retirer quand il baisse, et anticiper ce qu’on sait venir.',
@@ -28,7 +28,7 @@ export const autoscaling: Lesson = {
   scene: {
     nodes: [
       { id: 'users', shape: 'laptop', at: [-6, 0] },
-      { id: 'lb', shape: 'block', at: [0, 0], icon: Split, title: 'LB', size: 1, height: 1 },
+      { id: 'lb', shape: 'block', at: [0, 0], icon: Split, title: 'Load balancer (répartiteur)', size: 1, height: 1 },
       ...S.map((id, i) => ({ id, shape: 'block' as const, at: [7, Y[i]] as [number, number], icon: Server, height: 1.1 })),
       { id: 'monitor', shape: 'block', at: [0, -7], icon: Activity, title: 'Autoscaler', size: 1, height: 0.9 },
     ],
@@ -41,9 +41,9 @@ export const autoscaling: Lesson = {
   },
   objectives: [
     { text: 'Pourquoi dimensionner pour le pic gaspille', atStep: 2 },
-    { text: 'Le suivi de cible (target tracking)', atStep: 3 },
+    { text: 'Le target tracking (suivi de cible)', atStep: 3 },
     { text: 'Le délai de démarrage et le cooldown', atStep: 5 },
-    { text: 'Minimum, maximum et montée programmée', atStep: 6 },
+    { text: 'Minimum, maximum et scheduled scaling', atStep: 6 },
   ],
   steps: [
     {
@@ -81,10 +81,10 @@ export const autoscaling: Lesson = {
     },
     {
       short: 'Règle',
-      title: 'Suivre une cible',
+      title: 'Le target tracking',
       badge: 'CONCEPT',
       body: [
-        'Un **autoscaler** surveille une métrique (CPU, requêtes par serveur) et ajuste le nombre de serveurs pour la garder près d’une **cible**, par exemple **70 % de CPU**.',
+        'Un **autoscaler** surveille une métrique (CPU, requêtes par serveur) et ajuste le nombre de serveurs pour la garder près d’une **cible**, par exemple **70 % de CPU** : c’est le **target tracking** (suivi de cible).',
         'Le trafic monte, la charge dépasse 70 % : il lance un serveur. Le trafic baisse : il en retire un. On ne paie plus que ce qu’on utilise, avec une marge de 30 % pour les à-coups.',
       ],
       show: withMon(3),
@@ -132,12 +132,12 @@ export const autoscaling: Lesson = {
       packets: spread(4, 6, 0.4),
     },
     {
-      short: 'Programmé',
-      title: 'Minimum, maximum et montée programmée',
+      short: 'Scheduled',
+      title: 'Minimum, maximum et scheduled scaling',
       badge: 'À RETENIR',
       body: [
         'Un **minimum** (souvent 2, dans deux zones différentes) pour survivre à une panne, même la nuit. Un **maximum** pour qu’un bug ou une attaque ne fasse pas exploser la facture.',
-        'Et pour ce qu’on **sait venir** (vente flash, match, lancement), on programme la montée **avant** : à 19 h 45, on passe à 6 serveurs. L’autoscaler s’occupe du reste.',
+        'Et pour ce qu’on **sait venir** (vente flash, match, lancement), on programme la montée **avant**, c’est le **scheduled scaling** (montée programmée) : à 19 h 45, on passe à 6 serveurs. L’autoscaler s’occupe du reste.',
       ],
       show: withMon(6),
       states: { ...loadAll(6, 0.6), monitor: { badge: '19 h 45 → 6', status: 'ok' } },
@@ -163,7 +163,7 @@ export const autoscaling: Lesson = {
         ],
         answer: 1,
         explanation:
-          'Le pic est **prévisible** et plus rapide que le démarrage des serveurs. Une montée programmée juste avant 9 h règle le problème sans payer de marge toute la journée. Baisser la cible marcherait aussi, mais coûterait cher 24 h sur 24.',
+          'Le pic est **prévisible** et plus rapide que le démarrage des serveurs. Un scheduled scaling juste avant 9 h règle le problème sans payer de marge toute la journée. Baisser la cible marcherait aussi, mais coûterait cher 24 h sur 24.',
       },
     },
     {
@@ -184,7 +184,7 @@ export const autoscaling: Lesson = {
           {
             heading: 'Prérequis',
             items: [
-              'Serveurs **sans état** : sessions et fichiers ailleurs (Redis, stockage objet).',
+              'Serveurs **stateless** (sans état) : sessions et fichiers ailleurs (Redis, **object storage**).',
               'Un **load balancer** et des **health checks** pour ajouter et retirer sans coupure.',
               'Une image prête à démarrer vite (conteneur, AMI préconstruite).',
             ],
@@ -192,9 +192,9 @@ export const autoscaling: Lesson = {
           {
             heading: 'Politiques',
             items: [
-              '**Suivi de cible** : garder le CPU (ou req/serveur) près d’une cible, par exemple 60–70 %.',
-              '**Par paliers** : par exemple +2 au-dessus de 80 %, +4 au-dessus de 95 %.',
-              '**Programmée** : pour les pics connus. **Prédictive** : à partir de l’historique.',
+              '**Target tracking** (suivi de cible) : garder le CPU (ou req/serveur) près d’une cible, par exemple 60–70 %.',
+              '**Step scaling** (par paliers) : par exemple +2 au-dessus de 80 %, +4 au-dessus de 95 %.',
+              '**Scheduled scaling** (montée programmée) : pour les pics connus. **Predictive scaling** (prédictive) : à partir de l’historique.',
             ],
           },
           {
@@ -216,11 +216,11 @@ export const autoscaling: Lesson = {
         questions: [
           {
             q: 'Sur quelle métrique déclencher l’autoscaling ?',
-            a: 'Celle qui sature en premier et suit la charge : CPU pour un service de calcul, requêtes par serveur ou latence pour une API, longueur de file pour des workers. On évite la mémoire, qui ne redescend pas forcément quand la charge baisse.',
+            a: 'Celle qui sature en premier et suit la charge : CPU pour un service de calcul, requêtes par serveur ou latence pour une API, longueur de queue pour des workers. On évite la mémoire, qui ne redescend pas forcément quand la charge baisse.',
           },
           {
             q: 'Scale up ou scale out ?',
-            a: 'Scale up (machine plus grosse) est simple mais plafonne, coûte de plus en plus cher et garde un point unique de panne. Scale out (plus de machines) demande des serveurs sans état mais se combine avec l’autoscaling et la tolérance aux pannes.',
+            a: 'Scale up (machine plus grosse) est simple mais plafonne, coûte de plus en plus cher et garde un single point of failure. Scale out (plus de machines) demande des serveurs stateless mais se combine avec l’autoscaling et la tolérance aux pannes.',
           },
         ],
       },

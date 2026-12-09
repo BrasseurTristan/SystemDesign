@@ -197,7 +197,7 @@ function insight(config: SimConfig, servers: Srv[], pass: boolean, hottest: stri
   const cap = servers.reduce((a, s) => a + s.cap, 0)
   const capAfter = cap - NEW_CAP
   if (config.placed.lb !== 'lb')
-    return 'Sans répartiteur, tout le trafic arrive sur une seule machine : elle sature immédiatement, quels que soient les serveurs posés à côté.'
+    return 'Sans load balancer, tout le trafic arrive sur une seule machine : elle sature immédiatement, quels que soient les serveurs posés à côté.'
   if (capAfter <= RATE)
     return `Après la panne, il ne reste que ${capAfter} req/s de capacité pour ${RATE} req/s de trafic. Aucun algorithme ne peut compenser : il faut plus de serveurs (on garde toujours une marge de « N+1 »).`
   if (pass)
@@ -207,7 +207,7 @@ function insight(config: SimConfig, servers: Srv[], pass: boolean, hottest: stri
   if (config.settings.algo === 'rr' && config.placed[hottest] === 'old')
     return 'Le round-robin distribue les requêtes à parts égales, sans regarder la vitesse des machines. La vieille machine, qui traite un tiers de requêtes en moins, déborde dès que la panne réduit le nombre de serveurs. Essaie un algorithme qui tient compte de la charge ou de la capacité.'
   if (config.settings.algo === 'lc')
-    return 'Mieux ! « Moins de connexions » évite les serveurs occupés. Mais quand tous ont autant de requêtes en cours, il les départage à tour de rôle : la vieille machine en reçoit encore trop. Un poids proportionnel à la capacité de chaque machine règle ce problème.'
+    return 'Mieux ! Least connections évite les serveurs occupés. Mais quand tous ont autant de requêtes en cours, il les départage à tour de rôle : la vieille machine en reçoit encore trop. Un poids proportionnel à la capacité de chaque machine règle ce problème.'
   return 'La capacité est suffisante, mais la répartition n’est pas équilibrée : un serveur déborde. Change d’algorithme.'
 }
 
@@ -231,9 +231,9 @@ export const blackFriday: SandboxScenario = {
   title: 'Construis-le : le rush du Black Friday',
   situation: [
     'C’est le Black Friday. Les clients envoient **8 requêtes par seconde**. Un serveur neuf en traite **3 par seconde**.',
-    'Tu disposes d’un répartiteur de charge et de quatre serveurs neufs. Cinq emplacements sont prévus ; celui du milieu est déjà occupé par une **vieille machine**, plus lente (2 req/s).',
+    'Tu disposes d’un **load balancer** (répartiteur de charge) et de quatre serveurs neufs. Cinq emplacements sont prévus ; celui du milieu est déjà occupé par une **vieille machine**, plus lente (2 req/s).',
     'À **t = 12 s**, un des serveurs neufs tombe en panne. Ceux qui restent doivent tout encaisser.',
-    'Ta mission : garder les erreurs sous 2 % et chaque serveur sous 90 % de charge, même après la panne. Le répartiteur a un réglage pour choisir l’algorithme : essaie-les.',
+    'Ta mission : garder les erreurs sous 2 % et chaque serveur sous 90 % de charge, même après la panne. Le load balancer a un réglage pour choisir l’algorithme : essaie-les.',
   ],
   goal: 'Survivre à la panne : < 2 % d’erreurs et aucun serveur au-dessus de 90 %.',
   fixedNodes: [
@@ -249,18 +249,18 @@ export const blackFriday: SandboxScenario = {
     { id: 's5', at: [12.5, SLOT_Y.s5], accepts: ['server'] },
   ],
   pieces: [
-    { id: 'lb', name: 'Répartiteur', icon: Split, color: 'mint', shape: 'block', count: 1, title: 'LB' },
+    { id: 'lb', name: 'Load balancer', icon: Split, color: 'mint', shape: 'block', count: 1, title: 'Load balancer (répartiteur)' },
     { id: 'server', name: 'Serveur', icon: Server, color: 'sky', shape: 'block', count: 4, title: 'Serveur', subtitle: '3 req/s' },
   ],
   settings: [
     {
       id: 'algo',
-      label: 'Algorithme du répartiteur',
+      label: 'Algorithme du load balancer',
       default: 'rr',
       options: [
         { value: 'rr', label: 'Round-robin', hint: 'Chacun son tour, à parts égales.' },
-        { value: 'lc', label: 'Moins de connexions', hint: 'Au serveur qui a le moins de requêtes en cours.' },
-        { value: 'wrr', label: 'Pondéré', hint: 'Proportionnel à la capacité de chaque machine.' },
+        { value: 'lc', label: 'Least connections', hint: 'Moins de connexions : au serveur qui a le moins de requêtes en cours.' },
+        { value: 'wrr', label: 'Weighted', hint: 'Pondéré : proportionnel à la capacité de chaque machine.' },
       ],
     },
   ],

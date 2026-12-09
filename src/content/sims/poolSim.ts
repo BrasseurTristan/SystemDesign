@@ -92,7 +92,7 @@ function poolInsight(connect: string, size: number, proxy: string, pass: boolean
   if (pass)
     return 'Ça tient ! Chaque instance garde 20 connexions vers PgBouncer, qui n’en ouvre que 20 vers la base : une connexion serveur n’est prise que le temps d’une transaction de 8 ms. La base travaille avec peu de connexions, et personne n’attend.'
   if (connect === 'per-request')
-    return 'Ouvrir une connexion à chaque requête coûte cher : poignée de main, authentification, et côté PostgreSQL un processus à démarrer. Garde des connexions ouvertes dans un pool.'
+    return 'Ouvrir une connexion à chaque requête coûte cher : handshake, authentification, et côté PostgreSQL un processus à démarrer. Garde des connexions ouvertes dans un pool.'
   if (size < PER_INSTANCE)
     return `Chaque instance a ${PER_INSTANCE} requêtes en cours, mais seulement ${size} connexions : une connexion du pool est gardée toute la requête, alors les autres attendent. Le pool de l’application doit couvrir ses requêtes simultanées.`
   if (proxy === 'none')
@@ -139,7 +139,7 @@ export const pool: SandboxScenario = {
       default: 'per-request',
       options: [
         { value: 'per-request', label: 'Une nouvelle à chaque requête' },
-        { value: 'pool', label: 'Un pool dans chaque instance', hint: 'Des connexions gardées ouvertes et réutilisées.' },
+        { value: 'pool', label: 'Un pool dans chaque instance', hint: 'Un connection pool (pool de connexions) : des connexions gardées ouvertes et réutilisées.' },
       ],
     },
     {

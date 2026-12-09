@@ -107,10 +107,10 @@ export function simulateHashRing(config: SimConfig): SimResult {
 
 function hashInsight(method: string, vnodes: number, d: { moved: number; skew: number }, pass: boolean) {
   if (pass)
-    return `Ça tient ! Avec l’anneau, seules les clés qui tombent sur le nouveau serveur changent de place (~${fr(d.moved * 100)} %, soit environ 1/5). Et avec ${vnodes} points par serveur, chacun reçoit une part presque égale.`
+    return `Ça tient ! Avec le hash ring, seules les clés qui tombent sur le nouveau serveur changent de place (~${fr(d.moved * 100)} %, soit environ 1/5). Et avec ${vnodes} points par serveur, chacun reçoit une part presque égale.`
   if (method === 'modulo')
     return `Avec hash(clé) % N, passer de 4 à 5 serveurs change le résultat pour presque toutes les clés : ${fr(d.moved * 100)} % ratent le cache en même temps et tombent sur la base.`
-  return `L’anneau ne déplace que ~${fr(d.moved * 100)} % des clés, mais avec un seul point par serveur, les arcs sont très inégaux : un serveur reçoit ${fr(d.skew * 100)} % de la moyenne. Place chaque serveur à de nombreux endroits de l’anneau (nœuds virtuels).`
+  return `Le hash ring ne déplace que ~${fr(d.moved * 100)} % des clés, mais avec un seul point par serveur, les arcs sont très inégaux : un serveur reçoit ${fr(d.skew * 100)} % de la moyenne. Place chaque serveur à de nombreux endroits du hash ring (virtual nodes).`
 }
 
 const Y: Record<string, number> = { c1: -6, c2: -2, c3: 2, c4: 6, c5: 10 }
@@ -121,7 +121,7 @@ const edges = (): IsoEdge[] => [
 
 export const hashNodes = [
   { id: 'app', shape: 'block' as const, at: [-4, 2] as [number, number], icon: Server, title: 'App' },
-  { id: 'db', shape: 'cylinder' as const, at: [-4, -5] as [number, number], icon: Database, title: 'Base' },
+  { id: 'db', shape: 'cylinder' as const, at: [-4, -5] as [number, number], icon: Database, title: 'Database (base)' },
   ...CACHES.map((c, i) => ({ id: c, shape: 'block' as const, at: [5, Y[c]] as [number, number], icon: HardDrive, title: `Cache ${i + 1}`, size: 0.8, height: 0.7 })),
 ]
 
@@ -131,7 +131,7 @@ export const hashRing: SandboxScenario = {
   situation: [
     'Le catalogue est mis en cache sur **4 serveurs** : chaque clé (`produit:812`) va toujours sur le même. À t = 5 s, on ajoute un **5e serveur**.',
     'Une clé qui change de serveur rate le cache : la lecture tombe sur la base, qui ne supporte pas plus de **30 %** de lectures ratées.',
-    'Choisis comment répartir les clés.',
+    'Choisis comment répartir les clés : `hash(clé) % N`, ou un **hash ring** (anneau de hachage) avec ou sans **virtual nodes** (nœuds virtuels).',
   ],
   goal: 'La base tient pendant l’ajout, et aucun cache n’est surchargé.',
   fixedNodes: hashNodes,
@@ -144,23 +144,23 @@ export const hashRing: SandboxScenario = {
       default: 'modulo',
       options: [
         { value: 'modulo', label: 'hash(clé) % N' },
-        { value: 'ring', label: 'Anneau de hachage', hint: 'La clé va au premier serveur rencontré sur l’anneau.' },
+        { value: 'ring', label: 'Hash ring', hint: 'La clé va au premier serveur rencontré sur le hash ring.' },
       ],
     },
     {
       id: 'vnodes',
-      label: 'Points par serveur sur l’anneau',
+      label: 'Points par serveur sur le hash ring',
       default: '1',
       options: [
         { value: '1', label: '1' },
-        { value: '200', label: '200 (nœuds virtuels)' },
+        { value: '200', label: '200 (virtual nodes)' },
       ],
     },
   ],
   edges,
   metrics: [
     { key: 'moved', label: 'Clés déplacées', unit: '%', danger: (v) => v > 28 },
-    { key: 'miss', label: 'Lectures ratées', unit: '%', danger: (v) => v > DB_CAP * 100 },
+    { key: 'miss', label: 'Cache misses', unit: '%', danger: (v) => v > DB_CAP * 100 },
     { key: 'skew', label: 'Cache le plus chargé', unit: '%', danger: (v) => v > MAX_SKEW * 100 },
   ],
   simulate: simulateHashRing,

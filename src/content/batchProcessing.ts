@@ -14,18 +14,18 @@ const done = (m: string, delay: number): PacketSpec => ({ path: [m, 'report'], k
 
 export const batchProcessing: Lesson = {
   id: 'batch-processing',
-  chapter: 'Traitement de données',
+  chapter: 'Data processing',
   chapterIndex: 10,
-  title: 'Le traitement par lots',
-  summary: 'Calculer sur des téraoctets sans ralentir la production : un lac de données, des formats en colonnes, et MapReduce.',
+  title: 'Le batch processing',
+  summary: 'Calculer sur des téraoctets sans ralentir la production : un data lake, des columnar formats, et MapReduce.',
   minutes: 14,
   level: 'Intermédiaire',
   scene: { nodes: batchNodes, edges, labels: batchLabels },
   objectives: [
     { text: 'Séparer analyse et production', atStep: 2 },
-    { text: 'Le lac de données', atStep: 3 },
+    { text: 'Le data lake', atStep: 3 },
     { text: 'MapReduce', atStep: 5 },
-    { text: 'Les formats en colonnes', atStep: 6 },
+    { text: 'Les columnar formats', atStep: 6 },
   ],
   steps: [
     {
@@ -37,7 +37,7 @@ export const batchProcessing: Lesson = {
         'Elle lit toute la table pendant des heures, vide le cache, sature les disques : les clients du matin attendent.',
       ],
       show: prodOne,
-      states: { prod: { status: 'hot', badge: 'scan complet', load: 1.2 } },
+      states: { prod: { status: 'hot', badge: 'full scan', load: 1.2 } },
       packets: [scan('prod', 'm1', 0), user(0.3, 'err'), scan('prod', 'm1', 0.8), user(1.2, 'err')],
     },
     {
@@ -53,12 +53,12 @@ export const batchProcessing: Lesson = {
       packets: [user(0), { path: ['prod', 'lake'], kind: 'hs', delay: 0.4, dur: 1.2 }, scan('lake', 'm1', 1.4)],
     },
     {
-      short: 'Lac',
-      title: 'Le lac de données',
+      short: 'Data lake',
+      title: 'Le data lake',
       badge: 'À RETENIR',
       body: [
-        'Chaque nuit (ou en continu, par capture de changements), les données de production sont copiées dans un **lac de données** : des fichiers dans un stockage objet, peu chers, sans limite de taille.',
-        'Au-dessus, un **entrepôt** (BigQuery, Snowflake, Redshift) ou un moteur (Spark, Trino) les interroge. Le pipeline qui extrait, transforme et charge s’appelle un **ETL** (ou ELT).',
+        'Chaque nuit, ou en continu par **change data capture** (CDC, capture de changements), les données de production sont copiées dans un **data lake** (lac de données) : des fichiers dans un **object storage** (stockage objet), peu chers, sans limite de taille.',
+        'Au-dessus, un **data warehouse** (entrepôt de données : BigQuery, Snowflake, Redshift) ou un moteur (Spark, Trino) les interroge. Le pipeline qui extrait, transforme et charge s’appelle un **ETL** (ou ELT).',
       ],
       show: lakeOne,
       packets: [{ path: ['prod', 'lake'], kind: 'hs', delay: 0, dur: 1.2 }, scan('lake', 'm1', 1), done('m1', 2.2)],
@@ -92,7 +92,7 @@ export const batchProcessing: Lesson = {
       title: 'Lire moins d’octets',
       badge: 'CONCEPT',
       body: [
-        'En JSON ou CSV, chaque ligne contient toutes les colonnes : pour additionner un montant, on lit et décode **tout**. Un format **en colonnes** (Parquet, ORC) range chaque colonne à part, compressée : on ne lit que `produit`, `pays` et `montant`.',
+        'En JSON ou CSV, chaque ligne contient toutes les colonnes : pour additionner un montant, on lit et décode **tout**. Un **columnar format** (format en colonnes : Parquet, ORC) range chaque colonne à part, compressée : on ne lit que `produit`, `pays` et `montant`.',
         'Et si les fichiers sont **rangés par date** (`date=2026-12-01/`), un rapport sur un mois ne touche que ce mois. Dans un exemple publié par Databricks, la même requête lit 1,15 To en CSV et 2,5 Go en Parquet.',
       ],
       show: lakeAll,
@@ -122,10 +122,10 @@ export const batchProcessing: Lesson = {
       show: lakeAll,
       quiz: {
         question: 'Un rapport additionne une colonne sur la dernière semaine. Qu’est-ce qui réduit le plus les octets lus ?',
-        choices: ['Ajouter des machines', 'Un format en colonnes, rangé par date', 'Un index B-tree', 'Compresser en zip'],
+        choices: ['Ajouter des machines', 'Un columnar format, rangé par date', 'Un index B-tree', 'Compresser en zip'],
         answer: 1,
         explanation:
-          'Le format en colonnes ne lit que la colonne utile, et le rangement par date ne lit que les 7 derniers jours. Ajouter des machines va plus vite, mais lit toujours autant ; un index aide pour quelques lignes, pas pour des millions.',
+          'Le columnar format ne lit que la colonne utile, et le rangement par date ne lit que les 7 derniers jours. Ajouter des machines va plus vite, mais lit toujours autant ; un index aide pour quelques lignes, pas pour des millions.',
       },
     },
     {
@@ -139,17 +139,17 @@ export const batchProcessing: Lesson = {
       short: 'Fiche',
       title: 'Fiche entretien',
       badge: 'À RETENIR',
-      body: ['L’essentiel sur le traitement par lots.'],
+      body: ['L’essentiel sur le batch processing.'],
       cheatsheet: {
-        title: 'Traitement par lots',
+        title: 'Batch processing (traitement par lots)',
         sections: [
           {
             heading: 'Séparer',
-            items: ['**OLTP** : transactions. **OLAP** : analyses.', 'Jamais de gros calcul sur la production.', 'Export nocturne ou CDC vers le lac.'],
+            items: ['**OLTP** : transactions. **OLAP** : analyses.', 'Jamais de gros calcul sur la production.', 'Export nocturne ou CDC vers le data lake.'],
           },
           {
             heading: 'Stocker',
-            items: ['**Lac** : fichiers en stockage objet.', '**Entrepôt** : SQL analytique (BigQuery, Snowflake).', '**Parquet** en colonnes, rangé par date.'],
+            items: ['**Data lake** (lac de données) : fichiers en object storage (stockage objet).', '**Data warehouse** (entrepôt de données) : SQL analytique (BigQuery, Snowflake).', '**Parquet**, columnar format (format en colonnes), rangé par date.'],
           },
           {
             heading: 'Calculer',
@@ -162,11 +162,11 @@ export const batchProcessing: Lesson = {
         ],
         questions: [
           {
-            q: 'Comment calculer des statistiques sur des téraoctets de journaux ?',
-            a: 'Les journaux arrivent dans un lac de données, en Parquet rangé par date. Un job Spark, lancé par un orchestrateur, lit seulement les colonnes et les jours utiles, répartit le calcul sur un cluster (map), regroupe par clé (shuffle) et agrège (reduce). Le résultat va dans un entrepôt ou une table servie au tableau de bord.',
+            q: 'Comment calculer des statistiques sur des téraoctets de logs ?',
+            a: 'Les logs (journaux) arrivent dans un data lake, en Parquet rangé par date. Un job Spark, lancé par un orchestrateur, lit seulement les colonnes et les jours utiles, répartit le calcul sur un cluster (map), regroupe par clé (shuffle) et agrège (reduce). Le résultat va dans un data warehouse ou une table servie au dashboard (tableau de bord).',
           },
           {
-            q: 'Pourquoi un format en colonnes est-il plus rapide pour l’analyse ?',
+            q: 'Pourquoi un columnar format est-il plus rapide pour l’analyse ?',
             a: 'Une requête analytique lit peu de colonnes sur beaucoup de lignes. En colonnes, on ne lit que celles-là, et des valeurs semblables côte à côte se compressent très bien. Des statistiques par bloc (min, max) permettent même de sauter des blocs entiers.',
           },
         ],

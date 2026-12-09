@@ -23,7 +23,7 @@ export function simulateOauth(config: SimConfig): SimResult {
     const badges: SimFrame['badges'] = {}
     if (seesPassword) badges.app = { text: 'connaît ton mot de passe', status: 'hot' }
     else badges.auth = { text: minimal ? 'accès : lire les photos' : 'accès : tout le compte', status: minimal ? 'ok' : 'warn' }
-    if (intercepted) badges.evil = codeStealable ? { text: tokenInUrl ? 'jeton récupéré' : 'code échangé !', status: 'hot' } : { text: 'code inutilisable', status: 'ok' }
+    if (intercepted) badges.evil = codeStealable ? { text: tokenInUrl ? 'token récupéré' : 'code échangé !', status: 'hot' } : { text: 'code inutilisable', status: 'ok' }
     frames.push({
       t,
       load: { auth: 0.3, photos: 0.3 },
@@ -52,7 +52,7 @@ export function simulateOauth(config: SimConfig): SimResult {
 
   const checks = [
     { label: 'L’appli ne voit jamais ton mot de passe', ok: !seesPassword, detail: seesPassword ? 'tu le tapes dans PhotoPrint' : 'tu le tapes chez le service photo' },
-    { label: 'Un code ou jeton intercepté est inutilisable', ok: !codeStealable && !seesPassword, detail: seesPassword ? 'le mot de passe lui-même circule' : tokenInUrl ? 'le jeton est dans l’URL de redirection' : codeStealable ? 'sans PKCE, le code s’échange contre un jeton' : 'PKCE : sans le secret d’origine, le code ne vaut rien' },
+    { label: 'Un code ou token intercepté est inutilisable', ok: !codeStealable && !seesPassword, detail: seesPassword ? 'le mot de passe lui-même circule' : tokenInUrl ? 'le token est dans la redirect URI' : codeStealable ? 'sans PKCE, le code s’échange contre un token' : 'PKCE : sans le secret d’origine, le code ne vaut rien' },
     { label: 'Accès limité au nécessaire', ok: minimal && !seesPassword, detail: seesPassword ? 'le mot de passe donne tout' : minimal ? 'photos.read seulement' : 'accès complet : supprimer, partager, modifier le profil' },
   ]
   const pass = checks.every((c) => c.ok)
@@ -61,13 +61,13 @@ export function simulateOauth(config: SimConfig): SimResult {
 
 function oauthInsight(flow: string, scope: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Tu te connectes chez le service photo, pas chez PhotoPrint. PhotoPrint reçoit un code à usage unique, qu’il échange contre un jeton en prouvant (PKCE) qu’il est bien l’appli qui a lancé la demande. Et le jeton ne permet que de lire les photos.'
+    return 'Ça tient ! Tu te connectes chez le service photo, pas chez PhotoPrint. PhotoPrint reçoit un code à usage unique, qu’il échange contre un token en prouvant (PKCE) qu’il est bien l’appli qui a lancé la demande. Et le token ne permet que de lire les photos.'
   if (flow === 'password')
     return 'Donner son mot de passe à une autre appli, c’est lui donner tout le compte, pour toujours, sans pouvoir retirer l’accès sans changer de mot de passe. C’est précisément ce qu’OAuth évite.'
   if (flow === 'implicit')
-    return 'Le flux implicite renvoie le jeton directement dans l’URL : il peut finir dans l’historique du navigateur, et chez toute appli qui intercepte la redirection. Il est déconseillé ; utilise le flux avec code.'
+    return 'L’implicit flow (flux implicite) renvoie le token directement dans l’URL : il peut finir dans l’historique du navigateur, et chez toute appli qui intercepte la redirection. Il est déconseillé ; utilise l’authorization code flow.'
   if (flow === 'code')
-    return 'Sur mobile, une autre appli peut s’enregistrer pour la même adresse de redirection et intercepter le code. Avec PKCE, l’appli d’origine tire un secret à usage unique pour cette demande, et seule elle peut échanger le code.'
+    return 'Sur mobile, une autre appli peut s’enregistrer pour la même redirect URI (adresse de redirection) et intercepter le code. Avec PKCE, l’appli d’origine tire un secret à usage unique pour cette demande, et seule elle peut échanger le code.'
   if (scope === 'full') return 'Pour imprimer des photos, PhotoPrint n’a pas besoin de supprimer ton compte. Demande le minimum : le scope photos.read.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
@@ -84,7 +84,7 @@ const edges = (): IsoEdge[] => [
 export const oauthNodes = [
   { id: 'user', shape: 'laptop' as const, at: [-9, 2] as [number, number] },
   { id: 'app', shape: 'block' as const, at: [-1, 7] as [number, number], icon: Printer, title: 'PhotoPrint', subtitle: 'appli tierce' },
-  { id: 'auth', shape: 'block' as const, at: [-1, -4] as [number, number], icon: KeyRound, title: 'Autorisation', subtitle: 'service photo' },
+  { id: 'auth', shape: 'block' as const, at: [-1, -4] as [number, number], icon: KeyRound, title: 'Auth server (serveur d’autorisation)', subtitle: 'service photo' },
   { id: 'photos', shape: 'cylinder' as const, at: [7, 7] as [number, number], icon: Image, title: 'API Photos' },
   { id: 'evil', shape: 'laptop' as const, at: [7, -4] as [number, number] },
 ]
@@ -95,7 +95,7 @@ export const oauthSim: SandboxScenario = {
   situation: [
     'L’appli mobile **PhotoPrint** veut imprimer tes photos, stockées chez un service photo. Elle a besoin d’y accéder en ton nom.',
     'À t = 6 s, une **appli malveillante** installée sur le téléphone intercepte la redirection qui revient vers PhotoPrint.',
-    'Choisis le flux d’autorisation et les droits demandés.',
+    'Choisis le flux d’autorisation (OAuth flow) et les droits demandés (scopes).',
   ],
   goal: 'Mot de passe jamais partagé, interception sans effet, accès minimal.',
   fixedNodes: oauthNodes,
@@ -112,14 +112,14 @@ export const oauthSim: SandboxScenario = {
       default: 'password',
       options: [
         { value: 'password', label: 'Donner son mot de passe à PhotoPrint' },
-        { value: 'implicit', label: 'OAuth implicite', hint: 'Le jeton revient dans l’URL.' },
-        { value: 'code', label: 'OAuth avec code' },
-        { value: 'pkce', label: 'OAuth avec code + PKCE' },
+        { value: 'implicit', label: 'Implicit flow (OAuth implicite)', hint: 'Le token revient dans l’URL.' },
+        { value: 'code', label: 'Authorization code flow (OAuth avec code)' },
+        { value: 'pkce', label: 'Authorization code flow + PKCE' },
       ],
     },
     {
       id: 'scope',
-      label: 'Droits demandés (scope)',
+      label: 'Scope (droits demandés)',
       default: 'full',
       options: [
         { value: 'full', label: 'Tout le compte' },

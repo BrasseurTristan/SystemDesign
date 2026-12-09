@@ -33,8 +33,8 @@ export function simulateBatch(config: SimConfig): SimResult {
     const badges: SimFrame['badges'] = {}
     const machines = cluster ? MACHINES : ['m1']
     for (const m of machines) badges[m] = running ? { text: `${Math.round(progress)} %`, status: h > DEADLINE_H ? 'hot' : 'warn' } : { text: 'terminé', status: 'ok' }
-    if (onProd) badges.prod = running ? { text: 'lecture complète en cours', status: 'hot' } : { text: 'libre', status: 'ok' }
-    else badges.lake = { text: format === 'parquet' ? 'colonnes · par date' : 'JSON brut', status: format === 'parquet' ? 'ok' : 'warn' }
+    if (onProd) badges.prod = running ? { text: 'full scan en cours', status: 'hot' } : { text: 'libre', status: 'ok' }
+    else badges.lake = { text: format === 'parquet' ? 'columnar · par date' : 'JSON brut', status: format === 'parquet' ? 'ok' : 'warn' }
     badges.report = h >= end ? { text: `prêt à ${fmtH(end)}`, status: end <= DEADLINE_H ? 'ok' : 'hot' } : { text: 'en attente', status: h > DEADLINE_H ? 'hot' : 'warn' }
     frames.push({
       t,
@@ -73,13 +73,13 @@ function fmtDur(h: number) {
 
 function batchInsight(source: string, engine: string, format: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! La production exporte ses données dans le lac chaque nuit ; le calcul lit ces copies en colonnes, uniquement les colonnes et les jours utiles, réparti sur des dizaines de machines. Le rapport est prêt avant 2 h 30 et les clients ne voient rien.'
+    return 'Ça tient ! La production exporte ses données dans le data lake chaque nuit ; le calcul lit ces copies en columnar format, uniquement les colonnes et les jours utiles, réparti sur des dizaines de machines. Le rapport est prêt avant 2 h 30 et les clients ne voient rien.'
   if (source === 'prod')
-    return 'Le calcul lit 2 To directement dans la base de production : elle passe la nuit à servir ce scan, et les premiers clients du matin attendent. Les calculs lourds lisent une copie, dans un lac de données.'
+    return 'Le calcul lit 2 To directement dans la base de production : elle passe la nuit à servir ce scan, et les premiers clients du matin attendent. Les calculs lourds lisent une copie, dans un data lake (lac de données).'
   if (engine === 'single')
     return 'Une seule machine doit lire 2 To, puis tout décoder et calculer : des heures, même dans un bon format. Découpe les données en blocs traités en parallèle sur un cluster (map), puis regroupe les résultats (reduce).'
   if (format === 'json')
-    return 'Le JSON brut oblige à lire et décoder chaque ligne entière, pour toutes les dates. Un format en colonnes (Parquet), compressé et rangé par date, ne lit que les colonnes et les jours utiles : bien moins d’octets.'
+    return 'Le JSON brut oblige à lire et décoder chaque ligne entière, pour toutes les dates. Un columnar format (format en colonnes : Parquet), compressé et rangé par date, ne lit que les colonnes et les jours utiles : bien moins d’octets.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -96,9 +96,9 @@ const edges = (config: SimConfig): IsoEdge[] => {
 
 export const batchNodes = [
   { id: 'users', shape: 'laptop' as const, at: [-12, -6] as [number, number] },
-  { id: 'prod', shape: 'cylinder' as const, at: [-5, -6] as [number, number], icon: Database, title: 'Base de prod' },
-  { id: 'lake', shape: 'cylinder' as const, at: [-5, 6] as [number, number], icon: HardDrive, title: 'Lac de données' },
-  ...MACHINES.map((m) => ({ id: m, shape: 'block' as const, at: [4, MY[m]] as [number, number], icon: Cpu, title: 'Calcul', size: 0.8 })),
+  { id: 'prod', shape: 'cylinder' as const, at: [-5, -6] as [number, number], icon: Database, title: 'Prod DB (base de prod)' },
+  { id: 'lake', shape: 'cylinder' as const, at: [-5, 6] as [number, number], icon: HardDrive, title: 'Data lake (lac de données)' },
+  ...MACHINES.map((m) => ({ id: m, shape: 'block' as const, at: [4, MY[m]] as [number, number], icon: Cpu, title: 'Compute (calcul)', size: 0.8 })),
   { id: 'report', shape: 'slab' as const, at: [12, 1] as [number, number], icon: LayoutDashboard, title: 'Rapport' },
 ]
 
@@ -124,7 +124,7 @@ export const batchSim: SandboxScenario = {
       default: 'prod',
       options: [
         { value: 'prod', label: 'Dans la base de production' },
-        { value: 'lake', label: 'Dans un lac de données', hint: 'Une copie exportée chaque nuit dans un stockage objet.' },
+        { value: 'lake', label: 'Dans un data lake (lac de données)', hint: 'Une copie exportée chaque nuit dans un object storage (stockage objet).' },
       ],
     },
     {
@@ -142,7 +142,7 @@ export const batchSim: SandboxScenario = {
       default: 'json',
       options: [
         { value: 'json', label: 'JSON, une ligne par commande' },
-        { value: 'parquet', label: 'Parquet en colonnes, rangé par date' },
+        { value: 'parquet', label: 'Parquet, columnar format (format en colonnes), rangé par date' },
       ],
     },
   ],

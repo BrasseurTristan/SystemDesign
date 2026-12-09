@@ -16,14 +16,14 @@ export const payOnce: Lesson = {
   chapter: 'Paiements',
   chapterIndex: 15,
   title: 'Débiter une seule fois',
-  summary: 'Réessayer un paiement sans jamais débiter deux fois : clés d’idempotence, backoff et machine à états.',
+  summary: 'Réessayer un paiement sans jamais débiter deux fois : idempotency keys (clés d’idempotence), backoff et state machine (machine à états).',
   minutes: 12,
   level: 'Intermédiaire',
   scene: { nodes: payNodes, edges, labels: [{ id: 'l-users', node: 'users', text: 'clients', icon: Laptop, dy: 80 }] },
   objectives: [
     { text: 'Pourquoi un appel peut laisser dans le doute', atStep: 1 },
-    { text: 'La clé d’idempotence', atStep: 3 },
-    { text: 'Réessayer sans noyer le prestataire', atStep: 4 },
+    { text: 'L’idempotency key', atStep: 3 },
+    { text: 'Réessayer sans noyer le PSP', atStep: 4 },
   ],
   steps: [
     {
@@ -31,7 +31,7 @@ export const payOnce: Lesson = {
       title: 'Trois façons d’échouer',
       badge: 'PROBLÈME',
       body: [
-        'L’API appelle le prestataire de paiement. Stripe décrit trois façons dont un appel réseau peut échouer : la connexion échoue avant d’arriver ; l’appel casse **pendant** le traitement ; ou le traitement **réussit**, mais la connexion coupe avant la réponse.',
+        'L’API appelle le **payment provider** (prestataire de paiement), ou PSP. Stripe décrit trois façons dont un appel réseau peut échouer : la connexion échoue avant d’arriver ; l’appel casse **pendant** le traitement ; ou le traitement **réussit**, mais la connexion coupe avant la réponse.',
         'Dans les deux derniers cas, l’API ne sait pas si le client a été débité. Abandonner, c’est peut-être annuler un paiement réussi. Réessayer naïvement, c’est peut-être **débiter deux fois**.',
       ],
       show: base,
@@ -40,10 +40,10 @@ export const payOnce: Lesson = {
     },
     {
       short: 'Clé',
-      title: 'La clé d’idempotence',
+      title: 'L’idempotency key',
       badge: 'CONCEPT',
       body: [
-        'Chaque demande porte un en-tête `Idempotency-Key`. Chez Stripe, le résultat du premier appel est enregistré avec la clé : un nouvel essai avec la même clé renvoie **la réponse enregistrée**, même une erreur `500`, au lieu de refaire le paiement.',
+        'Chaque demande porte une **idempotency key** (clé d’idempotence), dans l’en-tête `Idempotency-Key`. Chez Stripe, le résultat du premier appel est enregistré avec la clé : un **retry** (nouvel essai) avec la même clé renvoie **la réponse enregistrée**, même une erreur `500`, au lieu de refaire le paiement.',
         'Stripe compare aussi les paramètres à ceux du premier appel et renvoie une erreur s’ils diffèrent. Les clés font jusqu’à **255 caractères** ; Stripe suggère des UUID v4 et peut les effacer une fois qu’elles ont **au moins 24 h**.',
       ],
       show: withKeys,
@@ -67,7 +67,7 @@ export const payOnce: Lesson = {
       title: 'Réessayer, mais pas tous en même temps',
       badge: 'CONCEPT',
       body: [
-        'Réessayer tout de suite, c’est retomber dans la même panne, et l’aggraver. Le client de Stripe attend un temps proportionnel à **2ⁿ**, n étant le nombre d’échecs : c’est le **backoff exponentiel**.',
+        'Réessayer tout de suite, c’est retomber dans la même panne, et l’aggraver. Le client de Stripe attend un temps proportionnel à **2ⁿ**, n étant le nombre d’échecs : c’est l’**exponential backoff** (attente exponentielle).',
         'Si des milliers de clients attendent exactement la même durée, ils reviennent tous ensemble (le *thundering herd*). On ajoute donc un peu de **hasard** à chaque attente : le *jitter*.',
       ],
       show: withKeys,
@@ -88,11 +88,11 @@ export const payOnce: Lesson = {
     },
     {
       short: 'États',
-      title: 'Un paiement est une machine à états',
+      title: 'Un paiement est une state machine',
       badge: 'CONCEPT',
       body: [
-        'Chez Stripe, un PaymentIntent passe par des statuts précis : `requires_payment_method`, `requires_confirmation`, `requires_action` (par exemple une validation 3D Secure), `processing`, `requires_capture`, `succeeded`, `canceled`. Un paiement échoué revient à `requires_payment_method` pour être relancé.',
-        'On peut aussi **autoriser** puis **capturer** plus tard (à l’expédition). En général, une autorisation de carte en ligne reste valable **7 jours**, avec des exceptions selon le réseau et le pays ; passé ce délai, les fonds sont libérés et le paiement passe à `canceled`.',
+        'Chez Stripe, un PaymentIntent est une **state machine** (machine à états) qui passe par des statuts précis : `requires_payment_method`, `requires_confirmation`, `requires_action` (par exemple une validation 3D Secure), `processing`, `requires_capture`, `succeeded`, `canceled`. Un paiement échoué revient à `requires_payment_method` pour être relancé.',
+        'On peut aussi faire une **authorization** (autorisation) puis une **capture** plus tard (à l’expédition). En général, une authorization de carte en ligne reste valable **7 jours**, avec des exceptions selon le réseau et le pays ; passé ce délai, les fonds sont libérés et le paiement passe à `canceled`.',
       ],
       show: withKeys,
       labels: [{ id: 'l-states', node: 'psp', text: 'requires_capture → succeeded', tone: 'code', dy: -100 }],
@@ -105,16 +105,16 @@ export const payOnce: Lesson = {
       body: ['Un appel qui ne répond pas.'],
       show: withKeys,
       quiz: {
-        question: 'L’appel au prestataire dépasse son délai. Que fais-tu ?',
+        question: 'L’appel au PSP tombe en timeout (délai dépassé). Que fais-tu ?',
         choices: [
           'J’affiche « Paiement refusé » au client',
-          'Je réessaie avec une nouvelle clé d’idempotence',
+          'Je réessaie avec une nouvelle idempotency key',
           'Je réessaie avec la même clé, après une attente croissante',
           'Je réessaie immédiatement, dix fois de suite',
         ],
         answer: 2,
         explanation:
-          'Le paiement a peut-être réussi. Avec la même clé, le prestataire renvoie le résultat du premier appel s’il a été traité, et ne débite pas deux fois. L’attente croissante (avec jitter) évite d’aggraver une panne.',
+          'Le paiement a peut-être réussi. Avec la même clé, le PSP renvoie le résultat du premier appel s’il a été traité, et ne débite pas deux fois. L’attente croissante (avec jitter) évite d’aggraver une panne.',
       },
     },
     {
@@ -134,25 +134,25 @@ export const payOnce: Lesson = {
         sections: [
           {
             heading: 'Le doute',
-            items: ['Un délai dépassé ne dit pas si le paiement a eu lieu.', 'Abandonner : paiement réussi perdu.', 'Réessayer sans clé : débit en double.'],
+            items: ['Un timeout (délai dépassé) ne dit pas si le paiement a eu lieu.', 'Abandonner : paiement réussi perdu.', 'Réessayer sans clé : débit en double.'],
           },
           {
-            heading: 'Idempotence',
-            items: ['En-tête `Idempotency-Key` sur chaque `POST`.', 'Même clé = réponse enregistrée renvoyée.', 'Une clé par opération, créée avec la commande.'],
+            heading: 'Idempotency',
+            items: ['En-tête `Idempotency-Key` sur chaque `POST`.', 'Même clé = réponse enregistrée renvoyée.', 'Une idempotency key (clé d’idempotence) par opération, créée avec la commande.'],
           },
           {
-            heading: 'Réessayer',
-            items: ['Backoff exponentiel : attente ∝ 2ⁿ.', 'Jitter contre les retours simultanés.', 'Brouillon IETF : 400, 409, 422.'],
+            heading: 'Retry (nouvel essai)',
+            items: ['Exponential backoff (attente exponentielle) : attente ∝ 2ⁿ.', 'Jitter contre les retours simultanés.', 'Brouillon IETF : 400, 409, 422.'],
           },
           {
-            heading: 'États',
-            items: ['PaymentIntent : `requires_*`, `processing`, `succeeded`, `canceled`.', 'Autoriser puis capturer.', 'Autorisation carte : 7 jours en général.'],
+            heading: 'State machine (machine à états)',
+            items: ['PaymentIntent : `requires_*`, `processing`, `succeeded`, `canceled`.', 'Authorization (autorisation) puis capture.', 'Authorization carte : 7 jours en général.'],
           },
         ],
         questions: [
           {
             q: 'Comment garantis-tu qu’un client n’est jamais débité deux fois ?',
-            a: 'Chaque paiement reçoit une clé d’idempotence liée à la commande, enregistrée avant l’appel et renvoyée à chaque essai. Le prestataire (ou mon API) mémorise la réponse associée à la clé et la renvoie au lieu de rejouer l’opération. Les essais se font avec un backoff exponentiel et du jitter.',
+            a: 'Chaque paiement reçoit une idempotency key liée à la commande, enregistrée avant l’appel et renvoyée à chaque essai. Le payment provider (PSP), ou mon API, mémorise la réponse associée à la clé et la renvoie au lieu de rejouer l’opération. Les retries se font avec un exponential backoff et du jitter.',
           },
           {
             q: 'Que se passe-t-il si deux requêtes arrivent en même temps avec la même clé ?',

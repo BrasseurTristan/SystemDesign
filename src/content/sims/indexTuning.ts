@@ -47,7 +47,7 @@ export function simulateIndex(config: SimConfig): SimResult {
   }
 
   const checks = [
-    { label: 'Lecture p95 ≤ 20 ms', ok: readP95 <= 20, detail: readP95 >= 1000 ? `${(readP95 / 1000).toFixed(0)} s : parcours des ${ROWS / 1e6} M de lignes` : `p95 = ${readP95} ms` },
+    { label: 'Lecture p95 ≤ 20 ms', ok: readP95 <= 20, detail: readP95 >= 1000 ? `${(readP95 / 1000).toFixed(0)} s : full scan des ${ROWS / 1e6} M de lignes` : `p95 = ${readP95} ms` },
     { label: 'Écritures tenables', ok: writeLoad <= 0.8, detail: `${WRITES} insertions × ${indexes} index = ${WRITES * indexes} mises à jour/s (capacité ${WRITE_CAP})` },
   ]
   const pass = checks.every((c) => c.ok)
@@ -57,7 +57,7 @@ export function simulateIndex(config: SimConfig): SimResult {
 function indexInsight(idx: string, extra: boolean, pass: boolean) {
   if (pass)
     return 'Ça tient ! L’index (customer_id, created_at) range les commandes de chaque client déjà triées par date : la base lit les 20 premières et s’arrête. Et un seul index de plus coûte peu à l’écriture.'
-  if (idx === 'none') return 'Sans index, la base parcourt les 50 millions de commandes pour trouver celles d’un client : plusieurs secondes par requête.'
+  if (idx === 'none') return 'Sans index, la base fait un full scan (parcours complet) des 50 millions de commandes pour trouver celles d’un client : plusieurs secondes par requête.'
   if (idx === 'date_customer')
     return 'L’ordre des colonnes compte. Un index (created_at, customer_id) est trié d’abord par date : les commandes d’un client sont éparpillées partout. La colonne filtrée par égalité vient en premier.'
   if (extra) return 'Chaque index se met à jour à chaque insertion. Avec 7 index, 300 insertions deviennent 2 100 écritures : le disque sature. N’indexe que ce que tes requêtes utilisent.'
@@ -76,7 +76,7 @@ export const indexTuning: SandboxScenario = {
   title: 'Construis-le : l’historique des commandes',
   situation: [
     'La table `orders` contient **50 millions** de lignes. La page « Mes commandes » exécute **500 fois par seconde** : `WHERE customer_id = ? ORDER BY created_at DESC LIMIT 20`.',
-    'On lit aussi **1 000 commandes/s par leur id** (la clé primaire, déjà indexée), et on en **insère 300/s**.',
+    'On lit aussi **1 000 commandes/s par leur id** (la **primary key** (clé primaire), déjà indexée), et on en **insère 300/s**.',
     'Le disque encaisse **1 500 mises à jour d’index par seconde**. Choisis les index.',
   ],
   goal: 'Lecture p95 ≤ 20 ms, écritures ≤ 80 % de la capacité.',

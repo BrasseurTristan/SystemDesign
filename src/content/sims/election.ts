@@ -68,7 +68,7 @@ export function simulateElection(config: SimConfig): SimResult {
     const badges: SimFrame['badges'] = {}
     for (const m of members) {
       if (crashed.has(m)) continue
-      if (leaders.includes(m)) badges[m] = { text: leaders.length > 1 ? 'meneur ?!' : 'meneur', status: leaders.length > 1 ? 'hot' : 'ok' }
+      if (leaders.includes(m)) badges[m] = { text: leaders.length > 1 ? 'leader ?!' : 'leader', status: leaders.length > 1 ? 'hot' : 'ok' }
       else if (parted && sideA.includes(m)) badges[m] = { text: 'isolé', status: 'warn' }
     }
     if (!writable) badges.net = { text: 'écritures refusées', status: 'hot' }
@@ -92,7 +92,7 @@ export function simulateElection(config: SimConfig): SimResult {
 
   const avail = (okTime / DURATION) * 100
   const checks = [
-    { label: 'Jamais deux meneurs', ok: !splitBrain, detail: splitBrain ? 'les deux côtés de la coupure ont accepté des écritures' : 'un seul meneur à la fois' },
+    { label: 'Jamais deux leaders', ok: !splitBrain, detail: splitBrain ? 'les deux côtés de la coupure ont accepté des écritures' : 'un seul leader à la fois' },
     { label: `Écritures acceptées ≥ ${MIN_AVAIL} % du temps`, ok: avail >= MIN_AVAIL, detail: `${Math.round(avail)} % du temps` },
   ]
   const pass = checks.every((c) => c.ok)
@@ -101,11 +101,11 @@ export function simulateElection(config: SimConfig): SimResult {
 
 function electionInsight(n: number, quorum: string, election: string, split: boolean, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Avec 5 nœuds et un quorum de 3, le côté minoritaire de la coupure ne peut rien décider : un seul meneur. Le groupe élit seul un remplaçant en une seconde, et il reste 3 nœuds après deux pannes : toujours une majorité.'
+    return 'Ça tient ! Avec 5 nœuds et un quorum de 3, le côté minoritaire de la coupure ne peut rien décider : un seul leader. Le groupe élit seul un remplaçant en une seconde, et il reste 3 nœuds après deux pannes : toujours une majorité.'
   if (split || quorum === 'one')
-    return 'Avec un quorum d’un seul nœud, chaque côté de la coupure se croit seul et élit son meneur : deux versions de la vérité (split brain). Exige une majorité : deux majorités ne peuvent pas exister en même temps.'
-  if (quorum === 'all') return 'Exiger tous les nœuds, c’est s’arrêter dès qu’un seul est injoignable. La majorité suffit à garantir qu’il n’y a qu’un meneur.'
-  if (election === 'manual') return 'Quand le meneur tombe, il faut attendre qu’un humain en désigne un autre : aucune écriture tant qu’il n’a pas réagi. Les nœuds doivent élire eux-mêmes un remplaçant.'
+    return 'Avec un quorum d’un seul nœud, chaque côté de la coupure se croit seul et élit son leader : deux versions de la vérité (split brain). Exige une majorité : deux majorités ne peuvent pas exister en même temps.'
+  if (quorum === 'all') return 'Exiger tous les nœuds, c’est s’arrêter dès qu’un seul est injoignable. La majorité suffit à garantir qu’il n’y a qu’un leader.'
+  if (election === 'manual') return 'Quand le leader tombe, il faut attendre qu’un humain en désigne un autre : aucune écriture tant qu’il n’a pas réagi. Les nœuds doivent élire eux-mêmes un remplaçant.'
   if (n < 5)
     return `Avec ${n} nœuds, la majorité est ${Math.floor(n / 2) + 1} : après deux pannes, il n’en reste pas assez. Pour survivre à f pannes, il faut 2f + 1 nœuds.`
   return 'Presque ! Regarde la vérification qui échoue.'
@@ -119,19 +119,19 @@ const edges = (): IsoEdge[] => [
 
 export const electionNodes = [
   { id: 'client', shape: 'laptop' as const, at: [-11, 1.5] as [number, number] },
-  { id: 'net', shape: 'block' as const, at: [1, 1.5] as [number, number], icon: Network, title: 'Réseau', size: 0.7, height: 0.5 },
+  { id: 'net', shape: 'block' as const, at: [1, 1.5] as [number, number], icon: Network, title: 'Network (réseau)', size: 0.7, height: 0.5 },
   ...MEMBERS.map((m, i) => ({ id: m, shape: 'cylinder' as const, at: AT[m], icon: Database, title: `Nœud ${i + 1}` })),
 ]
 
 export const election: SandboxScenario = {
   id: 'election',
-  title: 'Construis-le : un meneur, pas deux',
+  title: 'Construis-le : un leader, pas deux',
   situation: [
-    'Un petit groupe de nœuds garde la configuration et les verrous du système. Un seul, le **meneur**, accepte les écritures et les recopie aux autres.',
-    'À t = 2 s, une **coupure réseau** isole le meneur pendant 4 s. À t = 8 s, le meneur **tombe**. À t = 11 s, un **deuxième nœud** tombe.',
-    'Choisis la taille du groupe, le quorum et la façon d’élire un meneur.',
+    'Un petit groupe de nœuds garde la configuration et les verrous du système. Un seul, le **leader** (meneur), accepte les écritures et les recopie aux autres.',
+    'À t = 2 s, une **network partition** (coupure réseau) isole le leader pendant 4 s. À t = 8 s, le leader **tombe**. À t = 11 s, un **deuxième nœud** tombe.',
+    'Choisis la taille du groupe, le quorum et la façon d’élire un leader.',
   ],
-  goal: 'Jamais deux meneurs, écritures acceptées ≥ 85 % du temps.',
+  goal: 'Jamais deux leaders, écritures acceptées ≥ 85 % du temps.',
   fixedNodes: electionNodes,
   labels: [{ id: 'l-client', node: 'client', text: 'services', icon: Laptop, dy: 88 }],
   slots: [],
@@ -159,17 +159,17 @@ export const election: SandboxScenario = {
     },
     {
       id: 'election',
-      label: 'Remplacer un meneur',
+      label: 'Remplacer un leader',
       default: 'manual',
       options: [
         { value: 'manual', label: 'Un humain en désigne un' },
-        { value: 'auto', label: 'Élection automatique', hint: 'Délai d’attente puis vote.' },
+        { value: 'auto', label: 'Leader election automatique', hint: 'Timeout puis vote.' },
       ],
     },
   ],
   edges,
   metrics: [
-    { key: 'leaders', label: 'Meneurs', unit: '', danger: (v) => v !== 1 },
+    { key: 'leaders', label: 'Leaders', unit: '', danger: (v) => v !== 1 },
     { key: 'alive', label: 'Nœuds en vie', unit: '' },
     { key: 'avail', label: 'Écritures OK', unit: '%', danger: (v) => v < MIN_AVAIL },
   ],

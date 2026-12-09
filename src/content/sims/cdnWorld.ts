@@ -95,7 +95,7 @@ export function simulateCdn(config: SimConfig): SimResult {
   const fresh = policy !== 'all'
   const checks = [
     { label: 'Latence p95 ≤ 150 ms', ok: p95 <= 150, detail: `p95 = ${Math.round(p95)} ms` },
-    { label: 'Origine ≤ 80 %', ok: originLoad <= 0.8, detail: `${Math.round(originLoad * 100)} % de sa capacité` },
+    { label: 'Origin ≤ 80 %', ok: originLoad <= 0.8, detail: `${Math.round(originLoad * 100)} % de sa capacité` },
     { label: 'Pages à jour', ok: fresh, detail: fresh ? 'prix et stocks frais' : 'pages servies jusqu’à 1 jour en retard' },
   ]
   const pass = checks.every((c) => c.ok)
@@ -105,14 +105,14 @@ export function simulateCdn(config: SimConfig): SimResult {
 function cdnInsight(config: SimConfig, p95: number, load: number, policy: string, pass: boolean): string {
   const missing = REGIONS.filter((g) => config.placed[`edge-${g.id}`] !== 'edge')
   if (pass)
-    return 'Ça tient ! Les régions lointaines passent par un edge proche, et l’Amérique du Nord, voisine de l’origine, s’en passe très bien.'
-  if (policy === 'all') return 'Tout mettre en cache un jour soulage l’origine… mais les clients voient de vieux prix. Les pages dynamiques ne se cachent que quelques secondes ou minutes.'
+    return 'Ça tient ! Les régions lointaines passent par un edge proche, et l’Amérique du Nord, voisine de l’origin, s’en passe très bien.'
+  if (policy === 'all') return 'Tout mettre en cache un jour soulage l’origin… mais les clients voient de vieux prix. Les pages dynamiques ne se cachent que quelques secondes ou minutes.'
   if (p95 > 150) {
     const far = missing.filter((g) => g.rtt >= 90).map((g) => g.name)
-    if (far.length) return `Les utilisateurs d’${far.join(', ')} font encore la poignée de main jusqu’en Virginie : 3 allers-retours de ${far.length > 1 ? 'plus de 90' : 'plusieurs dizaines de'} ms. Place un edge près d’eux.`
-    return 'Trop de requêtes ratent le cache et repartent jusqu’à l’origine. Cache aussi les pages, quelques instants.'
+    if (far.length) return `Les utilisateurs d’${far.join(', ')} font encore le handshake jusqu’en Virginie : 3 allers-retours de ${far.length > 1 ? 'plus de 90' : 'plusieurs dizaines de'} ms. Place un edge près d’eux.`
+    return 'Trop de requêtes ratent le cache et repartent jusqu’à l’origin. Cache aussi les pages, quelques instants.'
   }
-  if (policy === 'none') return 'Sans rien mettre en cache, l’edge ne fait que relayer : l’origine reçoit toujours tout le trafic.'
+  if (policy === 'none') return 'Sans rien mettre en cache, l’edge ne fait que relayer : l’origin reçoit toujours tout le trafic.'
   if (load > 0.8) return 'Les fichiers statiques seuls ne suffisent pas : les pages HTML représentent encore beaucoup de requêtes. Un cache court (1 min) sur les pages absorbe la majorité des lectures.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
@@ -135,12 +135,12 @@ export const cdnWorld: SandboxScenario = {
   title: 'Construis-le : une boutique mondiale',
   situation: [
     'Ta boutique est hébergée en **Virginie**. Ses clients viennent d’Europe (40 %), d’Amérique du Nord (30 %), d’Asie (20 %) et d’Océanie (10 %) : **1 000 requêtes/s** en tout.',
-    'L’origine encaisse **600 req/s**. Tu as le budget pour **3 serveurs edge** et tu choisis ce qu’ils mettent en cache.',
+    'L’**origin** (origine) encaisse **600 req/s**. Tu as le budget pour **3 edge servers** (serveurs de périphérie) et tu choisis ce qu’ils mettent en cache.',
     'Les pages contiennent des prix : elles peuvent être un peu en retard, mais pas d’une journée entière.',
   ],
-  goal: 'p95 ≤ 150 ms, origine ≤ 80 %, pages à jour.',
+  goal: 'p95 ≤ 150 ms, origin ≤ 80 %, pages à jour.',
   fixedNodes: [
-    { id: 'origin', shape: 'block', at: [5, 4], icon: Server, title: 'Origine', subtitle: 'Virginie', height: 1.6 },
+    { id: 'origin', shape: 'block', at: [5, 4], icon: Server, title: 'Origin (origine)', subtitle: 'Virginie', height: 1.6 },
     ...REGIONS.map((g) => ({ id: `u-${g.id}`, shape: 'laptop' as const, at: g.user })),
   ],
   labels: REGIONS.map((g) => ({
@@ -158,7 +158,7 @@ export const cdnWorld: SandboxScenario = {
       label: 'Ce que l’edge met en cache',
       default: 'none',
       options: [
-        { value: 'none', label: 'Rien', hint: 'Il relaie tout vers l’origine.' },
+        { value: 'none', label: 'Rien', hint: 'Il relaie tout vers l’origin.' },
         { value: 'static', label: 'Fichiers statiques', hint: 'Images, CSS, JS versionnés.' },
         { value: 'pages', label: 'Statiques + pages 1 min', hint: 'Les pages HTML restent 1 minute.' },
         { value: 'all', label: 'Tout, 1 jour', hint: 'Le maximum de hits.' },
@@ -168,13 +168,13 @@ export const cdnWorld: SandboxScenario = {
   edges: cdnEdges,
   metrics: [
     { key: 'p95', label: 'Latence p95', unit: 'ms', danger: (v) => v > 150 },
-    { key: 'origin', label: 'Charge origine', unit: '%', danger: (v) => v > 80 },
-    { key: 'hit', label: 'Taux de hit', unit: '%' },
+    { key: 'origin', label: 'Charge origin', unit: '%', danger: (v) => v > 80 },
+    { key: 'hit', label: 'Hit ratio', unit: '%' },
   ],
   simulate: simulateCdn,
   speed: 1.5,
   hints: [
-    'Une région proche de l’origine a-t-elle vraiment besoin d’un edge ?',
+    'Une région proche de l’origin a-t-elle vraiment besoin d’un edge ?',
     'Le p95 regarde les 5 % de requêtes les plus lentes : une région de 10 % très lointaine suffit à le faire exploser.',
   ],
 }

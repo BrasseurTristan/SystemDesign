@@ -75,14 +75,14 @@ export function simulateUpload(config: SimConfig): SimResult {
 
 function uploadInsight(path: string, upload: string, durability: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! L’app ne fait que signer des URL : les vidéos partent directement vers le stockage, en morceaux qu’on peut renvoyer un par un. Et le codage à effacement survit à la perte d’un disque pour +50 % d’espace seulement.'
+    return 'Ça tient ! L’app ne fait que signer des URL : les vidéos partent directement vers le stockage, en morceaux qu’on peut renvoyer un par un. Et l’erasure coding survit à la perte d’un disque pour +50 % d’espace seulement.'
   if (path === 'proxy')
-    return 'Chaque octet de chaque vidéo traverse les serveurs de l’app : ils passent leur temps à relayer des fichiers, et saturent. Une URL présignée laisse le client envoyer directement au stockage.'
+    return 'Chaque octet de chaque vidéo traverse les serveurs de l’app : ils passent leur temps à relayer des fichiers, et saturent. Une presigned URL (URL présignée) laisse le client envoyer directement au stockage.'
   if (upload === 'single')
-    return 'Une vidéo de 500 Mo envoyée d’un bloc : la moindre coupure dans le métro oblige à tout recommencer. L’envoi en plusieurs morceaux ne renvoie que celui qui a échoué.'
+    return 'Une vidéo de 500 Mo envoyée d’un bloc : la moindre coupure dans le métro oblige à tout recommencer. Le multipart upload (envoi en plusieurs parties) ne renvoie que le morceau qui a échoué.'
   if (durability === 'single') return 'Chaque fichier n’existe qu’en un seul exemplaire : quand un disque meurt, ses fichiers disparaissent. Les disques meurent tous les jours dans un grand stockage.'
   if (durability === 'replica3')
-    return 'Trois copies, c’est solide, mais on paie trois fois l’espace disque. Le codage à effacement découpe chaque fichier en 8 morceaux plus 4 de parité : il survit à la perte de 4 morceaux pour +50 % seulement.'
+    return 'Trois copies, c’est solide, mais on paie trois fois l’espace disque. L’erasure coding (codage à effacement) découpe chaque fichier en 8 morceaux plus 4 de parity (parité) : il survit à la perte de 4 morceaux pour +50 % seulement.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -100,8 +100,8 @@ const edges = (config: SimConfig): IsoEdge[] => {
 export const uploadNodes = [
   { id: 'users', shape: 'laptop' as const, at: [-10, 2] as [number, number] },
   { id: 'app', shape: 'block' as const, at: [-3, -5] as [number, number], icon: Server, title: 'App' },
-  { id: 'storage', shape: 'cylinder' as const, at: [5, 2] as [number, number], icon: HardDrive, title: 'Stockage objet' },
-  { id: 'db', shape: 'cylinder' as const, at: [5, -5] as [number, number], icon: Database, title: 'Métadonnées', size: 0.8, height: 0.9 },
+  { id: 'storage', shape: 'cylinder' as const, at: [5, 2] as [number, number], icon: HardDrive, title: 'Object storage (stockage objet)' },
+  { id: 'db', shape: 'cylinder' as const, at: [5, -5] as [number, number], icon: Database, title: 'Metadata (métadonnées)', size: 0.8, height: 0.9 },
 ]
 
 export const uploadSim: SandboxScenario = {
@@ -109,7 +109,7 @@ export const uploadSim: SandboxScenario = {
   title: 'Construis-le : les vidéos des utilisateurs',
   situation: [
     'Une application de vidéos courtes reçoit **200 envois par seconde**, de 50 à 500 Mo, souvent depuis un téléphone dans les transports : la connexion coupe.',
-    'À t = 9 s, **un disque du stockage meurt**. Le budget autorise au plus le double de l’espace des données brutes.',
+    'À t = 9 s, **un disque de l’object storage** (stockage objet) **meurt**. Le budget autorise au plus le double de l’espace des données brutes.',
     'Choisis le chemin des fichiers, la façon de les envoyer et la protection des données.',
   ],
   goal: 'App sous 80 %, ≥ 99 % d’envois réussis, aucun fichier perdu, surcoût ≤ 100 %.',
@@ -124,7 +124,7 @@ export const uploadSim: SandboxScenario = {
       default: 'proxy',
       options: [
         { value: 'proxy', label: 'À travers l’app' },
-        { value: 'presigned', label: 'URL présignée', hint: 'L’app signe, le client envoie au stockage.' },
+        { value: 'presigned', label: 'Presigned URL (URL présignée)', hint: 'L’app signe, le client envoie au stockage.' },
       ],
     },
     {
@@ -133,7 +133,7 @@ export const uploadSim: SandboxScenario = {
       default: 'single',
       options: [
         { value: 'single', label: 'Un seul bloc' },
-        { value: 'multipart', label: 'En plusieurs morceaux', hint: 'Chaque morceau se renvoie seul.' },
+        { value: 'multipart', label: 'Multipart upload (en plusieurs parties)', hint: 'Chaque morceau se renvoie seul.' },
       ],
     },
     {
@@ -143,7 +143,7 @@ export const uploadSim: SandboxScenario = {
       options: [
         { value: 'single', label: 'Une seule copie' },
         { value: 'replica3', label: 'Trois copies' },
-        { value: 'erasure', label: 'Codage à effacement (8 + 4)', hint: 'Morceaux de parité répartis sur 12 disques.' },
+        { value: 'erasure', label: 'Erasure coding (codage à effacement, 8 + 4)', hint: 'Morceaux de parity (parité) répartis sur 12 disques.' },
       ],
     },
   ],

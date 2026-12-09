@@ -60,9 +60,9 @@ export function simulateIncident(config: SimConfig): SimResult {
   }
 
   const checks = [
-    { label: 'Incident détecté en ≤ 5 min', ok: detect <= 5, detail: alertFires ? 'alerte au bout d’1 min' : `détecté par un client au bout de ${COMPLAINT} min` },
+    { label: 'Incident détecté en ≤ 5 min', ok: detect <= 5, detail: alertFires ? 'alert au bout d’1 min' : `détecté par un client au bout de ${COMPLAINT} min` },
     { label: 'Cause trouvée en ≤ 15 min', ok: diagnose <= 15, detail: trace === 'off' ? '40 min à fouiller les logs de 4 services' : 'la trace montre le prestataire en 6 min' },
-    { label: `Observabilité ≤ ${BUDGET.toLocaleString('fr-FR')} €/mois`, ok: cost <= BUDGET, detail: `${cost.toLocaleString('fr-FR')} €/mois` },
+    { label: `Observability ≤ ${BUDGET.toLocaleString('fr-FR')} €/mois`, ok: cost <= BUDGET, detail: `${cost.toLocaleString('fr-FR')} €/mois` },
   ]
   const pass = checks.every((c) => c.ok)
   return { duration: DURATION, frames, events, checks, pass, insight: incidentInsight(metric, alert, trace, pass) }
@@ -70,13 +70,13 @@ export function simulateIncident(config: SimConfig): SimResult {
 
 function incidentInsight(metric: string, alert: string, trace: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! L’alerte porte sur ce que vivent les clients (le p99), elle sonne au bout d’une minute. La trace d’une requête lente montre tout de suite que le temps est passé chez le prestataire. Et l’échantillonnage garde les traces utiles sans tout payer.'
+    return 'Ça tient ! L’alert porte sur ce que vivent les clients (le p99), elle sonne au bout d’une minute. La trace d’une requête lente montre tout de suite que le temps est passé chez le PSP. Et le sampling garde les traces utiles sans tout payer.'
   if (alert === 'cpu')
-    return 'Le CPU reste à 40 % : les serveurs ne calculent pas, ils attendent le prestataire. Une alerte sur une cause (CPU, mémoire) rate ce genre de panne. Alerte sur le symptôme : la latence ou les erreurs vues par les clients.'
+    return 'Le CPU reste à 40 % : les serveurs ne calculent pas, ils attendent le PSP. Une alert sur une cause (CPU, mémoire) rate ce genre de panne. Mets l’alert sur le symptôme : la latence ou les erreurs vues par les clients.'
   if (metric === 'avg')
     return 'Seules 5 % des requêtes sont lentes : la moyenne passe de 120 à 264 ms et ne franchit jamais le seuil. Le p99 passe, lui, de 180 ms à 3 s. Les moyennes cachent les clients malheureux.'
   if (trace === 'off')
-    return 'L’alerte sonne vite, mais sans trace il faut ouvrir les logs de chaque service et recouper les horodatages : 40 minutes. Une trace montre en un coup d’œil quel appel a pris 3 secondes.'
+    return 'L’alert sonne vite, mais sans trace il faut ouvrir les logs de chaque service et recouper les horodatages : 40 minutes. Une trace montre en un coup d’œil quel appel a pris 3 secondes.'
   if (trace === 'full')
     return 'Tracer 100 % des requêtes coûte 12 000 € par mois, alors que presque toutes se ressemblent. Garde un petit échantillon, plus toutes les requêtes lentes ou en erreur.'
   return 'Presque ! Regarde la vérification qui échoue.'
@@ -92,10 +92,10 @@ const edges = (): IsoEdge[] => [
 
 export const incidentNodes = [
   { id: 'users', shape: 'laptop' as const, at: [-9, 2] as [number, number] },
-  { id: 'gw', shape: 'block' as const, at: [-4, 2] as [number, number], icon: Network, title: 'Passerelle' },
+  { id: 'gw', shape: 'block' as const, at: [-4, 2] as [number, number], icon: Network, title: 'API gateway (passerelle)' },
   { id: 'orders', shape: 'block' as const, at: [0, 2] as [number, number], icon: ShoppingCart, title: 'Commandes' },
   { id: 'pay', shape: 'block' as const, at: [4, 2] as [number, number], icon: CreditCard, title: 'Paiement' },
-  { id: 'psp', shape: 'block' as const, at: [8, 2] as [number, number], icon: Globe, title: 'Prestataire', subtitle: 'externe', color: 'stone' as const },
+  { id: 'psp', shape: 'block' as const, at: [8, 2] as [number, number], icon: Globe, title: 'PSP (prestataire de paiement)', subtitle: 'externe', color: 'stone' as const },
   { id: 'oncall', shape: 'laptop' as const, at: [0, -4] as [number, number] },
 ]
 
@@ -103,15 +103,15 @@ export const incident: SandboxScenario = {
   id: 'incident',
   title: 'Construis-le : le paiement qui traîne',
   situation: [
-    'Une boutique en quatre services. À 8 min, le **prestataire de paiement** externe se met à répondre en **3 secondes** à **5 %** des requêtes. Les serveurs, eux, vont bien.',
-    'Sans observabilité adaptée, c’est un client qui finit par écrire au support. Choisis ce que tu mesures, sur quoi tu alertes, et ce que tu traces.',
-    'Budget : **3 000 €/mois** (logs et métriques en coûtent déjà 1 500).',
+    'Une boutique en quatre services. À 8 min, le **payment provider (PSP)** (prestataire de paiement) externe se met à répondre en **3 secondes** à **5 %** des requêtes. Les serveurs, eux, vont bien.',
+    'Sans **observability** (observabilité) adaptée, c’est un client qui finit par écrire au support. Choisis ce que tu mesures, sur quoi tu mets une **alert** (alerte), et ce que tu traces.',
+    'Budget : **3 000 €/mois** (logs et metrics en coûtent déjà 1 500).',
   ],
   goal: 'Détecter en ≤ 5 min, trouver la cause en ≤ 15 min, sans dépasser le budget.',
   fixedNodes: incidentNodes,
   labels: [
     { id: 'l-users', node: 'users', text: 'clients', icon: Laptop, dy: 88 },
-    { id: 'l-oncall', node: 'oncall', text: 'astreinte', icon: Laptop, dy: 88 },
+    { id: 'l-oncall', node: 'oncall', text: 'on-call', icon: Laptop, dy: 88 },
   ],
   slots: [],
   pieces: [],
@@ -122,12 +122,12 @@ export const incident: SandboxScenario = {
       default: 'avg',
       options: [
         { value: 'avg', label: 'Moyenne' },
-        { value: 'p99', label: '99e centile (p99)' },
+        { value: 'p99', label: 'p99 (99e centile)' },
       ],
     },
     {
       id: 'alert',
-      label: 'Alerte',
+      label: 'Alert',
       default: 'cpu',
       options: [
         { value: 'cpu', label: 'CPU > 80 %', hint: 'Une cause possible.' },
@@ -136,7 +136,7 @@ export const incident: SandboxScenario = {
     },
     {
       id: 'trace',
-      label: 'Traces distribuées',
+      label: 'Distributed tracing (traçage distribué)',
       default: 'off',
       options: [
         { value: 'off', label: 'Aucune' },

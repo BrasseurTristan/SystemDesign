@@ -54,7 +54,7 @@ export function simulateStream(config: SimConfig): SimResult {
   const checks = [
     { label: `Démarrage ≤ ${MAX_START / 1000} s`, ok: start <= MAX_START, detail: !hls ? 'il faut charger le début du gros fichier : 6 s' : abr ? 'premier segment en basse qualité : 0,9 s' : 'premier segment en 1080p sur un réseau lent : 2,8 s' },
     { label: `Chargements ≤ ${MAX_REBUF} % du temps`, ok: rebuf <= MAX_REBUF, detail: abr ? 'chaque lecteur suit son débit' : !hls ? 'un seul fichier, une seule qualité : le train coupe' : 'une seule qualité : 1080p ne passe pas dans le train' },
-    { label: `Origine ≤ ${ORIGIN_CAP} Gb/s`, ok: originPeak <= ORIGIN_CAP, detail: cdn ? '3 Gb/s : le CDN sert presque tout' : '5 000 Gb/s (5 Tb/s) demandés à l’origine' },
+    { label: `Origin ≤ ${ORIGIN_CAP} Gb/s`, ok: originPeak <= ORIGIN_CAP, detail: cdn ? '3 Gb/s : le CDN sert presque tout' : '5 000 Gb/s (5 Tb/s) demandés à l’origin' },
   ]
   const pass = checks.every((c) => c.ok)
   return { duration: DURATION, frames, events, checks, pass, insight: streamInsight(format, ladder, delivery, pass) }
@@ -66,9 +66,9 @@ function streamInsight(format: string, ladder: string, delivery: string, pass: b
   if (format === 'mp4')
     return 'Un seul gros fichier MP4 : le lecteur doit en charger un bon morceau avant de démarrer, et ne peut pas changer de qualité en route. Découpe la vidéo en segments (HLS ou DASH).'
   if (ladder === 'single')
-    return 'Tout le monde reçoit du 1080p : la fibre est contente, mais le train n’a pas le débit et passe son temps à charger. Encode plusieurs qualités et laisse chaque lecteur s’adapter.'
+    return 'Tout le monde reçoit du 1080p : la fibre est contente, mais le train n’a pas le débit et passe son temps à charger. Encode un bitrate ladder (plusieurs qualités) et laisse chaque lecteur s’adapter.'
   if (delivery === 'origin')
-    return 'Un million de spectateurs tirent les segments directement depuis l’origine : 5 Tb/s, plus de cent fois sa capacité. Les segments ne changent jamais : un CDN les garde au plus près des spectateurs.'
+    return 'Un million de spectateurs tirent les segments directement depuis l’origin : 5 Tb/s, plus de cent fois sa capacité. Les segments ne changent jamais : un CDN les garde au plus près des spectateurs.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -85,7 +85,7 @@ const edges = (config: SimConfig): IsoEdge[] => {
 export const streamNodes = [
   ...VIEWERS.map((v) => ({ id: v, shape: 'laptop' as const, at: [-12, VY[v]] as [number, number] })),
   { id: 'cdn', shape: 'block' as const, at: [0, 2] as [number, number], icon: Globe, title: 'CDN' },
-  { id: 'origin', shape: 'cylinder' as const, at: [7, 2] as [number, number], icon: HardDrive, title: 'Origine' },
+  { id: 'origin', shape: 'cylinder' as const, at: [7, 2] as [number, number], icon: HardDrive, title: 'Origin (origine)' },
 ]
 
 export const streamLabels = [
@@ -99,10 +99,10 @@ export const streamSim: SandboxScenario = {
   title: 'Construis-le : la sortie de la série',
   situation: [
     'Le premier épisode d’une série attendue sort à 20 h : **un million de spectateurs** en même temps.',
-    'Certains ont la fibre, d’autres la 4G, d’autres regardent dans le train à **1 Mb/s**. L’origine (le stockage des vidéos) sert au plus **40 Gb/s**.',
+    'Certains ont la fibre, d’autres la 4G, d’autres regardent dans le train à **1 Mb/s**. L’**origin** (serveur d’origine, le stockage des vidéos) sert au plus **40 Gb/s**.',
     'Choisis le format, les qualités proposées et la façon de diffuser.',
   ],
-  goal: 'Démarrage ≤ 2 s, chargements ≤ 1 % du temps, origine ≤ 40 Gb/s.',
+  goal: 'Démarrage ≤ 2 s, chargements ≤ 1 % du temps, origin ≤ 40 Gb/s.',
   fixedNodes: streamNodes,
   labels: streamLabels,
   slots: [],
@@ -114,7 +114,7 @@ export const streamSim: SandboxScenario = {
       default: 'mp4',
       options: [
         { value: 'mp4', label: 'Un fichier MP4 complet' },
-        { value: 'hls', label: 'Segments de 4 s (HLS)', hint: 'Une liste de lecture et des petits fichiers.' },
+        { value: 'hls', label: 'Segments de 4 s (HLS)', hint: 'Un manifest (liste de lecture) et des petits fichiers.' },
       ],
     },
     {
@@ -123,7 +123,7 @@ export const streamSim: SandboxScenario = {
       default: 'single',
       options: [
         { value: 'single', label: '1080p pour tous' },
-        { value: 'abr', label: 'De 360p à 1080p, adaptatif', hint: 'Le lecteur choisit selon son débit.' },
+        { value: 'abr', label: 'De 360p à 1080p, adaptive bitrate (débit adaptatif)', hint: 'Le lecteur choisit selon son débit.' },
       ],
     },
     {
@@ -131,7 +131,7 @@ export const streamSim: SandboxScenario = {
       label: 'Diffusion',
       default: 'origin',
       options: [
-        { value: 'origin', label: 'Depuis l’origine' },
+        { value: 'origin', label: 'Depuis l’origin' },
         { value: 'cdn', label: 'Via un CDN' },
       ],
     },
@@ -140,7 +140,7 @@ export const streamSim: SandboxScenario = {
   metrics: [
     { key: 'start', label: 'Démarrage', unit: 'ms', danger: (v) => v > MAX_START },
     { key: 'rebuf', label: 'Chargements', unit: '%', danger: (v) => v > MAX_REBUF },
-    { key: 'origin', label: 'Origine', unit: 'Gb/s', danger: (v) => v > ORIGIN_CAP },
+    { key: 'origin', label: 'Origin', unit: 'Gb/s', danger: (v) => v > ORIGIN_CAP },
   ],
   simulate: simulateStream,
   speed: 1,

@@ -88,7 +88,7 @@ function shortenerInsight(o: { cache: boolean; gen: string; redirect: string; re
   if (o.gen === 'hash')
     return 'Tronquer un MD5 à 7 caractères crée des collisions : deux URL différentes reçoivent le même code. Il faudrait chercher chaque code en base avant de l’écrire, et recommencer s’il existe. Un compteur garantit l’unicité sans cette lecture.'
   if (o.failPct > 0)
-    return 'Un compteur unique en base devient un goulot : chaque création attend le verrou de la même ligne. Pendant la campagne, des créations échouent. Réserve des plages de 1 000 IDs par serveur.'
+    return 'Un compteur unique en base devient un bottleneck : chaque création attend le verrou de la même ligne. Pendant la campagne, des créations échouent. Réserve des plages de 1 000 IDs par serveur.'
   if (o.redirect === '301')
     return 'Une redirection 301 est permanente : le navigateur peut la garder en cache et ne plus repasser par le service. Moins de charge, mais 60 % des clics deviennent invisibles. Le client veut ses statistiques : 302.'
   if (o.readP95 > 20)
@@ -104,9 +104,9 @@ const edges = (config: SimConfig): IsoEdge[] => [
 
 export const shortener: SandboxScenario = {
   id: 'shortener',
-  title: 'Construis-le : un raccourcisseur d’URL',
+  title: 'Construis-le : un URL shortener',
   situation: [
-    'Ton service reçoit **4 000 redirections/s** et **40 créations/s**, avec un pic à **400/s** pendant une campagne d’e-mails.',
+    'Ton **URL shortener** (raccourcisseur d’URL) reçoit **4 000 redirections/s** et **40 créations/s**, avec un pic à **400/s** pendant une campagne d’e-mails.',
     'La base lit **2 000 clés/s**. Un compteur unique en base supporte **200 incréments/s**. Le client paie pour des **statistiques de clics**.',
     'Ajoute ce qu’il faut, et choisis comment générer les codes et quelle redirection renvoyer.',
   ],
@@ -114,7 +114,7 @@ export const shortener: SandboxScenario = {
   fixedNodes: [
     { id: 'users', shape: 'laptop', at: [-6, 2] },
     { id: 'app', shape: 'block', at: [0, 2], icon: Server, title: 'App' },
-    { id: 'db', shape: 'cylinder', at: [6, 2], icon: Database, title: 'BDD', subtitle: 'code → URL' },
+    { id: 'db', shape: 'cylinder', at: [6, 2], icon: Database, title: 'Database (base)', subtitle: 'code → URL' },
   ],
   labels: [{ id: 'l-users', node: 'users', text: '4 000 clics/s', icon: Laptop, dy: 88 }],
   slots: [{ id: 'cache', at: [0, -4], accepts: ['cache'] }],
@@ -148,5 +148,5 @@ export const shortener: SandboxScenario = {
   ],
   simulate: simulateShortener,
   speed: 1,
-  hints: ['Avec 3 500 milliards de codes possibles, combien de collisions pour quelques milliards d’URL ? (paradoxe des anniversaires)', 'Qui voit le clic quand le navigateur a gardé un 301 ?'],
+  hints: ['Avec 3 500 milliards de codes possibles, combien de collisions pour quelques milliards d’URL ? (birthday paradox, ou paradoxe des anniversaires)', 'Qui voit le clic quand le navigateur a gardé un 301 ?'],
 }

@@ -19,7 +19,7 @@ export const oauth: Lesson = {
   id: 'oauth',
   chapter: 'Sécurité',
   chapterIndex: 8,
-  title: 'OAuth 2.0 et connexion unique',
+  title: 'OAuth 2.0 et single sign-on',
   summary: 'Donner à une appli l’accès à une partie de ses données sans lui confier son mot de passe.',
   minutes: 14,
   level: 'Intermédiaire',
@@ -33,9 +33,9 @@ export const oauth: Lesson = {
   },
   objectives: [
     { text: 'Pourquoi ne jamais partager son mot de passe', atStep: 1 },
-    { text: 'Le flux avec code', atStep: 3 },
+    { text: 'L’authorization code flow', atStep: 3 },
     { text: 'PKCE et les scopes', atStep: 5 },
-    { text: 'OpenID Connect et la connexion unique', atStep: 6 },
+    { text: 'OpenID Connect et le single sign-on', atStep: 6 },
   ],
   steps: [
     {
@@ -55,8 +55,8 @@ export const oauth: Lesson = {
       title: 'OAuth : déléguer un accès',
       badge: 'CONCEPT',
       body: [
-        'OAuth 2.0 sépare quatre rôles : **toi** (le propriétaire), **PhotoPrint** (le client), le **serveur d’autorisation** du service photo, et l’**API Photos** (le serveur de ressources).',
-        'Tu te connectes **chez le service photo**, qui te demande : « PhotoPrint veut lire tes photos, d’accord ? ». PhotoPrint reçoit un **jeton d’accès** limité, révocable, sans jamais voir ton mot de passe.',
+        'OAuth 2.0 sépare quatre rôles : **toi** (le **resource owner**, propriétaire), **PhotoPrint** (le client), l’**authorization server** (serveur d’autorisation) du service photo, et l’**API Photos** (le **resource server**, serveur de ressources).',
+        'Tu te connectes **chez le service photo**, qui te demande : « PhotoPrint veut lire tes photos, d’accord ? ». PhotoPrint reçoit un **access token** (jeton d’accès) limité, révocable, sans jamais voir ton mot de passe.',
       ],
       show: base,
       states: { auth: { badge: 'PhotoPrint veut lire tes photos', status: 'ok' } },
@@ -64,11 +64,11 @@ export const oauth: Lesson = {
     },
     {
       short: 'Code',
-      title: 'Le flux avec code d’autorisation',
+      title: 'L’authorization code flow',
       badge: 'À RETENIR',
       body: [
-        '1) PhotoPrint te redirige vers le serveur d’autorisation. 2) Tu te connectes et acceptes. 3) Le serveur te redirige vers PhotoPrint avec un **code** à usage unique et de courte durée (10 minutes au plus recommandées). 4) PhotoPrint échange ce code contre un **jeton**, directement auprès du serveur. 5) Il appelle l’API avec le jeton.',
-        'Le jeton ne passe jamais par ton navigateur ni par une URL : PhotoPrint le reçoit directement du serveur d’autorisation, dans la réponse à sa requête d’échange.',
+        'C’est l’**authorization code flow** (flux avec code d’autorisation). 1) PhotoPrint te redirige vers l’authorization server. 2) Tu te connectes et acceptes. 3) Le serveur te redirige vers PhotoPrint avec un **code** à usage unique et de courte durée (10 minutes au plus recommandées). 4) PhotoPrint échange ce code contre un **token** (jeton), directement auprès du serveur. 5) Il appelle l’API avec le token.',
+        'Le token ne passe jamais par ton navigateur ni par une URL : PhotoPrint le reçoit directement de l’authorization server, dans la réponse à sa requête d’échange.',
       ],
       show: base,
       labels: [{ id: 'l-redirect', node: 'app', text: 'photoprint://retour?code=Xk9…&state=7f2', tone: 'code', dx: 0, dy: -110 }],
@@ -79,8 +79,8 @@ export const oauth: Lesson = {
       title: 'Et si le code est intercepté ?',
       badge: 'PROBLÈME',
       body: [
-        'Sur mobile, une autre appli peut s’enregistrer pour la même adresse de redirection et **recevoir le code** à la place de PhotoPrint. Une appli mobile ne peut pas garder de secret : tout ce qui est dans son code peut être extrait.',
-        'L’ancien flux **implicite**, qui renvoyait directement le jeton dans l’URL, est encore pire : il est déconseillé.',
+        'Sur mobile, une autre appli peut s’enregistrer pour la même **redirect URI** (adresse de redirection) et **recevoir le code** à la place de PhotoPrint. Une appli mobile ne peut pas garder de secret : tout ce qui est dans son code peut être extrait.',
+        'L’ancien **implicit flow** (flux implicite), qui renvoyait directement le token dans l’URL, est encore pire : il est déconseillé.',
       ],
       show: withEvil,
       states: { evil: { badge: 'code échangé !', status: 'hot' } },
@@ -91,8 +91,8 @@ export const oauth: Lesson = {
       title: 'PKCE : prouver qu’on a lancé la demande',
       badge: 'À RETENIR',
       body: [
-        'Avant la redirection, PhotoPrint tire un **secret aléatoire** et n’envoie que son **empreinte** (hachage). Pour échanger le code, il doit présenter le secret lui-même : l’appli malveillante, qui n’a que le code, ne peut rien en faire.',
-        'Et PhotoPrint demande un **scope** minimal (`photos.read`) : même un jeton volé ne permettrait pas de supprimer ton compte. PKCE est aujourd’hui obligatoire pour les applis qui ne peuvent pas garder de secret, et recommandé pour toutes les autres.',
+        'Avant la redirection, PhotoPrint tire un **secret aléatoire** et n’envoie que son **hash** (empreinte). Pour échanger le code, il doit présenter le secret lui-même : l’appli malveillante, qui n’a que le code, ne peut rien en faire.',
+        'Et PhotoPrint demande un **scope** minimal (`photos.read`) : même un token volé ne permettrait pas de supprimer ton compte. PKCE est aujourd’hui obligatoire pour les applis qui ne peuvent pas garder de secret, et recommandé pour toutes les autres.',
       ],
       show: withEvil,
       states: { evil: { badge: 'code inutilisable', status: 'ok' }, auth: { badge: 'photos.read', status: 'ok' } },
@@ -103,8 +103,8 @@ export const oauth: Lesson = {
       title: '« Se connecter avec… » : OpenID Connect',
       badge: 'CONCEPT',
       body: [
-        'OAuth délègue un **accès**, il ne dit pas **qui** tu es. **OpenID Connect** ajoute au même flux un **jeton d’identité** (un JWT signé : identifiant, e-mail, nom). C’est ce que font les boutons « Se connecter avec Google ».',
-        'En entreprise, c’est la **connexion unique** (SSO) : un fournisseur d’identité (Okta, Entra ID, Keycloak) pour toutes les applis internes. Un départ, un compte désactivé, et l’accès est coupé partout.',
+        'OAuth délègue un **accès**, il ne dit pas **qui** tu es. **OpenID Connect** ajoute au même flux un **ID token** (jeton d’identité, un JWT signé : identifiant, e-mail, nom). C’est ce que font les boutons « Se connecter avec Google ».',
+        'En entreprise, c’est le **single sign-on (SSO)** (authentification unique) : un **identity provider** (IdP, fournisseur d’identité : Okta, Entra ID, Keycloak) pour toutes les applis internes. Un départ, un compte désactivé, et l’accès est coupé partout.',
       ],
       show: base,
       labels: [{ id: 'l-idt', node: 'auth', text: 'id_token : { "sub": "u812", "email": "…" }', tone: 'code', dx: 0, dy: -110 }],
@@ -118,10 +118,10 @@ export const oauth: Lesson = {
       show: base,
       quiz: {
         question: 'Ton application veut juste savoir **qui** est l’utilisateur, via son compte Google. Qu’utilises-tu ?',
-        choices: ['OAuth seul, avec un jeton d’accès', 'OpenID Connect, et son jeton d’identité', 'Le mot de passe Google de l’utilisateur', 'Un cookie tiers'],
+        choices: ['OAuth seul, avec un access token', 'OpenID Connect, et son ID token', 'Le mot de passe Google de l’utilisateur', 'Un cookie tiers'],
         answer: 1,
         explanation:
-          'OAuth répond à « que peut faire cette appli ? ». OpenID Connect, construit dessus, répond à « qui est cet utilisateur ? » avec un jeton d’identité signé que l’application vérifie.',
+          'OAuth répond à « que peut faire cette appli ? ». OpenID Connect, construit dessus, répond à « qui est cet utilisateur ? » avec un ID token signé que l’application vérifie.',
       },
     },
     {
@@ -141,29 +141,29 @@ export const oauth: Lesson = {
         sections: [
           {
             heading: 'Rôles',
-            items: ['Propriétaire, client, serveur d’autorisation, serveur de ressources.', 'Jamais de mot de passe partagé.'],
+            items: ['Resource owner (propriétaire), client, authorization server (serveur d’autorisation), resource server (serveur de ressources).', 'Jamais de mot de passe partagé.'],
           },
           {
             heading: 'Flux',
-            items: ['**Code d’autorisation + PKCE** : le standard.', 'Implicite : déconseillé.', 'Client credentials : entre serveurs, sans utilisateur.'],
+            items: ['**Authorization code flow** (flux avec code d’autorisation) **+ PKCE** : le standard.', 'Implicit flow (flux implicite) : déconseillé.', 'Client credentials : entre serveurs, sans utilisateur.'],
           },
           {
-            heading: 'Jetons',
-            items: ['Accès court, **scopes** minimaux.', 'Renouvellement révocable.', '`state` (ou PKCE) contre la falsification de requête (CSRF).'],
+            heading: 'Tokens',
+            items: ['**Access token** (jeton d’accès) court, **scopes** minimaux.', '**Refresh token** (jeton de renouvellement) révocable.', '`state` (ou PKCE) contre la falsification de requête (CSRF).'],
           },
           {
             heading: 'Identité',
-            items: ['**OIDC** : jeton d’identité (JWT).', '**SSO** : un fournisseur pour toutes les applis.'],
+            items: ['**OIDC** : ID token (jeton d’identité, JWT).', '**SSO** (single sign-on, authentification unique) : un identity provider pour toutes les applis.'],
           },
         ],
         questions: [
           {
-            q: 'Explique le flux OAuth avec code.',
-            a: 'Le client redirige l’utilisateur vers le serveur d’autorisation, où il se connecte et consent. Le serveur redirige vers le client avec un code à usage unique ; le client l’échange directement auprès du serveur d’autorisation, avec la preuve PKCE, contre un jeton d’accès limité par des scopes, qu’il présente à l’API.',
+            q: 'Explique l’authorization code flow d’OAuth.',
+            a: 'Le client redirige l’utilisateur vers l’authorization server (serveur d’autorisation), où il se connecte et consent. Le serveur redirige vers le client avec un code à usage unique ; le client l’échange directement auprès de l’authorization server, avec la preuve PKCE, contre un access token limité par des scopes, qu’il présente à l’API.',
           },
           {
             q: 'OAuth est-il un protocole d’authentification ?',
-            a: 'Non : il délègue une autorisation. L’authentification vient d’OpenID Connect, qui ajoute un jeton d’identité au même flux.',
+            a: 'Non : il délègue une autorisation. L’authentification vient d’OpenID Connect, qui ajoute un ID token au même flux.',
           },
         ],
       },

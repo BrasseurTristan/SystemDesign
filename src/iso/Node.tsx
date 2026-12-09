@@ -60,7 +60,11 @@ export function NodeView({ node, state = {}, dimmed, layer = 'body' }: Props) {
   const top = iso(node.at[0], node.at[1], topZ)
   const base = iso(node.at[0], node.at[1], 0)
   const s = nodeSize(node) * scale
-  const pillText = title ? title.replace('\n', ' ').toUpperCase() + (subtitle ? ` · ${subtitle}` : '') : null
+  // « Data lake (lac de données) » : le nom anglais en majuscules, la traduction en minuscules, plus discrète.
+  const flat = title?.replace('\n', ' ')
+  const fr = flat?.match(/^(.*?) \((.+)\)$/)
+  const pillText = flat ? (fr ? fr[1] : flat).toUpperCase() + (subtitle ? ` · ${subtitle}` : '') : null
+  const pillNote = fr ? `(${fr[2]})` : undefined
   const pillY = top.y - 30
 
   if (layer === 'body')
@@ -74,7 +78,7 @@ export function NodeView({ node, state = {}, dimmed, layer = 'body' }: Props) {
 
   return (
     <motion.g animate={{ opacity: dimmed ? 0.3 : 1 }} transition={{ duration: 0.4 }}>
-      {pillText && <Pill at={{ x: top.x, y: pillY }} text={pillText} tone={hot ? 'danger' : undefined} />}
+      {pillText && <Pill at={{ x: top.x, y: pillY }} text={pillText} note={pillNote} tone={hot ? 'danger' : undefined} />}
       {down && (
         <g transform={`translate(${top.x}, ${pillText ? pillY - 30 : top.y - 22})`}>
           <circle r={11} fill="var(--bg)" stroke="var(--danger)" strokeWidth={1.5} />
@@ -99,16 +103,21 @@ export function NodeView({ node, state = {}, dimmed, layer = 'body' }: Props) {
 export function Pill({
   at,
   text,
+  note,
   small,
   tone,
 }: {
   at: XY
   text: string
+  /** Traduction affichée après le nom, en minuscules et en gris. */
+  note?: string
   small?: boolean
   tone?: 'danger' | 'warn' | 'ok'
 }) {
   const fs = small ? 10.5 : 12
-  const w = monoWidth(text, fs) + text.length * 0.9 + (small ? 16 : 24)
+  const noteFs = fs - 1.5
+  const noteW = note ? monoWidth(' ' + note, noteFs) + (note.length + 1) * 0.3 : 0
+  const w = monoWidth(text, fs) + text.length * 0.9 + noteW + (small ? 16 : 24)
   const h = small ? 20 : 26
   const color = tone === 'danger' ? 'var(--danger)' : tone === 'warn' ? 'var(--warn)' : tone === 'ok' ? 'var(--ok)' : 'var(--fg)'
   return (
@@ -125,6 +134,11 @@ export function Pill({
         fill={color}
       >
         {text}
+        {note && (
+          <tspan fontSize={noteFs} fontWeight={400} letterSpacing={0.3} fill="var(--muted)">
+            {' ' + note}
+          </tspan>
+        )}
       </text>
     </motion.g>
     </g>

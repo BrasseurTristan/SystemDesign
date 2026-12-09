@@ -93,9 +93,9 @@ export function simulateSharding(config: SimConfig): SimResult {
 function shardingInsight(o: { n: number; key: string; maxLoad: number; multi: number; pass: boolean }) {
   if (o.pass)
     return 'Ça tient ! hash(user_id) répartit les utilisateurs uniformément, et tous les messages d’un utilisateur vivent sur le même shard : une seule base à interroger.'
-  if (!o.n) return 'Place au moins un shard derrière le routeur.'
+  if (!o.n) return 'Place au moins un shard derrière le router.'
   if (o.key === 'date')
-    return 'Clé par date : tous les nouveaux messages tombent sur le shard « ce mois-ci ». Il prend 90 % du trafic pendant que les autres dorment. C’est un point chaud.'
+    return 'Clé par date : tous les nouveaux messages tombent sur le shard « ce mois-ci ». Il prend 90 % du trafic pendant que les autres dorment. C’est un hot spot.'
   if (o.key === 'country')
     return 'Clé par pays : la France représente 55 % des utilisateurs, son shard sature. Une clé doit avoir beaucoup de valeurs, réparties uniformément.'
   if (o.key === 'msg')
@@ -119,13 +119,13 @@ export const shardKey: SandboxScenario = {
   title: 'Construis-le : découper la messagerie',
   situation: [
     'Ta messagerie reçoit **2 000 opérations/s** : 20 % d’envois de messages, 80 % de « affiche les messages de l’utilisateur X ».',
-    'Une base encaisse **800 opérations/s**. Un routeur envoie chaque requête au bon shard selon la **clé de partitionnement**.',
+    'Une base encaisse **800 opérations/s**. Un **router** (routeur) envoie chaque requête au bon shard selon la **shard key** (clé de partitionnement).',
     'Utilisateurs : 55 % en France, 20 % en Belgique, 15 % au Canada, 10 % en Suisse.',
   ],
   goal: 'Aucun shard > 80 %, et au plus 10 % de requêtes qui interrogent plusieurs shards.',
   fixedNodes: [
     { id: 'app', shape: 'laptop', at: [0, 0], title: 'App' },
-    { id: 'router', shape: 'block', at: [5, 0], icon: Route, title: 'Routeur', size: 1, height: 1 },
+    { id: 'router', shape: 'block', at: [5, 0], icon: Route, title: 'Router (routeur)', size: 1, height: 1 },
   ],
   labels: [{ id: 'l-app', node: 'app', text: '2 000 ops/s', icon: Laptop, dy: 85 }],
   slots: SHARDS.map((id) => ({ id, at: [11, Y[id]] as [number, number], accepts: ['shard'] })),
@@ -133,7 +133,7 @@ export const shardKey: SandboxScenario = {
   settings: [
     {
       id: 'key',
-      label: 'Clé de partitionnement',
+      label: 'Shard key',
       default: 'date',
       options: [
         { value: 'date', label: 'Date du message', hint: 'Un shard par période.' },

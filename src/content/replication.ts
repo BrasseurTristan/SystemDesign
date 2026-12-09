@@ -33,10 +33,10 @@ export const replication: Lesson = {
   scene: {
     nodes: [
       { id: 'app', shape: 'laptop', at: [-6, 2], title: 'App' },
-      { id: 'leader', shape: 'cylinder', at: [1, -4], icon: Crown, title: 'Meneur' },
-      { id: 'r1', shape: 'cylinder', at: [7, 0], icon: Copy, title: 'Réplique 1' },
-      { id: 'r2', shape: 'cylinder', at: [7, 5], icon: Copy, title: 'Réplique 2' },
-      { id: 'solo', shape: 'cylinder', at: [1, -4], icon: Database, title: 'BDD' },
+      { id: 'leader', shape: 'cylinder', at: [1, -4], icon: Crown, title: 'Leader (meneur)' },
+      { id: 'r1', shape: 'cylinder', at: [7, 0], icon: Copy, title: 'Replica 1 (réplique 1)' },
+      { id: 'r2', shape: 'cylinder', at: [7, 5], icon: Copy, title: 'Replica 2 (réplique 2)' },
+      { id: 'solo', shape: 'cylinder', at: [1, -4], icon: Database, title: 'Database (base)' },
     ],
     edges: [
       { id: 'e-app-leader', from: 'app', to: 'leader', via: [[-3, 2], [-3, -4]], arrow: 'end' },
@@ -48,18 +48,18 @@ export const replication: Lesson = {
     labels: [{ id: 'l-app', node: 'app', text: 'serveurs d’application', icon: Laptop, dy: 92 }],
   },
   objectives: [
-    { text: 'Meneur, suiveurs et journal de réplication', atStep: 2 },
-    { text: 'Le retard de réplication et « lire ses propres écritures »', atStep: 5 },
+    { text: 'Leader, followers et replication log', atStep: 2 },
+    { text: 'Le replication lag et le read-your-writes', atStep: 5 },
     { text: 'Synchrone ou asynchrone', atStep: 7 },
-    { text: 'Basculement, split-brain et quorum', atStep: 9 },
+    { text: 'Failover, split-brain et quorum', atStep: 9 },
   ],
   steps: [
     {
       short: 'SPOF',
-      title: 'Une seule base, un seul point de panne',
+      title: 'Une seule base, un SPOF',
       badge: 'PROBLÈME',
       body: [
-        'Toutes les données vivent sur **une seule machine**. Le jour où son disque lâche, ou qu’elle redémarre pour une mise à jour, **toute l’application s’arrête**.',
+        'Toutes les données vivent sur **une seule machine**. Le jour où son disque lâche, ou qu’elle redémarre pour une mise à jour, **toute l’application s’arrête** : c’est un **single point of failure** (SPOF, point unique de défaillance).',
         'Et même quand elle va bien, elle ne peut servir qu’un nombre limité de lectures par seconde.',
       ],
       show: ['app', 'solo', 'l-app'],
@@ -67,24 +67,24 @@ export const replication: Lesson = {
       packets: Array.from({ length: 3 }, (_, i) => ({ path: ['app', 'solo'], kind: 'err' as const, delay: i * 0.7, dur: 1, stopAt: 0.9 })),
     },
     {
-      short: 'Meneur',
-      title: 'Un meneur, des suiveurs',
+      short: 'Leader',
+      title: 'Un leader, des followers',
       badge: 'CONCEPT',
       body: [
-        'On garde des **copies complètes** de la base sur d’autres machines : les **répliques**.',
-        'Une seule machine accepte les écritures : le **meneur** (leader, ou primaire). Il note chaque modification dans un **journal**, qu’il envoie aux répliques. Chacune rejoue le journal dans le même ordre et obtient les mêmes données.',
+        'On garde des **copies complètes** de la base sur d’autres machines : les **replicas** (répliques).',
+        'Une seule machine accepte les écritures : le **leader** (meneur, ou primaire) ; les replicas sont ses **followers** (suiveurs). Il note chaque modification dans un **replication log** (journal de réplication), qu’il envoie aux replicas. Chacune rejoue le log dans le même ordre et obtient les mêmes données.',
       ],
       show: replicated,
-      labels: [{ id: 'l-log', node: 'leader', text: 'journal : INSERT, UPDATE…', tone: 'code', dx: 0, dy: 100 }],
+      labels: [{ id: 'l-log', node: 'leader', text: 'log : INSERT, UPDATE…', tone: 'code', dx: 0, dy: 100 }],
       packets: [...write(0), ...write(2)],
     },
     {
       short: 'Lectures',
-      title: 'Lire sur les répliques',
+      title: 'Lire sur les replicas',
       badge: 'CONCEPT',
       body: [
-        'La plupart des applications lisent beaucoup plus qu’elles n’écrivent. On envoie donc les **écritures au meneur** et les **lectures aux répliques**.',
-        'Avec deux répliques, on double à peu près la capacité de lecture. On peut en ajouter pour lire encore plus, mais pas sans fin : chacune doit rejouer toutes les écritures, et plus il y en a, plus le retard de réplication tend à grandir.',
+        'La plupart des applications lisent beaucoup plus qu’elles n’écrivent. On envoie donc les **écritures au leader** et les **lectures aux replicas**.',
+        'Avec deux replicas, on double à peu près la capacité de lecture. On peut en ajouter pour lire encore plus, mais pas sans fin : chacune doit rejouer toutes les écritures, et plus il y en a, plus le **replication lag** (retard de réplication) tend à grandir.',
       ],
       show: reading,
       states: { r1: { load: 0.5 }, r2: { load: 0.5 }, leader: { load: 0.2 } },
@@ -95,15 +95,15 @@ export const replication: Lesson = {
       ],
     },
     {
-      short: 'Retard',
-      title: 'Les répliques sont en retard',
+      short: 'Lag',
+      title: 'Les replicas sont en retard',
       badge: 'CONCEPT',
       body: [
-        'En général, le meneur répond « OK » **sans attendre** les répliques : c’est la réplication **asynchrone**. Les écritures restent rapides.',
-        'Conséquence : pendant un court instant (en général moins d’une seconde, parfois des secondes voire des minutes sous forte charge ou en cas de souci réseau), les répliques ont **une version en retard**. C’est le **retard de réplication**.',
+        'En général, le leader répond « OK » **sans attendre** les replicas : c’est la réplication **asynchrone**. Les écritures restent rapides.',
+        'Conséquence : pendant un court instant (en général moins d’une seconde, parfois des secondes voire des minutes sous forte charge ou en cas de souci réseau), les replicas ont **une version en retard**. C’est le **replication lag**.',
       ],
       show: reading,
-      states: { r1: { badge: 'retard 0,5 s', status: 'warn' }, r2: { badge: 'retard 0,5 s', status: 'warn' } },
+      states: { r1: { badge: 'lag 0,5 s', status: 'warn' }, r2: { badge: 'lag 0,5 s', status: 'warn' } },
       packets: [...write(0, 1.6), ...write(2.2, 1.6)],
     },
     {
@@ -111,7 +111,7 @@ export const replication: Lesson = {
       title: '« J’ai modifié mon profil… et rien n’a changé »',
       badge: 'PROBLÈME',
       body: [
-        'Un utilisateur change sa photo de profil. L’écriture part au meneur. La page se recharge aussitôt et **lit sur une réplique**… qui n’a pas encore reçu la modification.',
+        'Un utilisateur change sa photo de profil. L’écriture part au leader. La page se recharge aussitôt et **lit sur une replica**… qui n’a pas encore reçu la modification.',
         'Il voit **l’ancienne photo**, pense que ça n’a pas marché, et recommence. Le système finira cohérent, mais l’utilisateur, lui, voit un bug.',
       ],
       show: reading,
@@ -124,12 +124,12 @@ export const replication: Lesson = {
     },
     {
       short: 'Solutions',
-      title: 'Lire ses propres écritures',
+      title: 'Read-your-writes',
       badge: 'ASTUCE',
       body: [
-        'On ne demande pas que **tout le monde** voie la modification immédiatement : seulement **celui qui l’a faite**.',
-        'Solution courante : pendant quelques secondes après une écriture, les lectures de cet utilisateur partent **au meneur**. Les autres continuent sur les répliques.',
-        'Variante : retenir la position du journal de sa dernière écriture, et ne lire que sur une réplique qui l’a atteinte.',
+        'C’est la garantie **read-your-writes** (lire ses propres écritures). On ne demande pas que **tout le monde** voie la modification immédiatement : seulement **celui qui l’a faite**.',
+        'Solution courante : pendant quelques secondes après une écriture, les lectures de cet utilisateur partent **au leader**. Les autres continuent sur les replicas.',
+        'Variante : retenir la position dans le log de sa dernière écriture, et ne lire que sur une replica qui l’a atteinte.',
       ],
       show: reading,
       packets: [
@@ -144,8 +144,8 @@ export const replication: Lesson = {
       title: 'Synchrone ou asynchrone ?',
       badge: 'CONCEPT',
       body: [
-        'En **synchrone**, le meneur attend que les répliques confirment avant de répondre : aucune donnée perdue s’il tombe, mais chaque écriture va **à la vitesse de la réplique la plus lente** (dans cet exemple, 45 ms au lieu de 5), et une réplique en panne bloque tout.',
-        'Le compromis courant, **semi-synchrone** : attendre l’accusé d’**une** réplique (MySQL attend par défaut la première qui confirme), les autres en asynchrone. On a toujours au moins deux copies à jour.',
+        'En **synchrone**, le leader attend que les replicas confirment avant de répondre : aucune donnée perdue s’il tombe, mais chaque écriture va **à la vitesse de la replica la plus lente** (dans cet exemple, 45 ms au lieu de 5), et une replica en panne bloque tout.',
+        'Le compromis courant, **semi-synchrone** : attendre l’accusé d’**une** replica (MySQL attend par défaut la première qui confirme), les autres en asynchrone. On a toujours au moins deux copies à jour.',
       ],
       show: reading,
       states: { r1: { badge: 'synchrone', status: 'ok' }, r2: { badge: 'asynchrone', status: 'warn' } },
@@ -161,15 +161,15 @@ export const replication: Lesson = {
       ],
     },
     {
-      short: 'Basculement',
-      title: 'Quand le meneur tombe',
+      short: 'Failover',
+      title: 'Quand le leader tombe',
       badge: 'CONCEPT',
       body: [
-        'Le meneur ne répond plus. Passé un délai (par exemple 30 s), le système **promeut une réplique** (la plus à jour) comme nouveau meneur, et l’application y envoie ses écritures : c’est le **basculement** (failover).',
-        'Danger : si l’ancien meneur n’était qu’isolé du réseau, il peut se croire encore meneur. Deux meneurs acceptent des écritures contradictoires : c’est le **split-brain**. On l’évite avec un vote à la majorité et en coupant l’accès de l’ancien (fencing).',
+        'Le leader ne répond plus. Passé un délai (par exemple 30 s), le système **promeut une replica** (la plus à jour) comme nouveau leader, et l’application y envoie ses écritures : c’est le **failover** (basculement).',
+        'Danger : si l’ancien leader n’était qu’isolé du réseau, il peut se croire encore leader. Deux leaders acceptent des écritures contradictoires : c’est le **split-brain**. On l’évite avec un vote à la majorité et le **fencing** (couper l’accès de l’ancien leader).',
       ],
       show: [...reading],
-      states: { leader: { status: 'down', badge: 'injoignable' }, r1: { badge: 'nouveau meneur', status: 'ok' } },
+      states: { leader: { status: 'down', badge: 'injoignable' }, r1: { badge: 'nouveau leader', status: 'ok' } },
       packets: [
         { path: ['app', 'leader'], kind: 'err', delay: 0, dur: 1, stopAt: 0.9 },
         { path: ['app', 'r1', 'app'], kind: 'req', returnKind: 'res', delay: 1.4, dur: 1.6 },
@@ -177,11 +177,11 @@ export const replication: Lesson = {
     },
     {
       short: 'Quorum',
-      title: 'Plusieurs meneurs, ou aucun',
+      title: 'Plusieurs leaders, ou aucun',
       badge: 'CONCEPT',
       body: [
-        '**Multi-meneur** : un meneur par région, chacun accepte les écritures localement. Rapide partout, mais deux régions peuvent modifier la même ligne : il faut **résoudre les conflits**, et choisir entre une cohérence lâche et des écritures plus lentes.',
-        '**Sans meneur** (Cassandra, Riak, dans l’esprit du papier Dynamo d’Amazon) : on écrit sur W copies et on lit sur R copies parmi N. Si **W + R > N**, chaque lecture croise au moins une copie à jour. Avec N = 3, W = 2, R = 2 : on tolère une panne sans rien perdre.',
+        '**Multi-leader** (multi-meneur) : un leader par région, chacun accepte les écritures localement. Rapide partout, mais deux régions peuvent modifier la même ligne : il faut **résoudre les conflits**, et choisir entre une **weak consistency** (cohérence faible) et des écritures plus lentes.',
+        '**Leaderless** (sans meneur : Cassandra, Riak, dans l’esprit du papier Dynamo d’Amazon) : on écrit sur W copies et on lit sur R copies parmi N. Si **W + R > N**, chaque lecture croise au moins une copie à jour. Avec N = 3, W = 2, R = 2 : on tolère une panne sans rien perdre.',
       ],
       show: reading,
       labels: [{ id: 'l-quorum', node: 'r1', text: 'W + R > N', tone: 'code', dx: 140, dy: 0 }],
@@ -201,13 +201,13 @@ export const replication: Lesson = {
         question: 'Un utilisateur publie un commentaire, la page se recharge et **son commentaire n’apparaît pas**. Il réapparaît une seconde plus tard. Quelle est la cause la plus probable ?',
         choices: [
           'Le cache du navigateur',
-          'La lecture est partie vers une réplique en retard',
-          'Le meneur a perdu l’écriture',
+          'La lecture est partie vers une replica en retard',
+          'Le leader a perdu l’écriture',
           'Un problème de sharding',
         ],
         answer: 1,
         explanation:
-          'L’écriture est bien arrivée au meneur, mais la relecture immédiate a été servie par une réplique asynchrone qui n’avait pas encore rejoué le journal. La correction : lire ses propres écritures sur le meneur pendant quelques secondes.',
+          'L’écriture est bien arrivée au leader, mais la relecture immédiate a été servie par une replica asynchrone qui n’avait pas encore rejoué le log. La correction : read-your-writes, en lisant sur le leader pendant quelques secondes.',
       },
     },
     {
@@ -234,38 +234,38 @@ export const replication: Lesson = {
             ],
           },
           {
-            heading: 'Meneur / suiveurs',
+            heading: 'Leader / followers',
             items: [
-              'Écritures sur le meneur, journal rejoué par les répliques.',
-              '**Asynchrone** : rapide, retard, perte possible au basculement.',
+              'Écritures sur le **leader** (meneur) ; les **replicas** (répliques), ses **followers** (suiveurs), rejouent le **replication log** (journal de réplication).',
+              '**Asynchrone** : rapide, replication lag, perte possible au failover.',
               '**Synchrone** : sûr mais lent ; **semi-synchrone** : une copie confirmée.',
             ],
           },
           {
-            heading: 'Retard de réplication',
+            heading: 'Replication lag',
             items: [
-              '**Lire ses propres écritures** : meneur juste après une écriture.',
-              '**Lectures monotones** : toujours la même réplique pour un utilisateur.',
-              'Surveiller le retard ; retirer une réplique trop en retard.',
+              '**Read-your-writes** (lire ses propres écritures) : leader juste après une écriture.',
+              '**Monotonic reads** (lectures monotones) : toujours la même replica pour un utilisateur.',
+              '**Replication lag** (retard de réplication) : le surveiller ; retirer une replica trop en retard.',
             ],
           },
           {
             heading: 'Pannes',
             items: [
-              '**Basculement** : promouvoir la réplique la plus à jour.',
-              '**Split-brain** : majorité + fencing de l’ancien meneur.',
-              '**Quorum** sans meneur : W + R > N.',
+              '**Failover** (basculement) : promouvoir la replica la plus à jour.',
+              '**Split-brain** : majorité + fencing de l’ancien leader.',
+              '**Quorum** en leaderless (sans meneur) : W + R > N.',
             ],
           },
         ],
         questions: [
           {
-            q: 'La réplication remplace-t-elle les sauvegardes ?',
-            a: 'Non. Une réplique copie aussi les erreurs : un `DELETE` accidentel est rejoué partout presque aussitôt. Il faut des sauvegardes régulières et le journal archivé pour revenir à un instant précis.',
+            q: 'La réplication remplace-t-elle les backups ?',
+            a: 'Non. Une replica copie aussi les erreurs : un `DELETE` accidentel est rejoué partout presque aussitôt. Il faut des **backups** (sauvegardes) réguliers et le log archivé pour revenir à un instant précis.',
           },
           {
             q: 'Comment faire évoluer une base très sollicitée en lecture ?',
-            a: 'D’abord un cache devant la base, puis des répliques en lecture derrière un routage lectures/écritures. On traite le retard de réplication pour les cas sensibles (lire ses propres écritures). Si ce sont les écritures ou le volume qui saturent, la réplication ne suffit plus : il faut partitionner (sharding).',
+            a: 'D’abord un cache devant la base, puis des replicas en lecture derrière un routage lectures/écritures. On traite le replication lag pour les cas sensibles (read-your-writes). Si ce sont les écritures ou le volume qui saturent, la réplication ne suffit plus : il faut faire du sharding (partitionnement).',
           },
         ],
       },

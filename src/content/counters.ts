@@ -17,7 +17,7 @@ export const counters: Lesson = {
   id: 'counters',
   chapter: 'Données spécialisées',
   chapterIndex: 7,
-  title: 'Compteurs et classements',
+  title: 'Compteurs et leaderboards',
   summary: 'Compter des milliards d’événements, des visiteurs uniques et un top 100, sans écrouler la base.',
   minutes: 14,
   level: 'Avancé',
@@ -30,31 +30,31 @@ export const counters: Lesson = {
     ],
   },
   objectives: [
-    { text: 'La ligne chaude, et les écritures par lots', atStep: 2 },
+    { text: 'La hot row, et les batch writes', atStep: 2 },
     { text: 'HyperLogLog pour les visiteurs uniques', atStep: 4 },
     { text: 'Estimer des fréquences', atStep: 5 },
-    { text: 'Classements et tendances', atStep: 7 },
+    { text: 'Leaderboards et tendances', atStep: 7 },
   ],
   steps: [
     {
-      short: 'Ligne chaude',
+      short: 'Hot row',
       title: 'Le compteur qui bloque tout',
       badge: 'PROBLÈME',
       body: [
-        'Chaque vue fait `UPDATE videos SET vues = vues + 1 WHERE id = 42`. La vidéo du moment reçoit 10 000 vues par seconde : 10 000 mises à jour de **la même ligne**, qui attendent toutes le même verrou.',
-        'Ajouter des serveurs n’y change rien : le goulot, c’est une seule ligne d’une seule base.',
+        'Chaque vue fait `UPDATE videos SET vues = vues + 1 WHERE id = 42`. La vidéo du moment reçoit 10 000 vues par seconde : 10 000 mises à jour de **la même ligne** : une **hot row** (ligne chaude), où toutes attendent le même **lock** (verrou).',
+        'Ajouter des serveurs n’y change rien : le **bottleneck** (goulot d’étranglement), c’est une seule ligne d’une seule base.',
       ],
       show: base,
-      states: { db: { status: 'hot', badge: 'ligne verrouillée' } },
+      states: { db: { status: 'hot', badge: 'row lock' } },
       packets: [rowUpdate(0), rowUpdate(0.3), rowUpdate(0.6), rowUpdate(0.9)],
     },
     {
-      short: 'Par lots',
-      title: 'Additionner en mémoire, écrire par lots',
+      short: 'Batch writes',
+      title: 'Additionner en mémoire, écrire en batch',
       badge: 'À RETENIR',
       body: [
-        'Chaque vue fait un `INCR` en mémoire (Redis, ou dans le processus), une opération en O(1). Une fois par seconde, on écrit le total en base : **une écriture par vidéo et par seconde** au lieu de 10 000.',
-        'Si le serveur plante, on perd au pire une seconde de vues : acceptable pour un compteur d’affichage, pas pour une facture. Variante en base : répartir le compteur sur N lignes et additionner à la lecture.',
+        'Chaque vue fait un `INCR` en mémoire (Redis, ou dans le processus), une opération en O(1). Une fois par seconde, on écrit le total en base, en **batch writes** (écritures par lots) : **une écriture par vidéo et par seconde** au lieu de 10 000.',
+        'Si le serveur plante, on perd au pire une seconde de vues : acceptable pour un compteur d’affichage, pas pour une facture. Variante en base : le **sharded counter** (compteur réparti) sur N lignes, additionné à la lecture.',
       ],
       show: withRedis,
       states: { db: { badge: '1 écriture/s', status: 'ok' } },
@@ -77,7 +77,7 @@ export const counters: Lesson = {
       title: 'HyperLogLog : estimer en 12 Ko au plus',
       badge: 'À RETENIR',
       body: [
-        'On hache chaque identifiant et on regarde le nombre de zéros au début du résultat. Voir passer un hachage qui commence par 20 zéros est rare : il a fallu environ un million de valeurs différentes pour y arriver. HyperLogLog affine cette idée sur des milliers de petits registres.',
+        'On passe chaque identifiant dans une **hash function** (fonction de hachage) et on regarde le nombre de zéros au début du résultat. Voir passer un hash qui commence par 20 zéros est rare : il a fallu environ un million de valeurs différentes pour y arriver. HyperLogLog, l’**approximate counter** (compteur approximatif) de référence, affine cette idée sur des milliers de petits registres.',
         'Dans Redis : **une erreur standard de 0,81 % dans 12 Ko au plus**, quel que soit le nombre de visiteurs. Et deux HyperLogLog se **fusionnent** : les visiteurs de la semaine, c’est l’union des sept jours.',
       ],
       show: withRedis,
@@ -90,26 +90,26 @@ export const counters: Lesson = {
       title: 'Estimer des fréquences',
       badge: 'CONCEPT',
       body: [
-        'Combien de fois chaque mot-clé a-t-il été recherché aujourd’hui ? Un **Count-Min Sketch** est un petit tableau de compteurs indexés par plusieurs fonctions de hachage. Il peut **surestimer** un peu, jamais sous-estimer.',
-        'Cousin utile : le **filtre de Bloom**, qui répond « certainement pas vu » ou « probablement vu » (URL déjà explorée, pseudo déjà pris), dans très peu de mémoire.',
+        'Combien de fois chaque mot-clé a-t-il été recherché aujourd’hui ? Un **Count-Min Sketch** est un petit tableau de compteurs indexés par plusieurs hash functions. Il peut **surestimer** un peu, jamais sous-estimer.',
+        'Cousin utile : le **Bloom filter** (filtre de Bloom), qui répond « certainement pas vu » ou « probablement vu » (URL déjà explorée, pseudo déjà pris), dans très peu de mémoire.',
       ],
       show: withRedis,
       packets: [incr(0), incr(0.5)],
     },
     {
-      short: 'Classement',
-      title: 'Le classement toujours à jour',
+      short: 'Leaderboard',
+      title: 'Le leaderboard toujours à jour',
       badge: 'À RETENIR',
       body: [
         '`ORDER BY vues DESC LIMIT 100` sur 10 millions de vidéos, à chaque affichage : sans index, la base trie tout (près d’une seconde dans cet exemple) ; avec un index sur `vues`, chaque vue doit aussi le mettre à jour.',
-        'Un **ensemble trié** (sorted set de Redis) garde ses éléments rangés par score. Chaque vue fait `ZINCRBY`, en O(log n) ; lire le top 100 avec `ZRANGE top 0 99 REV` coûte O(log n + 100). Idéal pour les classements de jeux.',
+        'Un **sorted set** (ensemble trié) de Redis garde ses éléments rangés par score. Chaque vue fait `ZINCRBY`, en O(log n) ; lire le top 100 avec `ZRANGE top 0 99 REV` coûte O(log n + 100). Idéal pour un **leaderboard** (classement), dans un jeu par exemple.',
       ],
       show: withRedis,
       labels: [{ id: 'l-z', node: 'redis', text: 'ZINCRBY top 1 video:42 · ZRANGE top 0 99 REV', tone: 'code', dx: 0, dy: -110 }],
       packets: [incr(0), board(0.4), incr(0.8), board(1.4)],
       metrics: [
         { label: 'ORDER BY', value: 900, unit: 'ms', tone: 'danger' },
-        { label: 'Ensemble trié', value: 2, unit: 'ms', tone: 'success' },
+        { label: 'Sorted set', value: 2, unit: 'ms', tone: 'success' },
       ],
     },
     {
@@ -117,7 +117,7 @@ export const counters: Lesson = {
       title: 'Le top de la dernière heure',
       badge: 'ASTUCE',
       body: [
-        'Pour « les tendances de la dernière heure », on tient un classement **par minute** et on fusionne les 60 derniers, en jetant les plus anciens. À très grande échelle, un traitement de flux (Kafka + Flink) agrège par fenêtre ; si le temps réel n’est pas requis, un traitement **par lots** des journaux suffit.',
+        'Pour « les tendances de la dernière heure », on tient un leaderboard **par minute** et on fusionne les 60 derniers, en jetant les plus anciens : une **sliding window** (fenêtre glissante). À très grande échelle, le **stream processing** (traitement de flux, Kafka + Flink) agrège par fenêtre ; si le temps réel n’est pas requis, un **batch processing** (traitement par lots) des logs suffit.',
         'Règle générale : des **estimations** pour l’affichage (vues, visiteurs, tendances), des comptes **exacts** et durables pour ce qui se facture ou se paie.',
       ],
       show: withRedis,
@@ -131,7 +131,7 @@ export const counters: Lesson = {
       show: withRedis,
       quiz: {
         question: 'Tu dois afficher le nombre de **visiteurs uniques par mois** d’un site de 300 M de visiteurs, en mémoire limitée. Quel outil ?',
-        choices: ['Un ensemble de tous les identifiants', 'Un HyperLogLog par jour, fusionnés pour le mois', 'Un compteur incrémenté à chaque visite', 'Un filtre de Bloom'],
+        choices: ['Un ensemble de tous les identifiants', 'Un HyperLogLog par jour, fusionnés pour le mois', 'Un compteur incrémenté à chaque visite', 'Un Bloom filter'],
         answer: 1,
         explanation:
           'Un compteur simple compterait plusieurs fois le même visiteur ; un ensemble exact prendrait des Go. Un HyperLogLog par jour pèse au plus 12 Ko, et leur fusion donne les visiteurs uniques du mois à ~1 % près.',
@@ -139,7 +139,7 @@ export const counters: Lesson = {
     },
     {
       short: 'Construis-le',
-      title: 'Construis-le : vues, visiteurs et classement',
+      title: 'Construis-le : vues, visiteurs et leaderboard',
       badge: 'EXERCICE',
       body: [],
       sandbox: countersSim,
@@ -150,19 +150,19 @@ export const counters: Lesson = {
       badge: 'À RETENIR',
       body: ['L’essentiel sur le comptage à grande échelle.'],
       cheatsheet: {
-        title: 'Compteurs et classements',
+        title: 'Compteurs et leaderboards (classements)',
         sections: [
           {
             heading: 'Compter vite',
-            items: ['Ligne chaude = verrou = goulot.', '`INCR` en mémoire, écriture **par lots**.', 'Ou compteur réparti sur N lignes.'],
+            items: ['**Hot row** (ligne chaude) = lock (verrou) = bottleneck (goulot).', '`INCR` en mémoire, **batch writes** (écritures par lots).', 'Ou sharded counter (compteur réparti) sur N lignes.'],
           },
           {
             heading: 'Estimer',
-            items: ['**HyperLogLog** : uniques, ≤ 12 Ko, ~1 %, fusionnable.', '**Count-Min Sketch** : fréquences, surestime.', '**Filtre de Bloom** : déjà vu ?'],
+            items: ['**HyperLogLog** : uniques, ≤ 12 Ko, ~1 %, fusionnable.', '**Count-Min Sketch** : fréquences, surestime.', '**Bloom filter** (filtre de Bloom) : déjà vu ?'],
           },
           {
             heading: 'Classer',
-            items: ['**Ensemble trié** : `ZINCRBY`, `ZRANGE … REV`.', 'Fenêtres glissantes : un classement par minute, fusionnés.'],
+            items: ['**Sorted set** (ensemble trié) : `ZINCRBY`, `ZRANGE … REV`.', '**Sliding window** (fenêtre glissante) : un leaderboard par minute, fusionnés.'],
           },
           {
             heading: 'Règle',
@@ -172,7 +172,7 @@ export const counters: Lesson = {
         questions: [
           {
             q: 'Comment compterais-tu les vues d’une plateforme comme YouTube ?',
-            a: 'Chaque vue est publiée dans un flux ; des agrégateurs additionnent en mémoire par vidéo et écrivent des totaux par lots. Les visiteurs uniques passent par HyperLogLog, les classements par ensembles triés ou agrégation par fenêtre. Les vues facturables aux annonceurs suivent un chemin exact et dédupliqué.',
+            a: 'Chaque vue est publiée dans un flux ; des agrégateurs additionnent en mémoire par vidéo et écrivent des totaux en batch. Les visiteurs uniques passent par HyperLogLog, les leaderboards par sorted sets ou agrégation par fenêtre. Les vues facturables aux annonceurs suivent un chemin exact et dédupliqué.',
           },
           {
             q: 'Pourquoi accepter une erreur de 1 % ?',

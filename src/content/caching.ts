@@ -47,7 +47,7 @@ export const caching: Lesson = {
       { id: 'users', shape: 'laptop', at: [-6, 3] },
       { id: 'app', shape: 'block', at: [0, 3], color: 'sky', icon: Server, title: 'App' },
       { id: 'cache', shape: 'block', at: [0, -3.5], color: 'rose', icon: Zap, title: 'Cache', subtitle: 'Redis', size: 1.05, height: 1.2 },
-      { id: 'db', shape: 'cylinder', at: [6.5, 3], color: 'lilac', icon: Database, title: 'BDD' },
+      { id: 'db', shape: 'cylinder', at: [6.5, 3], color: 'lilac', icon: Database, title: 'Database (base)' },
     ],
     edges: [
       { id: 'e-users-app', from: 'users', to: 'app', arrow: 'both' },
@@ -65,7 +65,7 @@ export const caching: Lesson = {
     { text: 'Pourquoi une base de données sature sous les lectures', atStep: 2 },
     { text: 'Le pattern cache-aside : hit, miss, remplissage', atStep: 4 },
     { text: 'TTL, invalidation et données périmées', atStep: 6 },
-    { text: 'Éviction LRU et cache stampede', atStep: 8 },
+    { text: 'LRU eviction et cache stampede', atStep: 8 },
     { text: 'Write-through, write-back, write-around', atStep: 9 },
   ],
   steps: [
@@ -91,7 +91,7 @@ export const caching: Lesson = {
       title: 'Toujours les mêmes questions',
       badge: 'CONCEPT',
       body: [
-        'En regardant les journaux, on remarque que **20 % des produits reçoivent 80 % des lectures** : la promo du jour, les meilleures ventes.',
+        'En regardant les **logs** (journaux), on remarque que **20 % des produits reçoivent 80 % des lectures** : la promo du jour, les meilleures ventes.',
         'La base recalcule la même réponse des milliers de fois par minute. Et si on **gardait la réponse en mémoire** ?',
       ],
       show: noCache,
@@ -117,7 +117,7 @@ export const caching: Lesson = {
       packets: missThenFill(0),
       metrics: [
         { label: 'Latence (miss)', value: 23, unit: 'ms', tone: 'warn' },
-        { label: 'Taux de hit', value: 0, unit: '%' },
+        { label: 'Hit ratio', value: 0, unit: '%' },
       ],
     },
     {
@@ -125,14 +125,14 @@ export const caching: Lesson = {
       title: 'Les passages suivants (hit)',
       body: [
         'Requête suivante pour le même produit : la réponse est dans le cache. C’est un **hit**, servi en **~1 ms**, sans toucher la base.',
-        'Avec 90 % de hits, la base ne reçoit plus qu’une lecture sur dix. Sa charge passe de 120 % à **30 %**, et la latence moyenne tombe sous les 5 ms.',
+        'Avec 90 % de hits (un **hit ratio**, taux de hit, de 90 %), la base ne reçoit plus qu’une lecture sur dix. Sa charge passe de 120 % à **30 %**, et la latence moyenne tombe sous les 5 ms.',
       ],
       show: withCache,
       labels: [{ id: 'l-hit', node: 'cache', text: 'HIT · 1 ms', tone: 'success', dx: -120, dy: 20 }],
       states: { db: { status: 'ok', badge: '30 %' }, cache: { badge: '90 % hit', status: 'ok' } },
       packets: [...hits(8, 0.33), ...dbReads(1, 0, 1.2)],
       metrics: [
-        { label: 'Taux de hit', value: 90, unit: '%', tone: 'success' },
+        { label: 'Hit ratio', value: 90, unit: '%', tone: 'success' },
         { label: 'Charge base', value: 30, unit: '%', tone: 'success' },
         { label: 'Latence moy.', value: 3, unit: 'ms', tone: 'success' },
       ],
@@ -157,7 +157,7 @@ export const caching: Lesson = {
       ],
       states: { cache: { badge: 'TTL 10 min', status: 'warn' } },
       metrics: [
-        { label: 'Taux de hit', value: 90, unit: '%', tone: 'success' },
+        { label: 'Hit ratio', value: 90, unit: '%', tone: 'success' },
         { label: 'Lectures périmées', value: 18, unit: '%', tone: 'danger' },
       ],
     },
@@ -179,16 +179,16 @@ export const caching: Lesson = {
         ...hits(3, 0.45, 5.6),
       ],
       metrics: [
-        { label: 'Taux de hit', value: 88, unit: '%', tone: 'success' },
+        { label: 'Hit ratio', value: 88, unit: '%', tone: 'success' },
         { label: 'Lectures périmées', value: 0, unit: '%', tone: 'success' },
       ],
     },
     {
-      short: 'Éviction',
-      title: 'Le cache est plein : l’éviction',
+      short: 'Eviction',
+      title: 'Le cache est plein : l’eviction',
       badge: 'CONCEPT',
       body: [
-        'La mémoire coûte cher : le cache ne peut pas tout garder. Quand il est plein, il doit **évincer** des entrées pour faire de la place.',
+        'La mémoire coûte cher : le cache ne peut pas tout garder. Quand il est plein, il doit **évincer** des entrées pour faire de la place : c’est l’**eviction** (éviction).',
         'Stratégie classique : **LRU** (Least Recently Used), on jette ce qui n’a pas été lu depuis le plus longtemps. Les produits populaires restent, les autres partent.',
         'Grâce au 80/20, un cache qui ne contient qu’**une petite partie des données** (les plus lues) peut absorber la majorité des lectures.',
       ],
@@ -199,11 +199,11 @@ export const caching: Lesson = {
     },
     {
       short: 'Stampede',
-      title: 'La ruée vers la base (stampede)',
+      title: 'Le cache stampede',
       badge: 'PROBLÈME',
       body: [
-        'La clé de la page d’accueil expire. Au même instant, **500 requêtes** la demandent : 500 miss, et 500 requêtes identiques frappent la base en même temps.',
-        'Solutions : un **verrou** pour qu’une seule requête recalcule pendant que les autres attendent, des TTL avec un peu de **hasard** (jitter) pour éviter les expirations simultanées, et un **rafraîchissement anticipé** avant expiration (à réserver aux clés qu’on sait chaudes : rafraîchir les mauvaises gaspille du travail).',
+        'La clé de la page d’accueil expire. Au même instant, **500 requêtes** la demandent : 500 miss, et 500 requêtes identiques frappent la base en même temps : c’est le **cache stampede** (ruée sur le cache).',
+        'Solutions : un **verrou** pour qu’une seule requête recalcule pendant que les autres attendent, des TTL avec un peu de **jitter** (hasard) pour éviter les expirations simultanées, et un **refresh-ahead** (rafraîchissement anticipé) avant expiration (à réserver aux clés qu’on sait chaudes : rafraîchir les mauvaises gaspille du travail).',
       ],
       show: withCache,
       states: { db: { status: 'hot', badge: '×500' } },
@@ -247,7 +247,7 @@ export const caching: Lesson = {
           'Augmenter la taille du cache',
           'Supprimer (invalider) la clé du produit à chaque mise à jour du stock',
           'Passer le TTL à 1 heure pour avoir plus de hits',
-          'Ajouter des réplicas de la base',
+          'Ajouter des replicas de la base',
         ],
         answer: 1,
         explanation:
@@ -274,7 +274,7 @@ export const caching: Lesson = {
             items: [
               '**Cache-aside** : l’app lit le cache, sinon la base, puis remplit le cache. Le plus courant.',
               '**Read-through** : le cache lit lui-même la base en cas de miss.',
-              '**Taux de hit** : la métrique à surveiller (plus il est haut, moins la base travaille).',
+              '**Hit ratio** (taux de hit) : la métrique à surveiller (plus il est haut, moins la base travaille).',
             ],
           },
           {
@@ -290,15 +290,15 @@ export const caching: Lesson = {
             items: [
               '**TTL** : borne le retard maximal. Court = frais mais moins de hits.',
               '**Invalider à l’écriture** (`DEL`) plutôt que mettre à jour.',
-              'Attention aux **réplicas en retard** qui re-remplissent le cache avec une vieille valeur.',
+              'Attention aux **replicas** en retard (**replication lag**, retard de réplication) qui re-remplissent le cache avec une vieille valeur.',
             ],
           },
           {
             heading: 'Pièges',
             items: [
-              '**Stampede** : verrou / coalescing, TTL avec jitter, rafraîchissement anticipé.',
-              '**Cache froid** au démarrage : préchauffer les clés chaudes.',
-              '**Éviction LRU** : dimensionner sur l’ensemble de travail, pas sur toute la base.',
+              '**Cache stampede** (ruée sur le cache) : verrou / coalescing, TTL avec jitter, **refresh-ahead** (rafraîchissement anticipé).',
+              '**Cold cache** (cache froid) au démarrage : préchauffer les clés chaudes.',
+              '**LRU eviction** (éviction LRU) : dimensionner sur le **working set** (ensemble de travail), pas sur toute la base.',
               'Ne pas cacher ce qui doit être exact au moment T (paiement, stock final).',
             ],
           },
@@ -310,11 +310,11 @@ export const caching: Lesson = {
           },
           {
             q: 'Comment garder un cache cohérent avec la base ?',
-            a: 'Invalider (supprimer) la clé à chaque écriture, garder un TTL comme filet de sécurité, et éviter de remplir le cache depuis un réplica en retard juste après une écriture. Pour une cohérence forte, write-through ou lecture directe en base sur les chemins critiques.',
+            a: 'Invalider (supprimer) la clé à chaque écriture, garder un TTL comme filet de sécurité, et éviter de remplir le cache depuis une replica en retard juste après une écriture. Pour une **strong consistency** (cohérence forte), write-through ou lecture directe en base sur les chemins critiques.',
           },
           {
             q: 'Qu’est-ce qu’un cache stampede et comment l’éviter ?',
-            a: 'Une clé très demandée expire et des centaines de requêtes la recalculent en même temps sur la base. On l’évite avec un verrou (une seule requête recalcule), du jitter sur les TTL, et un rafraîchissement anticipé en arrière-plan.',
+            a: 'Une clé très demandée expire et des centaines de requêtes la recalculent en même temps sur la base. On l’évite avec un verrou (une seule requête recalcule), du jitter sur les TTL, et un refresh-ahead en arrière-plan.',
           },
         ],
       },

@@ -143,7 +143,7 @@ export function simulateAutoscale(config: SimConfig): SimResult {
 
 function autoscaleInsight(o: { target: number; min: number; preheat: boolean; worstErr: number; hours: number; pass: boolean; minReady: number }) {
   if (o.pass)
-    return 'Ça tient ! L’autoscaling suit la courbe de la journée sans jamais descendre sous 2 serveurs, et le préchauffage programmé absorbe la vente flash que les serveurs n’auraient pas eu le temps de démarrer.'
+    return 'Ça tient ! L’autoscaling suit la courbe de la journée sans jamais descendre sous 2 serveurs, et le scheduled scaling absorbe la vente flash que les serveurs n’auraient pas eu le temps de démarrer.'
   if (o.hours > BUDGET && o.min >= 4)
     return `Un minimum de ${o.min} serveurs tourne aussi à 4 h du matin, quand le trafic est au plus bas : c’est de l’argent brûlé. Garde un minimum bas.`
   if (o.hours > BUDGET)
@@ -159,7 +159,7 @@ function autoscaleInsight(o: { target: number; min: number; preheat: boolean; wo
 
 const nodes: IsoNode[] = [
   { id: 'users', shape: 'laptop', at: [0, 2] },
-  { id: 'lb', shape: 'block', at: [5, 2], icon: Split, title: 'LB', size: 1, height: 1 },
+  { id: 'lb', shape: 'block', at: [5, 2], icon: Split, title: 'Load balancer (répartiteur)', size: 1, height: 1 },
   ...SERVERS.map((id, i) => ({
     id,
     shape: 'block' as const,
@@ -185,7 +185,7 @@ export const autoscaleDay: SandboxScenario = {
   situation: [
     'Une journée complète en accéléré : le trafic est au plus bas à **4 h** (~80 req/s), monte jusqu’à **~500 req/s** l’après-midi, et une **vente flash** annoncée ajoute **+400 req/s d’un coup à 20 h**.',
     'Chaque serveur traite **120 req/s** et met **4 minutes à démarrer**. L’autoscaler en lance au maximum 8.',
-    'Règle la cible de charge, le minimum de serveurs, et décide si tu programmes une montée avant la vente.',
+    'Règle la cible de charge du **target tracking** (suivi de cible), le minimum de serveurs, et décide si tu programmes une montée avant la vente : le **scheduled scaling** (montée programmée).',
   ],
   goal: `Jamais plus de ${PEAK_ERR} % d’erreurs sur une minute, toujours au moins 2 serveurs, et au plus ${BUDGET} heures-serveur sur la journée.`,
   fixedNodes: nodes,
@@ -215,7 +215,7 @@ export const autoscaleDay: SandboxScenario = {
     },
     {
       id: 'preheat',
-      label: 'Montée programmée avant 20 h',
+      label: 'Scheduled scaling avant 20 h',
       default: 'no',
       options: [
         { value: 'no', label: 'Non', hint: 'On compte sur l’autoscaler.' },

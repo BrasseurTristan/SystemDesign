@@ -25,7 +25,7 @@ export const httpVersions: Lesson = {
   scene: { nodes: httpNodes, edges, labels: [{ id: 'l-phone', node: 'phone', text: 'mobile · 4G', icon: Smartphone, dy: 80 }] },
   objectives: [
     { text: 'Les limites de HTTP/1.1', atStep: 3 },
-    { text: 'Le multiplexage de HTTP/2', atStep: 4 },
+    { text: 'Le multiplexing de HTTP/2', atStep: 4 },
     { text: 'QUIC et HTTP/3', atStep: 6 },
     { text: 'Compresser le texte', atStep: 7 },
   ],
@@ -47,8 +47,8 @@ export const httpVersions: Lesson = {
       title: 'Les astuces de l’époque',
       badge: 'CONCEPT',
       body: [
-        'Pour contourner la limite, on a **réparti les ressources sur plusieurs domaines** (`static1`, `static2`…) : 6 connexions de plus par domaine. On a aussi concaténé les fichiers et assemblé les icônes en une seule image.',
-        'Ça marche, mais chaque domaine coûte une résolution DNS et de nouvelles poignées de main, et chaque connexion repart avec un débit prudent.',
+        'Pour contourner la limite, on a fait du **domain sharding** (répartir les ressources sur plusieurs domaines : `static1`, `static2`…) : 6 connexions de plus par domaine. On a aussi concaténé les fichiers et assemblé les icônes en une seule image.',
+        'Ça marche, mais chaque domaine coûte une résolution DNS et de nouveaux **handshakes** (poignées de main), et chaque connexion repart avec un débit prudent.',
       ],
       show: shard,
       packets: DOMAINS.flatMap((d, i) => [
@@ -61,8 +61,8 @@ export const httpVersions: Lesson = {
       title: 'HTTP/2 : tout sur une connexion',
       badge: 'CONCEPT',
       body: [
-        'HTTP/2 (RFC 9113) **entrelace** les messages de plusieurs requêtes sur **une seule connexion** : chaque requête devient un flux, et toutes avancent en même temps. Les en-têtes, très répétitifs, sont compressés avec HPACK (RFC 7541).',
-        'Les astuces de l’époque deviennent inutiles, voire nuisibles : répartir sur plusieurs domaines recrée des connexions dont HTTP/2 n’a plus besoin.',
+        'HTTP/2 (RFC 9113) **entrelace** les messages de plusieurs requêtes sur **une seule connexion** : chaque requête devient un flux, et toutes avancent en même temps : c’est le **multiplexing** (multiplexage). Les en-têtes, très répétitifs, sont compressés avec HPACK (RFC 7541).',
+        'Les astuces de l’époque deviennent inutiles, voire nuisibles : le domain sharding recrée des connexions dont HTTP/2 n’a plus besoin.',
       ],
       show: one,
       states: { phone: { badge: '1 connexion, 80 flux', status: 'ok' } },
@@ -70,11 +70,11 @@ export const httpVersions: Lesson = {
     },
     {
       short: 'Pertes',
-      title: 'Le blocage en tête de ligne',
+      title: 'Le head-of-line blocking',
       badge: 'PROBLÈME',
       body: [
         'HTTP/2 tourne sur TCP, qui livre les octets **dans l’ordre**. Si un paquet est perdu, tout ce qui suit attend sa retransmission… y compris les flux qui n’avaient rien à voir.',
-        'La RFC 9113 le reconnaît : ce blocage en tête de ligne n’est pas réglé par HTTP/2. Sur un réseau mobile qui perd des paquets, une seule connexion peut alors faire moins bien que six.',
+        'La RFC 9113 le reconnaît : ce **head-of-line blocking** (blocage en tête de ligne) n’est pas réglé par HTTP/2. Sur un réseau mobile qui perd des paquets, une seule connexion peut alors faire moins bien que six.',
       ],
       show: one,
       states: { phone: { badge: 'paquet perdu : tous les flux attendent', status: 'hot' } },
@@ -148,7 +148,7 @@ export const httpVersions: Lesson = {
           },
           {
             heading: 'HTTP/2',
-            items: ['Flux multiplexés sur une connexion TCP.', 'En-têtes compressés (HPACK).', 'Blocage en tête de ligne TCP en cas de perte.'],
+            items: ['Flux multiplexés sur une connexion TCP.', 'En-têtes compressés (HPACK).', 'Head-of-line blocking (blocage en tête de ligne) TCP en cas de perte.'],
           },
           {
             heading: 'HTTP/3',
@@ -162,7 +162,7 @@ export const httpVersions: Lesson = {
         questions: [
           {
             q: 'Qu’apporte HTTP/2 par rapport à HTTP/1.1 ?',
-            a: 'Le multiplexage : toutes les requêtes partagent une connexion et avancent en parallèle, au lieu d’attendre chacune leur tour sur 6 connexions. Plus la compression des en-têtes. Les astuces comme le découpage sur plusieurs domaines deviennent inutiles.',
+            a: 'Le multiplexing (multiplexage) : toutes les requêtes partagent une connexion et avancent en parallèle, au lieu d’attendre chacune leur tour sur 6 connexions. Plus la compression des en-têtes. Les astuces comme le domain sharding (découpage sur plusieurs domaines) deviennent inutiles.',
           },
           {
             q: 'Pourquoi HTTP/3 abandonne-t-il TCP ?',

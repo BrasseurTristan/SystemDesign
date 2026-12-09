@@ -24,15 +24,15 @@ export const apiGateway: Lesson = {
   id: 'api-gateway',
   chapter: 'Architecture',
   chapterIndex: 6,
-  title: 'Passerelle d’API et découverte de services',
+  title: 'API gateway et service discovery',
   summary: 'Une seule porte d’entrée pour les clients, et des services qui se trouvent entre eux même quand ils bougent.',
   minutes: 13,
   level: 'Intermédiaire',
   scene: { nodes: gatewayNodes, edges, labels: [{ id: 'l-phone', node: 'phone', text: 'appli mobile · 4G', icon: Laptop, dy: 88 }] },
   objectives: [
-    { text: 'Le rôle d’une passerelle', atStep: 2 },
+    { text: 'Le rôle d’une API gateway', atStep: 2 },
     { text: 'Agréger par écran (BFF)', atStep: 4 },
-    { text: 'L’annuaire de services', atStep: 6 },
+    { text: 'Le service registry', atStep: 6 },
     { text: 'Service mesh et pièges', atStep: 7 },
   ],
   steps: [
@@ -41,19 +41,19 @@ export const apiGateway: Lesson = {
       title: 'Le client parle à tous les services',
       badge: 'PROBLÈME',
       body: [
-        'L’application mobile appelle directement 4 services. Chacun doit être exposé sur Internet, gérer TLS, l’authentification, la limitation de débit, CORS…',
+        'L’application mobile appelle directement 4 services. Chacun doit être exposé sur Internet, gérer TLS, l’**authentication** (authentification), le **rate limiting** (limitation de débit), CORS…',
         'Et si l’équipe découpe un service en deux, il faut publier une nouvelle version de l’application et attendre que tout le monde la mette à jour.',
       ],
       show: direct,
       packets: BACKENDS.map((b, i) => directCall(b, i * 0.4)),
     },
     {
-      short: 'Passerelle',
+      short: 'API gateway',
       title: 'Une seule porte d’entrée',
       badge: 'CONCEPT',
       body: [
-        'Une **passerelle d’API** (Kong, Envoy, AWS API Gateway…) reçoit tous les appels et les **route** : `/api/panier/*` vers le panier, `/api/catalogue/*` vers le catalogue.',
-        'Elle centralise ce qui est commun : terminaison TLS, authentification, limitation de débit, journaux, en-têtes de traçage. Les services restent sur le réseau interne.',
+        'Une **API gateway** (passerelle d’API), comme Kong, Envoy ou AWS API Gateway, reçoit tous les appels et fait le **routing** (routage) : `/api/panier/*` vers le panier, `/api/catalogue/*` vers le catalogue.',
+        'Elle centralise ce qui est commun : **TLS termination** (terminaison TLS), authentication, rate limiting, **logs** (journaux), **tracing headers** (en-têtes de traçage). Les services restent sur le réseau interne.',
       ],
       show: viaGw,
       packets: BACKENDS.map((b, i) => gwCall(b, i * 0.45)),
@@ -63,12 +63,12 @@ export const apiGateway: Lesson = {
       title: 'Vérifier l’identité une fois',
       badge: 'À RETENIR',
       body: [
-        'La passerelle vérifie le jeton (signature, expiration) et transmet l’identité aux services dans un en-tête interne. Un service oublié ne laisse plus passer d’inconnus.',
-        'Attention : l’**authentification** (qui es-tu ?) se fait à l’entrée, mais l’**autorisation** (as-tu le droit de voir cette commande ?) reste dans le service, qui connaît ses données.',
+        'L’API gateway vérifie le **token** (jeton) : signature, expiration. Elle transmet l’identité aux services dans un en-tête interne. Un service oublié ne laisse plus passer d’inconnus.',
+        'Attention : l’**authentication** (qui es-tu ?) se fait à l’entrée, mais l’**authorization** (autorisation : as-tu le droit de voir cette commande ?) reste dans le service, qui connaît ses données.',
       ],
       show: viaGw,
       labels: [{ id: 'l-jwt', node: 'gw', text: 'Authorization: Bearer eyJhbGci…', icon: KeyRound, tone: 'code', dx: 0, dy: -110 }],
-      states: { gw: { badge: 'jeton vérifié', status: 'ok' } },
+      states: { gw: { badge: 'token vérifié', status: 'ok' } },
       packets: [gwCall('cart', 0), { path: ['phone', 'gw', 'phone'], kind: 'err', delay: 1, dur: 1.4 }],
     },
     {
@@ -76,8 +76,8 @@ export const apiGateway: Lesson = {
       title: 'Un appel par écran',
       badge: 'CONCEPT',
       body: [
-        'Sur un réseau 4G, chaque aller-retour coûte souvent de 30 à 100 ms, parfois bien plus (on compte ici ~150 ms). Plutôt que 4 appels depuis le téléphone, la passerelle expose `/ecran-accueil`, interroge les 4 services **sur le réseau interne** (un aller-retour dans un datacenter prend ~0,5 ms), et renvoie un seul résultat.',
-        'C’est le motif **Backend for Frontend** : une passerelle par type de client (mobile, web), chacune taillée pour ses écrans. GraphQL répond au même besoin.',
+        'Sur un réseau 4G, chaque **round trip** (aller-retour) coûte souvent de 30 à 100 ms, parfois bien plus (on compte ici ~150 ms). Plutôt que 4 appels depuis le téléphone, l’API gateway expose `/ecran-accueil`, interroge les 4 services **sur le réseau interne** (un round trip dans un datacenter prend ~0,5 ms), et renvoie un seul résultat : c’est l’**aggregation** (agrégation).',
+        'C’est le pattern **Backend for Frontend** (BFF) : une API gateway par type de client (mobile, web), chacune taillée pour ses écrans. GraphQL répond au même besoin.',
       ],
       show: viaGw,
       packets: fanOut(0),
@@ -99,12 +99,12 @@ export const apiGateway: Lesson = {
       packets: [gwCall('catalog', 0, 'err'), gwCall('cart', 0.5, 'err'), gwCall('profile', 1)],
     },
     {
-      short: 'Annuaire',
-      title: 'L’annuaire de services',
+      short: 'Registry',
+      title: 'Le service registry',
       badge: 'À RETENIR',
       body: [
-        'Chaque instance s’**enregistre** au démarrage dans un **annuaire** (Consul, etcd, ou le DNS interne de Kubernetes), qui vérifie régulièrement qu’elle est en bonne santé et retire les mortes.',
-        'Pour appeler le panier, on demande à l’annuaire (ou à un répartiteur qui le consulte) les instances vivantes. Dans Kubernetes, un simple nom DNS (`panier.default.svc`) fait ce travail.',
+        'Chaque instance s’**enregistre** au démarrage dans un **service registry** (annuaire de services) : Consul, etcd, ou le DNS interne de Kubernetes. Il fait régulièrement un **health check** (vérification de santé) et retire les instances mortes. C’est la **service discovery** (découverte de services).',
+        'Pour appeler le panier, on demande au service registry (ou à un **load balancer** (répartiteur de charge) qui le consulte) les instances vivantes. Dans Kubernetes, un simple nom DNS (`panier.default.svc`) fait ce travail.',
       ],
       show: withRegistry,
       packets: [{ path: ['gw', 'registry', 'gw'], kind: 'hs', delay: 0, dur: 1.2 }, gwCall('cart', 1.2)],
@@ -114,8 +114,8 @@ export const apiGateway: Lesson = {
       title: 'Entre services : le service mesh',
       badge: 'ASTUCE',
       body: [
-        'La passerelle gère le trafic qui **entre**. Pour les appels **entre** services, un **service mesh** (Istio, Linkerd) place un proxy à côté de chaque service (ou un par machine, comme le mode « ambient » d’Istio) : chiffrement mutuel (mTLS), délais, relances, métriques, sans toucher au code.',
-        'Deux pièges : la passerelle est un point de passage unique, donc **répliquée** comme le reste ; et elle ne doit pas accumuler la logique métier, sinon on recrée un monolithe à l’entrée.',
+        'L’API gateway gère le trafic qui **entre**. Pour les appels **entre** services, un **service mesh** (Istio, Linkerd) place un proxy à côté de chaque service (ou un par machine, comme le mode « ambient » d’Istio) : chiffrement mutuel (mTLS), **timeouts** (délais d’expiration), **retries** (nouvelles tentatives), **metrics** (métriques), sans toucher au code.',
+        'Deux pièges : l’API gateway est un point de passage unique, donc **répliquée** comme le reste ; et elle ne doit pas accumuler la logique métier, sinon on recrée un **monolith** (monolithe) à l’entrée.',
       ],
       show: withRegistry,
       packets: [gwCall('profile', 0), gwCall('recos', 0.6), gwCall('catalog', 1.2)],
@@ -128,10 +128,10 @@ export const apiGateway: Lesson = {
       show: withRegistry,
       quiz: {
         question: 'Où vérifier que l’utilisateur 42 a le droit de lire **la commande 812** ?',
-        choices: ['À la passerelle, comme le jeton', 'Dans le service Commandes', 'Dans l’application mobile', 'Dans l’annuaire de services'],
+        choices: ['À l’API gateway, comme le token', 'Dans le service Commandes', 'Dans l’application mobile', 'Dans le service registry'],
         answer: 1,
         explanation:
-          'La passerelle sait qui est l’utilisateur (authentification), mais seul le service Commandes sait à qui appartient la commande 812. L’autorisation sur une donnée se vérifie là où vit la donnée.',
+          'L’API gateway sait qui est l’utilisateur (authentication), mais seul le service Commandes sait à qui appartient la commande 812. L’authorization sur une donnée se vérifie là où vit la donnée.',
       },
     },
     {
@@ -145,35 +145,35 @@ export const apiGateway: Lesson = {
       short: 'Fiche',
       title: 'Fiche entretien',
       badge: 'À RETENIR',
-      body: ['L’essentiel sur la passerelle et la découverte.'],
+      body: ['L’essentiel sur l’API gateway et la service discovery.'],
       cheatsheet: {
-        title: 'Passerelle et découverte',
+        title: 'API gateway et service discovery',
         sections: [
           {
-            heading: 'Passerelle',
-            items: ['Routage, TLS, authentification, limitation, journaux.', 'Services sur le réseau interne.', 'Répliquée, sans logique métier.'],
+            heading: 'API gateway',
+            items: ['**API gateway** (passerelle d’API) : routing, TLS, authentication, rate limiting (limitation de débit), logs.', 'Services sur le réseau interne.', 'Répliquée, sans logique métier.'],
           },
           {
             heading: 'BFF',
-            items: ['Un appel par écran, assemblé côté serveur.', 'Une passerelle par type de client.', 'GraphQL : même besoin.'],
+            items: ['**Backend for Frontend** : un appel par écran, assemblé côté serveur.', 'Une API gateway par type de client.', 'GraphQL : même besoin.'],
           },
           {
-            heading: 'Découverte',
-            items: ['Annuaire : enregistrement + contrôles de santé.', 'Côté client ou via un répartiteur.', 'Kubernetes : DNS des Services.'],
+            heading: 'Service discovery',
+            items: ['**Service registry** (annuaire de services) : enregistrement + **health checks** (vérifications de santé).', 'Côté client ou via un **load balancer** (répartiteur de charge).', 'Kubernetes : DNS des Services.'],
           },
           {
             heading: 'Entre services',
-            items: ['**Service mesh** : mTLS, relances, délais, métriques.', 'Authentification à l’entrée, autorisation dans le service.'],
+            items: ['**Service mesh** : mTLS, retries, timeouts, metrics.', '**Authentication** à l’entrée, **authorization** (autorisation) dans le service.'],
           },
         ],
         questions: [
           {
-            q: 'À quoi sert une passerelle d’API ?',
-            a: 'À donner aux clients une seule porte d’entrée stable, qui route vers les services internes et centralise TLS, authentification, limitation de débit et observabilité. Les services peuvent évoluer ou se découper sans casser les clients.',
+            q: 'À quoi sert une API gateway ?',
+            a: 'À donner aux clients une seule porte d’entrée stable, qui route vers les services internes et centralise TLS, authentication, rate limiting et **observability** (observabilité). Les services peuvent évoluer ou se découper sans casser les clients.',
           },
           {
             q: 'Comment un service en trouve-t-il un autre ?',
-            a: 'Par un annuaire où les instances s’enregistrent et sont surveillées : on y résout un nom en adresses vivantes, directement ou via un répartiteur. Dans Kubernetes, c’est le DNS interne et les Services qui s’en chargent.',
+            a: 'Par un service registry où les instances s’enregistrent et sont surveillées : on y résout un nom en adresses vivantes, directement ou via un load balancer. Dans Kubernetes, c’est le DNS interne et les Services qui s’en chargent.',
           },
         ],
       },

@@ -29,7 +29,7 @@ export function simulateTokens(config: SimConfig): SimResult {
     const badges: SimFrame['badges'] = {}
     if (centralCalls) badges.sessions = { text: '1 lecture par requête', status: 'hot' }
     else badges.api = { text: 'signature vérifiée sur place', status: 'ok' }
-    if (after) badges.auth = { text: 'jeton révoqué', status: 'ok' }
+    if (after) badges.auth = { text: 'token révoqué', status: 'ok' }
     if (after) badges.attacker = attackerWorks ? { text: jwt && life === 'long' ? 'valable 30 jours' : 'encore valable…', status: 'hot' } : { text: 'refusé', status: 'ok' }
     frames.push({
       t,
@@ -51,11 +51,11 @@ export function simulateTokens(config: SimConfig): SimResult {
   const checks = [
     { label: 'Chaque service vérifie sans appel central', ok: !centralCalls, detail: centralCalls ? 'chaque requête relit la session : dans ce scénario, 12 ms et une base saturée' : 'signature vérifiée localement (0,1 ms dans ce scénario)' },
     {
-      label: `Jeton volé inutilisable en ≤ ${MAX_REVOKE} min`,
+      label: `Token volé inutilisable en ≤ ${MAX_REVOKE} min`,
       ok: stolenMinutes <= MAX_REVOKE,
-      detail: !jwt ? 'session supprimée : refus immédiat' : life === 'long' ? 'le jeton reste valable 30 jours' : 'le jeton d’accès expire en 15 min, le renouvellement est refusé',
+      detail: !jwt ? 'session supprimée : refus immédiat' : life === 'long' ? 'le token reste valable 30 jours' : 'l’access token expire en 15 min, le refresh token est refusé',
     },
-    { label: 'Jeton hors de portée des scripts', ok: !xss, detail: xss ? 'un script injecté (XSS) lit localStorage' : 'cookie HttpOnly, Secure, SameSite' },
+    { label: 'Token hors de portée des scripts', ok: !xss, detail: xss ? 'un script injecté (XSS) lit localStorage' : 'cookie HttpOnly, Secure, SameSite' },
   ]
   const pass = checks.every((c) => c.ok)
   return { duration: DURATION, frames, events, checks, pass, insight: tokensInsight(kind, life, client, pass) }
@@ -63,13 +63,13 @@ export function simulateTokens(config: SimConfig): SimResult {
 
 function tokensInsight(kind: string, life: string, client: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Chaque service vérifie la signature du jeton sans appeler personne. Le jeton d’accès ne vit ici que 15 minutes : une fois le renouvellement révoqué, un voleur est bloqué rapidement. Et le cookie HttpOnly est hors de portée d’un script injecté.'
+    return 'Ça tient ! Chaque service vérifie la signature du token sans appeler personne. L’access token ne vit ici que 15 minutes : une fois le refresh token révoqué, un voleur est bloqué rapidement. Et le cookie HttpOnly est hors de portée d’un script injecté.'
   if (kind === 'session')
-    return 'Avec une session en base, chacun des 20 services relit la session à chaque requête : la base des sessions devient le point chaud du système. Un jeton signé se vérifie sur place.'
+    return 'Avec une session en base, chacun des 20 services relit la session à chaque requête : la base des sessions devient le hotspot (point chaud) du système. Un signed token (jeton signé) se vérifie sur place.'
   if (life === 'long')
-    return 'Un JWT est valable jusqu’à son expiration, sans appeler personne : c’est sa force, et sa faiblesse. Valable 30 jours, un jeton volé l’est 30 jours. Garde un jeton d’accès court et un jeton de renouvellement révocable.'
+    return 'Un JWT est valable jusqu’à son expiration, sans appeler personne : c’est sa force, et sa faiblesse. Valable 30 jours, un token volé l’est 30 jours. Garde un access token (jeton d’accès) court et un refresh token (jeton de renouvellement) révocable.'
   if (client === 'storage')
-    return 'Tout script de la page peut lire localStorage : une seule faille XSS et le jeton part chez l’attaquant. Un cookie HttpOnly n’est pas lisible en JavaScript.'
+    return 'Tout script de la page peut lire localStorage : une seule faille XSS et le token part chez l’attaquant. Un cookie HttpOnly n’est pas lisible en JavaScript.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -85,7 +85,7 @@ const edges = (): IsoEdge[] => [
 export const tokensNodes = [
   { id: 'client', shape: 'laptop' as const, at: [-10, 2] as [number, number] },
   { id: 'attacker', shape: 'laptop' as const, at: [-4, 9] as [number, number] },
-  { id: 'auth', shape: 'block' as const, at: [-4, -5] as [number, number], icon: ShieldCheck, title: 'Authentification' },
+  { id: 'auth', shape: 'block' as const, at: [-4, -5] as [number, number], icon: ShieldCheck, title: 'Auth service (authentification)' },
   { id: 'api', shape: 'block' as const, at: [-3, 2] as [number, number], icon: Server, title: 'API' },
   { id: 'orders', shape: 'block' as const, at: [4, 2] as [number, number], icon: ShoppingCart, title: 'Commandes' },
   { id: 'sessions', shape: 'cylinder' as const, at: [1, -5] as [number, number], icon: Database, title: 'Sessions' },
@@ -96,10 +96,10 @@ export const tokensSim: SandboxScenario = {
   title: 'Construis-le : rester connecté sans risque',
   situation: [
     'Une application web : **20 services** doivent savoir qui fait chaque requête, 50 000 fois par seconde. Hypothèse de l’exercice : sous cette charge, relire une session en base coûte 12 ms, vérifier une signature 0,1 ms.',
-    'À t = 5 s, le jeton d’un client est **volé**. Le client se déconnecte de partout : il faut que le voleur soit bloqué vite.',
-    'Choisis le type de jeton, sa durée de vie, et où le navigateur le garde.',
+    'À t = 5 s, le **token** (jeton) d’un client est **volé**. Le client se déconnecte de partout : il faut que le voleur soit bloqué vite.',
+    'Choisis le type de token, sa durée de vie, et où le navigateur le garde.',
   ],
-  goal: 'Pas d’appel central par requête, voleur bloqué en ≤ 15 min, jeton hors de portée des scripts.',
+  goal: 'Pas d’appel central par requête, voleur bloqué en ≤ 15 min, token hors de portée des scripts.',
   fixedNodes: tokensNodes,
   labels: [
     { id: 'l-client', node: 'client', text: 'navigateur', icon: Laptop, dy: 88 },
@@ -110,11 +110,11 @@ export const tokensSim: SandboxScenario = {
   settings: [
     {
       id: 'kind',
-      label: 'Type de jeton',
+      label: 'Type de token',
       default: 'session',
       options: [
-        { value: 'session', label: 'Identifiant de session', hint: 'La session vit en base.' },
-        { value: 'jwt', label: 'Jeton signé (JWT)', hint: 'Contient l’identité, vérifiable par signature.' },
+        { value: 'session', label: 'Session ID (identifiant de session)', hint: 'La session vit en base.' },
+        { value: 'jwt', label: 'Signed token (jeton signé, JWT)', hint: 'Contient l’identité, vérifiable par signature.' },
       ],
     },
     {
@@ -123,7 +123,7 @@ export const tokensSim: SandboxScenario = {
       default: 'long',
       options: [
         { value: 'long', label: '30 jours' },
-        { value: 'short', label: '15 min + jeton de renouvellement', hint: 'Le renouvellement est révocable.' },
+        { value: 'short', label: '15 min + refresh token (jeton de renouvellement)', hint: 'Le refresh token est révocable.' },
       ],
     },
     {
@@ -145,5 +145,5 @@ export const tokensSim: SandboxScenario = {
   simulate: simulateTokens,
   speed: 1,
   timeLabel: (t) => (t < STOLEN_AT ? `t = ${t.toFixed(1)} s` : `vol + ${Math.round((t - STOLEN_AT) * MIN_PER_S)} min`),
-  hints: ['Un jeton signé peut-il être « supprimé » avant son expiration ?', 'Un script injecté dans la page peut-il lire un cookie HttpOnly ?'],
+  hints: ['Un signed token peut-il être « supprimé » avant son expiration ?', 'Un script injecté dans la page peut-il lire un cookie HttpOnly ?'],
 }

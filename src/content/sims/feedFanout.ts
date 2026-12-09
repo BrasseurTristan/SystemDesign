@@ -75,13 +75,13 @@ export function simulateFeed(config: SimConfig): SimResult {
 
 function feedInsight(o: { cache: boolean; strategy: string; readP95: number; fanoutOk: boolean; visibleDelay: number; pass: boolean }) {
   if (o.pass)
-    return 'Ça tient ! Les publications ordinaires sont poussées dans les fils en cache, et celles des célébrités sont mêlées au moment de la lecture : un fil se charge en 60 ms et personne n’attend.'
+    return 'Ça tient ! Les publications ordinaires sont poussées dans les timelines en cache, et celles des célébrités sont mêlées au moment de la lecture : un fil se charge en 60 ms et personne n’attend.'
   if (o.strategy === 'read')
     return 'Construire le fil à la lecture oblige à interroger les 300 comptes suivis et à fusionner : le p95 dépasse 400 ms, à chaque ouverture de l’app. Pré-calcule les fils.'
   if (!o.fanoutOk)
-    return '2 000 publications/s × 200 abonnés = 400 000 écritures/s : la base de l’exercice n’en encaisse que 50 000. Les fils pré-calculés vivent dans un cache en mémoire (Redis).'
+    return '2 000 publications/s × 200 abonnés = 400 000 écritures/s : la base de l’exercice n’en encaisse que 50 000. Les timelines pré-calculées vivent dans un cache en mémoire (Redis).'
   if (o.strategy === 'write')
-    return 'Une célébrité publie, et il faut écrire dans 50 millions de fils : plus d’une minute de travail pendant laquelle ses abonnés ne voient rien, et tous les autres fils prennent du retard. Les célébrités se lisent à la demande.'
+    return 'Une célébrité publie, et il faut écrire dans 50 millions de timelines : plus d’une minute de travail pendant laquelle ses abonnés ne voient rien, et toutes les autres timelines prennent du retard. Les célébrités se lisent à la demande.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -103,7 +103,7 @@ const edges = (config: SimConfig): IsoEdge[] => {
 
 export const feedFanout: SandboxScenario = {
   id: 'feed-fanout',
-  title: 'Construis-le : le fil d’actualité',
+  title: 'Construis-le : le news feed',
   situation: [
     'Le réseau reçoit **2 000 publications/s**. Un compte ordinaire a **200 abonnés** ; un lecteur suit **300 comptes**.',
     'À t = 5 s, une **célébrité** suivie par **50 millions** de personnes publie.',
@@ -119,15 +119,15 @@ export const feedFanout: SandboxScenario = {
   ],
   labels: [{ id: 'l-reader', node: 'reader', text: 'suit 300 comptes', icon: Laptop, dy: 88 }],
   slots: [{ id: 'timelines', at: [7, -7], accepts: ['timelines'] }],
-  pieces: [{ id: 'timelines', name: 'Fils en cache', icon: ListOrdered, color: 'rose', shape: 'cylinder', count: 1, title: 'Fils', subtitle: 'Redis' }],
+  pieces: [{ id: 'timelines', name: 'Timelines en cache', icon: ListOrdered, color: 'rose', shape: 'cylinder', count: 1, title: 'Timelines (fils)', subtitle: 'Redis' }],
   settings: [
     {
       id: 'strategy',
       label: 'Construire les fils',
       default: 'read',
       options: [
-        { value: 'read', label: 'À la lecture (pull)', hint: 'Fusionner les comptes suivis à chaque ouverture.' },
-        { value: 'write', label: 'À l’écriture (push)', hint: 'Copier chaque publication dans le fil de chaque abonné.' },
+        { value: 'read', label: 'Fan-out on read (pull)', hint: 'Fan-out à la lecture : fusionner les comptes suivis à chaque ouverture.' },
+        { value: 'write', label: 'Fan-out on write (push)', hint: 'Fan-out à l’écriture : copier chaque publication dans la timeline (fil pré-calculé) de chaque abonné.' },
         { value: 'hybrid', label: 'Hybride', hint: 'Push pour tous, sauf les célébrités, lues à la demande.' },
       ],
     },

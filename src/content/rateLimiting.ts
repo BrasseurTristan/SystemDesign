@@ -20,7 +20,7 @@ export const rateLimiting: Lesson = {
   id: 'rate-limiting',
   chapter: 'Asynchrone & fiabilité',
   chapterIndex: 4,
-  title: 'La limitation de débit',
+  title: 'Le rate limiting',
   summary: 'Protéger un service des clients trop gourmands, sans punir ceux qui se comportent bien.',
   minutes: 12,
   level: 'Intermédiaire',
@@ -28,7 +28,7 @@ export const rateLimiting: Lesson = {
     nodes: [
       { id: 'users', shape: 'laptop', at: [-7, 6] },
       { id: 'bot', shape: 'block', at: [-7, -2], icon: Bot, title: 'Script', size: 1, height: 0.9 },
-      { id: 'gate', shape: 'block', at: [-1, 2], icon: Gauge, title: 'Limiteur', size: 1, height: 1 },
+      { id: 'gate', shape: 'block', at: [-1, 2], icon: Gauge, title: 'Rate limiter (limiteur)', size: 1, height: 1 },
       { id: 'api', shape: 'block', at: [5, 2], icon: Server, title: 'API', subtitle: '500 req/s', height: 1.5 },
       { id: 'redis', shape: 'cylinder', at: [-1, -5], icon: Database, title: 'Redis', subtitle: 'compteurs' },
     ],
@@ -44,7 +44,7 @@ export const rateLimiting: Lesson = {
   },
   objectives: [
     { text: 'Pourquoi limiter, et répondre 429', atStep: 2 },
-    { text: 'Fenêtre fixe, fenêtre glissante, seau à jetons', atStep: 5 },
+    { text: 'Fixed window, sliding window, token bucket', atStep: 5 },
     { text: 'Limiter par client, et partager les compteurs', atStep: 7 },
     { text: 'Ce que doit faire le client', atStep: 8 },
   ],
@@ -67,10 +67,10 @@ export const rateLimiting: Lesson = {
     },
     {
       short: '429',
-      title: 'Un limiteur devant l’API',
+      title: 'Un rate limiter devant l’API',
       badge: 'CONCEPT',
       body: [
-        'On place un **limiteur** (souvent dans la passerelle d’API) qui compte les requêtes de chaque client. Au-delà de son quota, il répond tout de suite **`429 Too Many Requests`**, sans déranger l’API.',
+        'On fait du **rate limiting** (limitation de débit) : on place un **rate limiter** (limiteur), souvent dans l’**API gateway** (passerelle d’API), qui compte les requêtes de chaque client. Au-delà de son quota, il répond tout de suite **`429 Too Many Requests`**, sans déranger l’API.',
         'La réponse peut indiquer quand réessayer (`Retry-After: 2`, prévu par la RFC 6585) et souvent le quota restant (`x-ratelimit-remaining` chez GitHub, par exemple).',
       ],
       show: limited,
@@ -79,11 +79,11 @@ export const rateLimiting: Lesson = {
       packets: [...flood(['gate'], 10, 0.2, true), { path: ['users', 'gate', 'api', 'gate', 'users'], kind: 'req', returnKind: 'res', delay: 0.5, dur: 2.4 }],
     },
     {
-      short: 'Fenêtre fixe',
-      title: 'Fenêtre fixe : un compteur par minute',
+      short: 'Fixed window',
+      title: 'Fixed window : un compteur par minute',
       badge: 'CONCEPT',
       body: [
-        'Le plus simple : un compteur par client et par minute (`user_42:14h05`), remis à zéro à chaque nouvelle minute. Au-delà de 100, on refuse.',
+        'Le plus simple, la **fixed window** (fenêtre fixe) : un compteur par client et par minute (`user_42:14h05`), remis à zéro à chaque nouvelle minute. Au-delà de 100, on refuse.',
         'Défaut : un client peut envoyer 100 requêtes à 14 h 05 min 59 s, puis 100 autres à 14 h 06 min 00 s. **200 requêtes en deux secondes**, en respectant la règle.',
       ],
       show: limited,
@@ -91,11 +91,11 @@ export const rateLimiting: Lesson = {
       packets: flood(['gate'], 8, 0.15, false),
     },
     {
-      short: 'Glissante',
-      title: 'Fenêtre glissante',
+      short: 'Sliding window',
+      title: 'Sliding window',
       badge: 'CONCEPT',
       body: [
-        'La **fenêtre glissante** regarde toujours **les 60 dernières secondes**, quelle que soit l’heure. Plus de double rafale à la frontière.',
+        'La **sliding window** (fenêtre glissante) regarde toujours **les 60 dernières secondes**, quelle que soit l’heure. Plus de double rafale à la frontière.',
         'Version exacte : garder l’horodatage de chaque requête (coûteux). Version courante : pondérer le compteur de la minute précédente selon le temps écoulé. C’est très proche, avec deux nombres par client : Cloudflare n’y mesure que 0,003 % de décisions erronées.',
       ],
       show: limited,
@@ -103,16 +103,16 @@ export const rateLimiting: Lesson = {
       packets: flood(['gate'], 8, 0.25, true),
     },
     {
-      short: 'Seau',
-      title: 'Le seau à jetons',
+      short: 'Token bucket',
+      title: 'Le token bucket',
       badge: 'À RETENIR',
       body: [
-        'Chaque client a un **seau** de jetons (capacité 20), rempli au rythme de **10 par seconde**. Une requête consomme un jeton ; seau vide, `429`.',
+        'Avec le **token bucket** (seau à jetons), chaque client a un seau de jetons (capacité 20), rempli au rythme de **10 par seconde**. Une requête consomme un jeton ; seau vide, `429`.',
         'Le débit moyen est borné à 10/s, mais un client calme accumule des jetons et peut faire une **rafale** de 20 : le chargement d’une page, qui envoie 15 requêtes d’un coup, passe sans problème.',
-        'C’est un algorithme très répandu, utilisé notamment par AWS API Gateway et Stripe. Son cousin, le **seau qui fuit**, lisse au contraire le débit en sortie.',
+        'C’est un algorithme très répandu, utilisé notamment par AWS API Gateway et Stripe. Son cousin, le **leaky bucket** (seau qui fuit), lisse au contraire le débit en sortie.',
       ],
       show: limited,
-      states: { gate: { badge: 'seau 20 · +10/s', status: 'ok' } },
+      states: { gate: { badge: 'bucket 20 · +10/s', status: 'ok' } },
       packets: [
         ...Array.from({ length: 6 }, (_, i) => ({ path: ['users', 'gate', 'api'], kind: 'req' as const, delay: i * 0.12, dur: 1.4 })),
         ...flood(['gate'], 8, 0.25, true, 1.2),
@@ -136,11 +136,11 @@ export const rateLimiting: Lesson = {
     },
     {
       short: 'Partagé',
-      title: 'Plusieurs limiteurs, un seul compteur',
+      title: 'Plusieurs rate limiters, un seul compteur',
       badge: 'CONCEPT',
       body: [
-        'En production, il y a **plusieurs instances** du limiteur derrière le load balancer. Si chacune compte de son côté, un client réparti sur 5 instances obtient 5 fois son quota.',
-        'On partage donc les compteurs dans un stockage rapide comme **Redis** : un `INCR` atomique avec une expiration, ou un petit script pour le seau à jetons.',
+        'En production, il y a **plusieurs instances** du rate limiter derrière le load balancer. Si chacune compte de son côté, un client réparti sur 5 instances obtient 5 fois son quota.',
+        'On partage donc les compteurs dans un stockage rapide comme **Redis** : un `INCR` atomique avec une expiration, ou un petit script pour le token bucket.',
         'Pour éviter un aller-retour Redis à chaque requête, certains comptent localement et synchronisent régulièrement : un peu moins précis, beaucoup plus rapide.',
       ],
       show: shared,
@@ -156,8 +156,8 @@ export const rateLimiting: Lesson = {
       title: 'Ce que doit faire le client',
       badge: 'ASTUCE',
       body: [
-        'Un client bien élevé qui reçoit `429` **attend** le délai de `Retry-After`, puis réessaie avec un **backoff exponentiel** (1 s, 2 s, 4 s…) et un peu de **hasard** (jitter).',
-        'Sans hasard, mille clients refusés au même instant reviennent au même instant, et le pic recommence.',
+        'Un client bien élevé qui reçoit `429` **attend** le délai de `Retry-After`, puis fait un **retry** (nouvelle tentative) avec un **exponential backoff** (attente exponentielle : 1 s, 2 s, 4 s…) et un peu de hasard, le **jitter** (gigue).',
+        'Sans jitter, mille clients refusés au même instant reviennent au même instant, et le pic recommence.',
       ],
       show: limited,
       packets: [
@@ -172,16 +172,16 @@ export const rateLimiting: Lesson = {
       body: ['Un choix d’algorithme.'],
       show: limited,
       quiz: {
-        question: 'Une application mobile envoie **12 requêtes d’un coup** à l’ouverture, puis presque rien. Tu veux bloquer les abus à **5 req/s en moyenne** sans gêner l’ouverture. Quel limiteur ?',
+        question: 'Une application mobile envoie **12 requêtes d’un coup** à l’ouverture, puis presque rien. Tu veux bloquer les abus à **5 req/s en moyenne** sans gêner l’ouverture. Quel rate limiter ?',
         choices: [
-          'Fenêtre fixe de 5 requêtes par seconde',
-          'Seau à jetons : capacité 15, recharge de 5 par seconde',
+          'Fixed window de 5 requêtes par seconde',
+          'Token bucket : capacité 15, recharge de 5 par seconde',
           'Limite globale de 5 req/s pour toute l’API',
           'Bloquer l’IP après 12 requêtes',
         ],
         answer: 1,
         explanation:
-          'Le seau à jetons borne le débit moyen à 5/s tout en laissant passer une rafale de 15 : l’ouverture de l’app passe, une boucle infinie est vite ramenée à 5/s. La fenêtre fixe refuserait 7 des 12 requêtes d’ouverture.',
+          'Le token bucket borne le débit moyen à 5/s tout en laissant passer une rafale de 15 : l’ouverture de l’app passe, une boucle infinie est vite ramenée à 5/s. La fixed window refuserait 7 des 12 requêtes d’ouverture.',
       },
     },
     {
@@ -197,21 +197,21 @@ export const rateLimiting: Lesson = {
       badge: 'À RETENIR',
       body: ['« Conçois un rate limiter » est une question d’entretien classique.'],
       cheatsheet: {
-        title: 'La limitation de débit',
+        title: 'Le rate limiting',
         sections: [
           {
             heading: 'Algorithmes',
             items: [
-              '**Fenêtre fixe** : simple, double rafale à la frontière.',
-              '**Fenêtre glissante** : précise ; version pondérée à deux compteurs.',
-              '**Seau à jetons** : débit moyen + rafales tolérées. Très répandu (AWS, Stripe).',
-              '**Seau qui fuit** : lisse le débit de sortie (file à vitesse constante).',
+              '**Fixed window** (fenêtre fixe) : simple, double rafale à la frontière.',
+              '**Sliding window** (fenêtre glissante) : précise ; version pondérée à deux compteurs.',
+              '**Token bucket** (seau à jetons) : débit moyen + rafales tolérées. Très répandu (AWS, Stripe).',
+              '**Leaky bucket** (seau qui fuit) : lisse le débit de sortie (queue à vitesse constante).',
             ],
           },
           {
             heading: 'Où et par qui',
             items: [
-              'Dans la **passerelle d’API** ou un middleware, avant le travail coûteux.',
+              'Dans l’**API gateway** (passerelle d’API) ou un middleware, avant le travail coûteux.',
               'Par clé d’API / utilisateur, sinon par IP ; quotas par offre et par route.',
               'Plus une **limite globale** de protection.',
             ],
@@ -229,14 +229,14 @@ export const rateLimiting: Lesson = {
             items: [
               '`429 Too Many Requests` + `Retry-After` quand un client dépasse son quota ; `503` quand c’est le serveur qui sature.',
               'En-têtes de quota : `x-ratelimit-*` (usage courant), `RateLimit` (brouillon IETF).',
-              'Clients : backoff exponentiel + jitter.',
+              'Clients : **exponential backoff** (attente exponentielle) + **jitter** (gigue).',
             ],
           },
         ],
         questions: [
           {
             q: 'Conçois un rate limiter pour une API utilisée par des millions de clients.',
-            a: 'Un middleware dans la passerelle identifie le client (clé d’API), lit ses règles (en cache), puis applique un seau à jetons stocké dans Redis via un script atomique (jetons restants, date de dernière recharge). Réponse 429 + Retry-After au-delà. Redis répliqué et shardé par clé client ; en cas de panne de Redis, on laisse passer avec une limite locale grossière.',
+            a: 'Un middleware dans l’API gateway identifie le client (clé d’API), lit ses règles (en cache), puis applique un token bucket stocké dans Redis via un script atomique (jetons restants, date de dernière recharge). Réponse 429 + Retry-After au-delà. Redis répliqué et shardé par clé client ; en cas de panne de Redis, on laisse passer avec une limite locale grossière.',
           },
           {
             q: 'Rate limiting ou load shedding ?',

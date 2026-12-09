@@ -79,7 +79,7 @@ export function simulateMultiRegion(config: SimConfig): SimResult {
     {
       label: 'Aucune modification écrasée',
       ok: lost === 0,
-      detail: lost ? `${lost} modifications perdues : la dernière écriture gagne` : 'chaque note n’a qu’une région qui l’écrit',
+      detail: lost ? `${lost} modifications perdues : last write wins` : 'chaque note n’a qu’une région qui l’écrit',
     },
   ]
   const pass = checks.every((c) => c.ok)
@@ -88,15 +88,15 @@ export function simulateMultiRegion(config: SimConfig): SimResult {
 
 function multiRegionInsight(writes: string, replication: string, shared: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Chaque utilisateur écrit dans sa région, en ~20 ms, et la réplication asynchrone copie ses données ailleurs. Une note n’a qu’une région d’attache : le collègue européen paie un aller-retour vers l’Amérique, mais rien n’est jamais écrasé.'
+    return 'Ça tient ! Chaque utilisateur écrit dans sa région, en ~20 ms, et la réplication asynchrone copie ses données ailleurs. Une note n’a qu’une home region : le collègue européen paie un aller-retour vers l’Amérique, mais rien n’est jamais écrasé.'
   if (replication === 'sync')
     return 'En synchrone, chaque écriture attend que la région la plus lointaine confirme : plus de 200 ms, quelle que soit l’organisation. Entre continents, la vitesse de la lumière ne se négocie pas : réplique en asynchrone.'
   if (writes === 'primary')
     return 'Une seule région écrit : pas de conflit, mais les clients d’Asie et d’Europe traversent un océan à chaque écriture. Rapproche les écritures des utilisateurs.'
   if (writes === 'everywhere')
-    return 'Chaque région accepte tout : quand deux collègues modifient la même note des deux côtés de l’Atlantique, la dernière écriture gagne et l’autre disparaît. Donne à chaque note une seule région qui l’écrit.'
+    return 'Chaque région accepte tout : quand deux collègues modifient la même note des deux côtés de l’Atlantique, le last write wins (la dernière écriture gagne) et l’autre disparaît. Donne à chaque note une seule région qui l’écrit.'
   if (shared === 'local')
-    return 'La note partagée est écrite à la fois en Europe et en Amérique : deux rédacteurs, donc des conflits. Les écritures sur une note doivent partir vers sa région d’attache, même si c’est loin.'
+    return 'La note partagée est écrite à la fois en Europe et en Amérique : deux rédacteurs, donc des conflits. Les écritures sur une note doivent partir vers sa home region, même si c’est loin.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -138,7 +138,7 @@ export const multiRegion: SandboxScenario = {
   situation: [
     'Une application de notes a des utilisateurs en **Europe**, en **Amérique** et en **Asie**, et une base dans chaque région. Les allers-retours sont les mêmes que dans l’exercice précédent : ~20 ms sur son continent, 90 à 210 ms ailleurs.',
     'Quelques notes sont **partagées** entre collègues d’Europe et d’Amérique, qui les modifient parfois **au même moment**.',
-    'Choisis où partent les écritures, comment les régions se répliquent, et où vont les écritures sur une note partagée.',
+    'Choisis où partent les écritures, comment les régions se répliquent, et où vont les écritures sur une note partagée : vers l’auteur ou vers sa **home region** (région d’attache).',
   ],
   goal: `Écriture p95 ≤ ${MAX_P95} ms, aucune modification écrasée.`,
   fixedNodes: multiRegionNodes,
@@ -151,9 +151,9 @@ export const multiRegion: SandboxScenario = {
       label: 'Où écrire',
       default: 'primary',
       options: [
-        { value: 'primary', label: 'Tout en Virginie', hint: 'Une base principale, des répliques en lecture ailleurs.' },
-        { value: 'everywhere', label: 'Dans chaque région', hint: 'Actif-actif ; en cas de conflit, la dernière écriture gagne.' },
-        { value: 'home', label: 'Dans la région d’attache', hint: 'Chaque utilisateur et ses notes ont une région.' },
+        { value: 'primary', label: 'Tout en Virginie', hint: 'Une primary (base principale), des read replicas (répliques en lecture) ailleurs.' },
+        { value: 'everywhere', label: 'Dans chaque région', hint: 'Active-active (actif-actif) ; en cas de conflit, last write wins (la dernière écriture gagne).' },
+        { value: 'home', label: 'Dans la home region (région d’attache)', hint: 'Chaque utilisateur et ses notes ont une région.' },
       ],
     },
     {
@@ -171,7 +171,7 @@ export const multiRegion: SandboxScenario = {
       default: 'local',
       options: [
         { value: 'local', label: 'Dans la région de l’auteur' },
-        { value: 'home', label: 'Dans la région d’attache de la note' },
+        { value: 'home', label: 'Dans la home region de la note' },
       ],
     },
   ],

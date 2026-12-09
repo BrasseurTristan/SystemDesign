@@ -14,14 +14,14 @@ export const ledgerLesson: Lesson = {
   id: 'ledger',
   chapter: 'Paiements',
   chapterIndex: 15,
-  title: 'Le grand livre',
-  summary: 'Compter l’argent en centimes, en partie double, avec des écritures qu’on ne modifie jamais.',
+  title: 'Le ledger',
+  summary: 'Compter l’argent en centimes, en double-entry bookkeeping (partie double), avec des écritures qu’on ne modifie jamais.',
   minutes: 11,
   level: 'Intermédiaire',
   scene: { nodes: ledgerNodes, edges: ledgerEdges, labels: [{ id: 'l-users', node: 'users', text: 'ventes', icon: Laptop, dy: 80 }] },
   objectives: [
     { text: 'Pourquoi jamais de flottants', atStep: 2 },
-    { text: 'La partie double', atStep: 3 },
+    { text: 'Le double-entry bookkeeping', atStep: 3 },
     { text: 'Des écritures immuables', atStep: 4 },
   ],
   steps: [
@@ -50,11 +50,11 @@ export const ledgerLesson: Lesson = {
       packets: [sale(0), sale(1)],
     },
     {
-      short: 'Partie double',
-      title: 'La partie double',
+      short: 'Double-entry',
+      title: 'Le double-entry bookkeeping',
       badge: 'CONCEPT',
       body: [
-        'La comptabilité a une réponse : la **partie double**. Chaque transaction a **au moins deux écritures**, et le total des débits égale celui des crédits : l’argent vient de quelque part et va quelque part.',
+        'La comptabilité a une réponse : le **double-entry bookkeeping** (partie double). Chaque transaction a **au moins deux écritures**, et le total des débits égale celui des crédits : l’argent vient de quelque part et va quelque part.',
         'Une vente de 10 € : le compte client perd 1 000 centimes, le vendeur en gagne 970, la commission 30. La somme fait **zéro**. Chez Square, chaque transaction doit s’équilibrer à zéro : chaque centime perdu quelque part est gagné ailleurs.',
       ],
       show: full,
@@ -78,8 +78,8 @@ export const ledgerLesson: Lesson = {
       title: 'Ce que ça rapporte',
       badge: 'ASTUCE',
       body: [
-        'Square note que la partie double oblige à dire non seulement **quel** changement a eu lieu, mais **pourquoi**. Un litige se rejoue écriture par écriture.',
-        'Et le grand livre peut **refuser** toute transaction qui ne s’équilibre pas. Un bug qui crédite un vendeur sans débiter personne est arrêté à l’entrée, au lieu de créer de l’argent qu’on découvre des semaines plus tard.',
+        'Square note que le double-entry bookkeeping oblige à dire non seulement **quel** changement a eu lieu, mais **pourquoi**. Un litige se rejoue écriture par écriture.',
+        'Et le **ledger** (grand livre) peut **refuser** toute transaction qui ne s’équilibre pas. Un bug qui crédite un vendeur sans débiter personne est arrêté à l’entrée, au lieu de créer de l’argent qu’on découvre des semaines plus tard.',
       ],
       show: full,
       states: { ledger: { badge: '+ 970 seul : refusé', status: 'warn' } },
@@ -92,7 +92,7 @@ export const ledgerLesson: Lesson = {
       body: ['Un remboursement.'],
       show: full,
       quiz: {
-        question: 'Un client est remboursé de 10 €. Comment l’enregistrer dans le grand livre ?',
+        question: 'Un client est remboursé de 10 €. Comment l’enregistrer dans le ledger ?',
         choices: [
           'Supprimer les écritures de la vente',
           'Modifier la vente pour mettre son montant à zéro',
@@ -115,17 +115,17 @@ export const ledgerLesson: Lesson = {
       short: 'Fiche',
       title: 'Fiche entretien',
       badge: 'À RETENIR',
-      body: ['L’essentiel sur le grand livre.'],
+      body: ['L’essentiel sur le ledger.'],
       cheatsheet: {
-        title: 'Le grand livre',
+        title: 'Le ledger',
         sections: [
           {
             heading: 'Montants',
             items: ['Entiers, dans la plus petite unité (`1000` = 10 USD).', 'Décimales selon ISO 4217 : 0 (JPY), 2 (EUR), 3 (KWD).', 'Jamais de flottants : 0,1 n’est pas exact.'],
           },
           {
-            heading: 'Partie double',
-            items: ['Au moins deux écritures par transaction.', 'Débits = crédits : la somme fait zéro.', 'Refuser toute transaction déséquilibrée.'],
+            heading: 'Double-entry bookkeeping',
+            items: ['Double-entry bookkeeping (partie double) : au moins deux écritures par transaction.', 'Débits = crédits : la somme fait zéro.', 'Refuser toute transaction déséquilibrée.'],
           },
           {
             heading: 'Immuable',
@@ -142,7 +142,7 @@ export const ledgerLesson: Lesson = {
             a: 'En entier, dans la plus petite unité de la devise, avec le code de la devise à côté. Le nombre de décimales dépend de la devise (ISO 4217) : 2 pour l’euro, 0 pour le yen. Jamais en flottant, qui ne représente pas 0,1 exactement.',
           },
           {
-            q: 'Pourquoi un grand livre en partie double plutôt qu’une colonne solde ?',
+            q: 'Pourquoi un ledger (grand livre) en double-entry bookkeeping plutôt qu’une colonne solde ?',
             a: 'Chaque mouvement dit d’où vient l’argent et où il va, et la somme de chaque transaction doit faire zéro : un bug ne peut pas créer ou perdre de l’argent sans être refusé. Les écritures ne sont jamais modifiées, donc on peut rejouer n’importe quel solde et répondre à un litige.',
           },
         ],

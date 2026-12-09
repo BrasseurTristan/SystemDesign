@@ -12,10 +12,10 @@ const MAX_COST = 150 // % du coût d'une seule région
 
 /** Hypothèses de l'exercice, dans l'ordre de grandeur du pilier Fiabilité d'AWS Well-Architected (REL13-BP02). */
 const STRATEGY: Record<string, { rto: number; cost: number; label: string }> = {
-  backup: { rto: 360, cost: 105, label: 'la sauvegarde et restauration' },
-  pilot: { rto: 40, cost: 115, label: 'la veilleuse' },
-  warm: { rto: 8, cost: 140, label: 'le standby tiède' },
-  active: { rto: 0, cost: 200, label: 'l’actif-actif' },
+  backup: { rto: 360, cost: 105, label: 'le backup and restore' },
+  pilot: { rto: 40, cost: 115, label: 'le pilot light' },
+  warm: { rto: 8, cost: 140, label: 'le warm standby' },
+  active: { rto: 0, cost: 200, label: 'l’active-active' },
 }
 const UNTESTED_PENALTY = 120 // la procédure jamais jouée casse : script obsolète, droits manquants…
 const RPO_MIN: Record<string, number> = { daily: 18 * 60, continuous: 1 / 60 }
@@ -91,7 +91,7 @@ export function simulateDisasterRecovery(config: SimConfig): SimResult {
     {
       label: `Données perdues ≤ ${MAX_RPO} min (RPO)`,
       ok: rpo <= MAX_RPO,
-      detail: data === 'daily' ? 'la dernière copie date de la nuit : 18 h d’écritures perdues' : 'la réplication continue n’a qu’une seconde de retard',
+      detail: data === 'daily' ? 'le dernier backup date de la nuit : 18 h d’écritures perdues' : 'la réplication continue n’a qu’une seconde de replication lag',
     },
     { label: `Coût ≤ ${MAX_COST} % d’une seule région`, ok: s.cost <= MAX_COST, detail: `${s.cost} %` },
   ]
@@ -103,15 +103,15 @@ function drInsight(strategy: string, data: string, drills: string, pass: boolean
   if (pass)
     return 'Ça tient ! Une copie réduite de la production tourne déjà à Francfort et reçoit les données en continu. Quand Paris disparaît, on l’agrandit et on y bascule le trafic en quelques minutes, avec une procédure répétée à chaque exercice.'
   if (strategy === 'active')
-    return 'L’actif-actif ne perd presque rien et bascule instantanément, mais tu paies deux régions complètes en permanence : au-delà du budget. Un standby tiède suffit pour un RTO de 15 min.'
+    return 'L’active-active ne perd presque rien et bascule instantanément, mais tu paies deux régions complètes en permanence : au-delà du budget. Un warm standby suffit pour un RTO de 15 min.'
   if (strategy === 'backup')
-    return 'Tout reconstruire à partir des sauvegardes prend des heures : créer l’infrastructure, restaurer la base, vérifier. C’est la stratégie la moins chère, pour les systèmes qui peuvent attendre.'
+    return 'Tout reconstruire à partir des backups prend des heures : créer l’infrastructure, restaurer la base, vérifier. C’est la stratégie la moins chère, pour les systèmes qui peuvent attendre.'
   if (strategy === 'pilot')
-    return 'La veilleuse garde les données à jour, mais les serveurs d’application sont éteints : les démarrer et les dimensionner prend des dizaines de minutes. Garde une petite copie qui tourne déjà.'
+    return 'Le pilot light garde les données à jour, mais les serveurs d’application sont éteints : les démarrer et les dimensionner prend des dizaines de minutes. Garde une petite copie qui tourne déjà.'
   if (data === 'daily')
-    return 'Les serveurs de secours sont prêts, mais la base vient de la sauvegarde de la nuit : toutes les écritures de la journée sont perdues. Réplique les données en continu.'
+    return 'Les serveurs de secours sont prêts, mais la base vient du backup de la nuit : toutes les écritures de la journée sont perdues. Réplique les données en continu.'
   if (drills === 'never')
-    return 'Sur le papier, la bascule prend 8 minutes. Mais personne ne l’a jamais faite : le script référence un serveur supprimé, un droit manque, et il faut deux heures pour s’en sortir. Une reprise qu’on n’a pas testée ne marche pas.'
+    return 'Sur le papier, le failover prend 8 minutes. Mais personne ne l’a jamais faite : le script référence un serveur supprimé, un droit manque, et il faut deux heures pour s’en sortir. Une reprise qu’on n’a pas testée ne marche pas.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -134,10 +134,10 @@ export const drNodes = [
   { id: 'users', shape: 'laptop' as const, at: [-10, 0] as [number, number] },
   { id: 'dns', shape: 'slab' as const, at: [-3, 0] as [number, number], icon: Globe, title: 'DNS' },
   { id: 'app-a', shape: 'block' as const, at: [3, -5] as [number, number], icon: Server, title: 'App', subtitle: 'Paris' },
-  { id: 'db-a', shape: 'cylinder' as const, at: [9, -5] as [number, number], icon: Database, title: 'Base', subtitle: 'Paris' },
+  { id: 'db-a', shape: 'cylinder' as const, at: [9, -5] as [number, number], icon: Database, title: 'Database (base)', subtitle: 'Paris' },
   { id: 'app-b', shape: 'block' as const, at: [3, 5] as [number, number], icon: Server, title: 'App', subtitle: 'Francfort' },
-  { id: 'db-b', shape: 'cylinder' as const, at: [9, 5] as [number, number], icon: Database, title: 'Base', subtitle: 'Francfort' },
-  { id: 'bk', shape: 'slab' as const, at: [15, 0] as [number, number], icon: Archive, title: 'Sauvegardes' },
+  { id: 'db-b', shape: 'cylinder' as const, at: [9, 5] as [number, number], icon: Database, title: 'Database (base)', subtitle: 'Francfort' },
+  { id: 'bk', shape: 'slab' as const, at: [15, 0] as [number, number], icon: Archive, title: 'Backups (sauvegardes)' },
 ]
 
 export const disasterRecovery: SandboxScenario = {
@@ -145,8 +145,8 @@ export const disasterRecovery: SandboxScenario = {
   title: 'Construis-le : la région qui disparaît',
   situation: [
     'Ta boutique tourne dans la région **Paris**. À la **minute 8**, la région entière devient inaccessible ; elle ne reviendra pas de la journée.',
-    'Le contrat avec tes clients impose un **RTO de 15 min** et un **RPO d’une minute**. Le budget accepte **+50 %** par rapport à une seule région.',
-    'Les durées et les coûts de chaque stratégie sont des hypothèses de l’exercice. Choisis la stratégie de reprise à **Francfort**, la façon de copier les données, et si l’équipe s’entraîne.',
+    'Le contrat avec tes clients impose un **RTO** (objectif de temps de reprise) **de 15 min** et un **RPO** (objectif de point de reprise) **d’une minute**. Le budget accepte **+50 %** par rapport à une seule région.',
+    'Les durées et les coûts de chaque stratégie sont des hypothèses de l’exercice. Choisis la stratégie de **disaster recovery** (reprise après sinistre) à **Francfort**, la façon de copier les données, et si l’équipe s’entraîne.',
   ],
   goal: `RTO ≤ ${MAX_RTO} min, RPO ≤ ${MAX_RPO} min, coût ≤ ${MAX_COST} %.`,
   fixedNodes: drNodes,
@@ -159,10 +159,10 @@ export const disasterRecovery: SandboxScenario = {
       label: 'Stratégie de reprise',
       default: 'backup',
       options: [
-        { value: 'backup', label: 'Sauvegarde et restauration', hint: 'Rien ne tourne à Francfort ; on reconstruit tout.' },
-        { value: 'pilot', label: 'Veilleuse', hint: 'La base est copiée, les serveurs sont éteints.' },
-        { value: 'warm', label: 'Standby tiède', hint: 'Une copie réduite tourne déjà.' },
-        { value: 'active', label: 'Actif-actif', hint: 'Les deux régions servent les clients.' },
+        { value: 'backup', label: 'Backup and restore (sauvegarde et restauration)', hint: 'Rien ne tourne à Francfort ; on reconstruit tout.' },
+        { value: 'pilot', label: 'Pilot light (veilleuse)', hint: 'La base est copiée, les serveurs sont éteints.' },
+        { value: 'warm', label: 'Warm standby (standby tiède)', hint: 'Une copie réduite tourne déjà.' },
+        { value: 'active', label: 'Active-active (actif-actif)', hint: 'Les deux régions servent les clients.' },
       ],
     },
     {
@@ -170,13 +170,13 @@ export const disasterRecovery: SandboxScenario = {
       label: 'Copie des données',
       default: 'daily',
       options: [
-        { value: 'daily', label: 'Sauvegarde chaque nuit' },
+        { value: 'daily', label: 'Backup chaque nuit' },
         { value: 'continuous', label: 'Réplication continue', hint: 'Asynchrone, environ une seconde de retard.' },
       ],
     },
     {
       id: 'drills',
-      label: 'Exercices de reprise',
+      label: 'DR drills (exercices de reprise)',
       default: 'never',
       options: [
         { value: 'never', label: 'Jamais', hint: 'La procédure est écrite dans le wiki.' },

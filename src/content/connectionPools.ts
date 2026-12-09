@@ -19,7 +19,7 @@ export const connectionPools: Lesson = {
   id: 'connection-pools',
   chapter: 'Performance',
   chapterIndex: 14,
-  title: 'Les pools de connexions',
+  title: 'Les connection pools',
   summary: 'Réutiliser les connexions à la base, en ouvrir juste assez, et les partager entre toutes les instances.',
   minutes: 12,
   level: 'Intermédiaire',
@@ -35,7 +35,7 @@ export const connectionPools: Lesson = {
       title: 'Une connexion à chaque requête',
       badge: 'PROBLÈME',
       body: [
-        'À chaque requête, l’application ouvre une connexion à la base, envoie sa requête SQL, puis la ferme. Ouvrir, c’est une connexion TCP, souvent une négociation TLS, puis l’authentification.',
+        'À chaque requête, l’application ouvre une connexion à la base, envoie sa requête SQL, puis la ferme. Ouvrir, c’est une connexion TCP, souvent un **handshake** (poignée de main) TLS, puis l’authentification.',
         'Côté PostgreSQL, c’est encore plus lourd : chaque connexion est servie par **un processus serveur dédié**, que la base démarre à la connexion et arrête à la déconnexion.',
       ],
       show: direct,
@@ -46,8 +46,8 @@ export const connectionPools: Lesson = {
       title: 'Garder les connexions ouvertes',
       badge: 'CONCEPT',
       body: [
-        'Un **pool de connexions** ouvre quelques connexions au démarrage et les garde. Une requête en **emprunte** une, s’en sert, puis la **rend** au lieu de la fermer.',
-        'Plus de poignée de main à chaque requête. C’est ce que font HikariCP en Java, le pool de SQLAlchemy en Python, ou celui de `node-postgres`.',
+        'Un **connection pool** (pool de connexions) ouvre quelques connexions au démarrage et les garde. Une requête en **emprunte** une, s’en sert, puis la **rend** au lieu de la fermer.',
+        'Plus de handshake à chaque requête. C’est ce que font HikariCP en Java, le pool de SQLAlchemy en Python, ou celui de `node-postgres`.',
       ],
       show: direct,
       states: Object.fromEntries(APPS.map((a) => [a, { badge: 'pool de 20' }])),
@@ -98,7 +98,7 @@ export const connectionPools: Lesson = {
       badge: 'CONCEPT',
       body: [
         '**PgBouncer** se place devant PostgreSQL. Les instances s’y connectent comme à la base, et lui garde un petit nombre de vraies connexions serveur. Trois modes : **session** (une connexion serveur par client, tant qu’il est connecté), **transaction** (le temps d’une transaction), **statement** (le temps d’une requête).',
-        'Par défaut, PgBouncer accepte 100 clients (`max_client_conn`, qu’on relève au besoin) et ouvre au plus 20 connexions serveur par couple utilisateur/base (`default_pool_size`). En mode transaction, ces 20 connexions suffisent pour des centaines de clients. Le prix : les fonctions liées à la session ne marchent plus (`SET`, `LISTEN`, verrous consultatifs de session, `PREPARE` en SQL).',
+        'Par défaut, PgBouncer accepte 100 clients (`max_client_conn`, qu’on relève au besoin) et ouvre au plus 20 connexions serveur par couple utilisateur/base (`default_pool_size`). En mode transaction, ces 20 connexions suffisent pour des centaines de clients. Le prix : les fonctions liées à la session ne marchent plus (`SET`, `LISTEN`, **advisory locks** (verrous consultatifs) de session, `PREPARE` en SQL).',
       ],
       show: pooled,
       states: { bouncer: { badge: '20 connexions serveur', status: 'ok' }, db: { badge: '20 / 100', status: 'ok' } },
@@ -134,13 +134,13 @@ export const connectionPools: Lesson = {
       short: 'Fiche',
       title: 'Fiche entretien',
       badge: 'À RETENIR',
-      body: ['L’essentiel sur les pools de connexions.'],
+      body: ['L’essentiel sur les connection pools.'],
       cheatsheet: {
-        title: 'Les pools de connexions',
+        title: 'Les connection pools',
         sections: [
           {
             heading: 'Pourquoi',
-            items: ['Ouvrir une connexion : TCP, TLS, authentification.', 'PostgreSQL : un processus par connexion.', 'Le pool prête et reprend des connexions ouvertes.'],
+            items: ['Ouvrir une connexion : TCP, TLS, authentification.', 'PostgreSQL : un processus par connexion.', 'Le connection pool (pool de connexions) prête et reprend des connexions ouvertes.'],
           },
           {
             heading: 'Combien',
@@ -148,7 +148,7 @@ export const connectionPools: Lesson = {
           },
           {
             heading: 'PgBouncer',
-            items: ['Modes session, transaction, statement.', 'Transaction : peu de connexions serveur pour beaucoup de clients.', 'Perd `SET`, `LISTEN`, verrous de session.'],
+            items: ['Modes session, transaction, statement.', 'Transaction : peu de connexions serveur pour beaucoup de clients.', 'Perd `SET`, `LISTEN`, advisory locks (verrous consultatifs) de session.'],
           },
           {
             heading: 'Pièges',

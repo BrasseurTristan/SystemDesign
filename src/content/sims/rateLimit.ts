@@ -82,7 +82,7 @@ export function simulateRateLimit(config: SimConfig): SimResult {
     botBlocked += demand[CLIENTS] - passed[CLIENTS] * share
 
     const badges: SimFrame['badges'] = {}
-    if (placed) badges.gate = { text: algo === 'bucket' ? 'seau 20 · 10/s' : algo === 'window' ? '10 / s' : '500 / s au total', status: 'ok' }
+    if (placed) badges.gate = { text: algo === 'bucket' ? 'bucket 20 · 10/s' : algo === 'window' ? '10 / s' : '500 / s au total', status: 'ok' }
     frames.push({
       t,
       load: { api: load },
@@ -126,13 +126,13 @@ export function simulateRateLimit(config: SimConfig): SimResult {
 
 function rateInsight(algo: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Chaque client a son propre seau : un chargement de page (15 requêtes d’un coup) passe grâce à la réserve de 20 jetons, tandis que le script est ramené à 10 requêtes/s.'
+    return 'Ça tient ! Chaque client a son propre token bucket : un chargement de page (15 requêtes d’un coup) passe grâce à la réserve de 20 jetons, tandis que le script est ramené à 10 requêtes/s.'
   if (algo === 'none')
-    return 'Sans limiteur, le script buggé envoie 1 000 requêtes/s : l’API sature et tombe pour tout le monde. Place un limiteur devant.'
+    return 'Sans rate limiter, le script buggé envoie 1 000 requêtes/s : l’API sature et tombe pour tout le monde. Place un rate limiter devant.'
   if (algo === 'global')
     return 'Une limite globale protège l’API… mais le script consomme 80 % du quota : les clients normaux sont refusés avec lui. Il faut une limite par client.'
   if (algo === 'window')
-    return 'La limite par client arrête le script, mais un chargement de page envoie 15 requêtes d’un coup : la fenêtre de 10 par seconde en refuse 5 à chaque page. Il faut tolérer de courtes rafales.'
+    return 'La limite par client arrête le script, mais un chargement de page envoie 15 requêtes d’un coup : la fixed window de 10 par seconde en refuse 5 à chaque page. Il faut tolérer de courtes rafales.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -155,7 +155,7 @@ export const rateLimit: SandboxScenario = {
   situation: [
     'Ton API encaisse **500 req/s**. **50 clients** l’utilisent normalement : chaque page envoie **15 requêtes d’un coup**, une page toutes les 3 s.',
     'À t = 4 s, le script d’un partenaire part en boucle : **1 000 requêtes/s**.',
-    'Place un limiteur devant l’API et choisis son algorithme.',
+    'Place un **rate limiter** (limiteur) devant l’API et choisis son algorithme.',
   ],
   goal: 'API ≤ 100 %, clients normaux refusés ≤ 1 %, script bloqué ≥ 95 %.',
   fixedNodes: [
@@ -165,16 +165,16 @@ export const rateLimit: SandboxScenario = {
   ],
   labels: [{ id: 'l-users', node: 'users', text: '50 clients', icon: Laptop, dy: 88 }],
   slots: [{ id: 'gate', at: [0, 2], accepts: ['limiter'] }],
-  pieces: [{ id: 'limiter', name: 'Limiteur', icon: Gauge, color: 'stone', shape: 'block', count: 1, title: 'Limiteur' }],
+  pieces: [{ id: 'limiter', name: 'Rate limiter', icon: Gauge, color: 'stone', shape: 'block', count: 1, title: 'Rate limiter (limiteur)' }],
   settings: [
     {
       id: 'algo',
-      label: 'Algorithme du limiteur',
+      label: 'Algorithme du rate limiter',
       default: 'global',
       options: [
         { value: 'global', label: '500 req/s au total', hint: 'Une seule limite pour tout le monde.' },
-        { value: 'window', label: '10 req/s par client', hint: 'Compteur remis à zéro chaque seconde.' },
-        { value: 'bucket', label: 'Seau à jetons par client', hint: '20 jetons, +10 par seconde.' },
+        { value: 'window', label: '10 req/s par client', hint: 'Fixed window : compteur remis à zéro chaque seconde.' },
+        { value: 'bucket', label: 'Token bucket par client', hint: 'Seau à jetons : 20 jetons, +10 par seconde.' },
       ],
     },
   ],

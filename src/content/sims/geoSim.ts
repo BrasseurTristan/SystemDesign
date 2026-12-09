@@ -78,7 +78,7 @@ export const geoNodes = [
   { id: 'phone', shape: 'laptop' as const, at: [-8, 2] as [number, number] },
   { id: 'api', shape: 'block' as const, at: [-2, 2] as [number, number], icon: Server, title: 'API' },
   { id: 'db', shape: 'cylinder' as const, at: [5, 2] as [number, number], icon: Database, title: 'Restaurants', subtitle: '5 M', height: 1.7, size: 1.1 },
-  { id: 'geo', shape: 'slab' as const, at: [5, -5] as [number, number], icon: Grid3x3, title: 'Index géo', subtitle: 'geohash', size: 1.1 },
+  { id: 'geo', shape: 'slab' as const, at: [5, -5] as [number, number], icon: Grid3x3, title: 'Geo index (index géo)', subtitle: 'geohash', size: 1.1 },
 ]
 
 export const geoSim: SandboxScenario = {

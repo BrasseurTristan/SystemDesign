@@ -121,7 +121,7 @@ export const tail: SandboxScenario = {
   id: 'tail',
   title: 'Construis-le : la recherche qui interroge 100 serveurs',
   situation: [
-    'Une recherche interroge **100 serveurs d’index** en parallèle et attend leurs réponses. Chaque serveur répond en quelques millisecondes, mais **1 fois sur 100**, il marque une pause d’une seconde (ramasse-miettes, disque, voisin bruyant…).',
+    'Une recherche interroge **100 serveurs d’index** en parallèle et attend leurs réponses. Chaque serveur répond en quelques millisecondes, mais **1 fois sur 100**, il marque une pause d’une seconde : garbage collector (ramasse-miettes), disque, noisy neighbor (voisin bruyant)…',
     'Chaque serveur a une copie sur une autre machine. Dans l’exercice, le p95 d’un serveur est de **10 ms**.',
     'Choisis si la recherche attend tout le monde, et si elle relance les requêtes.',
   ],
@@ -147,7 +147,7 @@ export const tail: SandboxScenario = {
       options: [
         { value: 'none', label: 'Jamais' },
         { value: 'always', label: 'Toujours, en double', hint: 'Chaque requête part vers les deux copies.' },
-        { value: 'p95', label: 'Après le p95', hint: 'Si pas de réponse en 10 ms, on demande à l’autre copie.' },
+        { value: 'p95', label: 'Après le p95', hint: 'Une hedged request (requête relancée) : si pas de réponse en 10 ms, on demande à l’autre copie.' },
       ],
     },
   ],

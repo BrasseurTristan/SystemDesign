@@ -25,8 +25,8 @@ export function simulateFlow(config: SimConfig): SimResult {
     const restarting = t >= RESTART_AT && t < RESTART_AT + 1
     const lost = loses && t >= RESTART_AT ? 48000 : 0
     const badges: SimFrame['badges'] = {}
-    badges.proc = stream ? { text: eventTime ? 'fenêtres sur l’heure du clic' : 'fenêtres sur l’heure d’arrivée', status: eventTime ? 'ok' : 'warn' } : { text: 'calcul toutes les heures', status: 'warn' }
-    if (t >= RESTART_AT && t < RESTART_AT + 2.5) badges.proc = loses ? { text: 'redémarre : compteurs à zéro', status: 'hot' } : { text: 'redémarre depuis le point de contrôle', status: 'ok' }
+    badges.proc = stream ? { text: eventTime ? 'windows sur l’event time' : 'windows sur le processing time', status: eventTime ? 'ok' : 'warn' } : { text: 'batch toutes les heures', status: 'warn' }
+    if (t >= RESTART_AT && t < RESTART_AT + 2.5) badges.proc = loses ? { text: 'redémarre : compteurs à zéro', status: 'hot' } : { text: 'redémarre depuis le checkpoint', status: 'ok' }
     badges.dash = stream ? { text: `à jour · ${fresh} s`, status: 'ok' } : { text: 'données d’il y a 1 h', status: 'hot' }
     if (k % 16 >= 4 && k % 16 < 8) badges.phones = { text: 'clics du tunnel : 2 min de retard', status: eventTime ? 'ok' : 'warn' }
     frames.push({
@@ -47,9 +47,9 @@ export function simulateFlow(config: SimConfig): SimResult {
   }
 
   const checks = [
-    { label: `Tableau de bord à jour en ≤ ${MAX_FRESH} s`, ok: fresh <= MAX_FRESH, detail: stream ? 'chaque clic est compté à son arrivée' : 'calcul horaire : jusqu’à 1 h de retard' },
+    { label: `Tableau de bord à jour en ≤ ${MAX_FRESH} s`, ok: fresh <= MAX_FRESH, detail: stream ? 'chaque clic est compté à son arrivée' : 'batch horaire : jusqu’à 1 h de retard' },
     { label: `Comptes justes à ${MAX_ERR} % près`, ok: err <= MAX_ERR, detail: eventTime ? 'les clics en retard rejoignent leur vraie minute' : '4,2 % des clics comptés dans la mauvaise minute' },
-    { label: 'Aucun clic perdu au redémarrage', ok: !loses, detail: loses ? '48 000 clics perdus avec les compteurs en mémoire' : stream ? 'état restauré depuis le dernier point de contrôle' : 'le calcul horaire relit le journal' },
+    { label: 'Aucun clic perdu au redémarrage', ok: !loses, detail: loses ? '48 000 clics perdus avec les compteurs en mémoire' : stream ? 'state restauré depuis le dernier checkpoint' : 'le batch horaire relit le log' },
   ]
   const pass = checks.every((c) => c.ok)
   return { duration: DURATION, frames, events, checks, pass, insight: flowInsight(mode, time, state, pass) }
@@ -57,13 +57,13 @@ export function simulateFlow(config: SimConfig): SimResult {
 
 function flowInsight(mode: string, time: string, state: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Chaque clic est compté en continu, dans la minute où il a eu lieu ; un filigrane attend les retardataires avant de clore une fenêtre. Et les compteurs sont sauvegardés régulièrement avec la position dans le journal : un redémarrage reprend exactement où il en était.'
+    return 'Ça tient ! Chaque clic est compté en continu, dans la minute où il a eu lieu ; un watermark attend les retardataires avant de clore une window. Et les compteurs sont sauvegardés régulièrement avec l’offset dans le log : un redémarrage reprend exactement où il en était.'
   if (mode === 'batch')
-    return 'Un calcul toutes les heures donne des chiffres justes… avec une heure de retard. Pour un tableau de bord en direct et la détection de fraude, il faut traiter les clics en flux, à leur arrivée.'
+    return 'Un batch toutes les heures donne des chiffres justes… avec une heure de retard. Pour un tableau de bord en direct et la détection de fraude, il faut du stream processing : traiter les clics à leur arrivée.'
   if (time === 'processing')
-    return 'Les clics faits dans un tunnel arrivent deux minutes plus tard et sont comptés dans la minute de leur arrivée : les annonceurs sont mal facturés. Range chaque clic selon l’heure où il a eu lieu, et attends les retardataires avec un filigrane.'
+    return 'Les clics faits dans un tunnel arrivent deux minutes plus tard et sont comptés dans la minute de leur arrivée : les annonceurs sont mal facturés. Range chaque clic selon l’heure où il a eu lieu (event time), et attends les retardataires avec un watermark.'
   if (state === 'memory')
-    return 'Les compteurs vivent en mémoire : au redémarrage, ils repartent de zéro alors que le journal a avancé. Sauvegarde régulièrement l’état avec la position dans le journal (points de contrôle).'
+    return 'Les compteurs vivent en mémoire : au redémarrage, ils repartent de zéro alors que le log a avancé. Sauvegarde régulièrement le state avec l’offset dans le log (checkpoints).'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -76,9 +76,9 @@ const edges = (config: SimConfig): IsoEdge[] => [
 
 export const flowNodes = [
   { id: 'phones', shape: 'laptop' as const, at: [-11, 2] as [number, number] },
-  { id: 'log', shape: 'slab' as const, at: [-4, 2] as [number, number], icon: ScrollText, title: 'Journal' },
-  { id: 'proc', shape: 'block' as const, at: [3, 2] as [number, number], icon: Cpu, title: 'Traitement' },
-  { id: 'store', shape: 'cylinder' as const, at: [3, -5] as [number, number], icon: Save, title: 'Points de contrôle', size: 0.8, height: 0.9 },
+  { id: 'log', shape: 'slab' as const, at: [-4, 2] as [number, number], icon: ScrollText, title: 'Event log (journal)' },
+  { id: 'proc', shape: 'block' as const, at: [3, 2] as [number, number], icon: Cpu, title: 'Stream processor (traitement)' },
+  { id: 'store', shape: 'cylinder' as const, at: [3, -5] as [number, number], icon: Save, title: 'Checkpoints (points de contrôle)', size: 0.8, height: 0.9 },
   { id: 'dash', shape: 'slab' as const, at: [10, 2] as [number, number], icon: LayoutDashboard, title: 'Tableau de bord' },
 ]
 
@@ -103,8 +103,8 @@ export const flowSim: SandboxScenario = {
       label: 'Calcul',
       default: 'batch',
       options: [
-        { value: 'batch', label: 'Toutes les heures' },
-        { value: 'stream', label: 'En flux, à chaque clic' },
+        { value: 'batch', label: 'Batch processing (traitement par lots), toutes les heures' },
+        { value: 'stream', label: 'Stream processing (traitement de flux), à chaque clic' },
       ],
     },
     {
@@ -112,8 +112,8 @@ export const flowSim: SandboxScenario = {
       label: 'Ranger un clic selon',
       default: 'processing',
       options: [
-        { value: 'processing', label: 'L’heure de son arrivée' },
-        { value: 'event', label: 'L’heure du clic, avec filigrane', hint: 'On attend les retardataires avant de clore une minute.' },
+        { value: 'processing', label: 'Processing time (heure d’arrivée)' },
+        { value: 'event', label: 'Event time (heure du clic), avec watermark (filigrane)', hint: 'On attend les retardataires avant de clore une minute.' },
       ],
     },
     {
@@ -122,7 +122,7 @@ export const flowSim: SandboxScenario = {
       default: 'memory',
       options: [
         { value: 'memory', label: 'En mémoire' },
-        { value: 'checkpoint', label: 'Points de contrôle réguliers', hint: 'L’état et la position dans le journal, sauvegardés ensemble.' },
+        { value: 'checkpoint', label: 'Checkpoints (points de contrôle) réguliers', hint: 'Le state (état) et l’offset dans l’event log, sauvegardés ensemble.' },
       ],
     },
   ],

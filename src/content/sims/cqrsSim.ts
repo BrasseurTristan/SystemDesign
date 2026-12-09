@@ -25,9 +25,9 @@ export function simulateCqrs(config: SimConfig): SimResult {
   let k = 0
   for (let t = 0; t < DURATION - 1e-9; t += DT) {
     const badges: SimFrame['badges'] = {}
-    if (!split) badges.db = { text: 'écritures + 6 jointures', status: 'hot' }
+    if (!split) badges.db = { text: 'écritures + 6 joins', status: 'hot' }
     else {
-      badges.store = { text: audit ? 'journal d’événements' : 'état courant', status: audit ? 'ok' : 'warn' }
+      badges.store = { text: audit ? 'event log' : 'état courant', status: audit ? 'ok' : 'warn' }
       badges.proj = update === 'sync' ? { text: 'dans la transaction', status: 'hot' } : { text: `en retard de ${lagMs} ms`, status: 'ok' }
     }
     frames.push({
@@ -51,7 +51,7 @@ export function simulateCqrs(config: SimConfig): SimResult {
   }
 
   const checks = [
-    { label: `Tableau de bord ≤ ${MAX_READ} ms`, ok: readMs <= MAX_READ, detail: split ? `${readMs} ms : la vue est déjà calculée` : `${readMs} ms : 6 jointures à chaque affichage` },
+    { label: `Tableau de bord ≤ ${MAX_READ} ms`, ok: readMs <= MAX_READ, detail: split ? `${readMs} ms : la vue est déjà calculée` : `${readMs} ms : 6 joins à chaque affichage` },
     { label: 'Historique complet pour l’audit', ok: audit, detail: audit ? 'chaque changement est un événement conservé' : 'seul l’état actuel est gardé : le passé est écrasé' },
     { label: `Écriture ≤ ${MAX_WRITE} ms`, ok: writeMs <= MAX_WRITE, detail: split && update === 'sync' ? `${writeMs} ms : 4 vues mises à jour dans la transaction` : `${writeMs} ms` },
   ]
@@ -61,13 +61,13 @@ export function simulateCqrs(config: SimConfig): SimResult {
 
 function cqrsInsight(model: string, storage: string, update: string, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Les écritures ajoutent des événements à un journal, rapide et complet pour l’audit. Des projections construisent en arrière-plan les vues dont le tableau de bord a besoin : 200 ms de retard ici, mais une lecture instantanée.'
+    return 'Ça tient ! Les écritures ajoutent des événements à un event log, rapide et complet pour l’audit. Des projections construisent en arrière-plan les vues dont le tableau de bord a besoin : 200 ms de retard ici, mais une lecture instantanée.'
   if (model === 'crud')
-    return 'Une seule table sert à la fois aux écritures et aux tableaux de bord : chaque affichage refait 6 jointures sur des millions de lignes. Sépare le modèle d’écriture des vues de lecture.'
+    return 'Une seule table sert à la fois aux écritures et aux tableaux de bord : chaque affichage refait 6 joins sur des millions de lignes. Sépare le write model du read model.'
   if (storage === 'state')
-    return 'On ne garde que le solde actuel : impossible de dire à l’auditeur comment on y est arrivé. Enregistre chaque changement comme un événement, et déduis l’état du journal.'
+    return 'On ne garde que le solde actuel : impossible de dire à l’auditeur comment on y est arrivé. Enregistre chaque changement comme un événement, et déduis l’état de l’event log.'
   if (update === 'sync')
-    return 'Mettre à jour les 4 vues dans la même transaction que l’écriture rend chaque écriture 7 fois plus lente. Les projections peuvent suivre le journal en arrière-plan.'
+    return 'Mettre à jour les 4 vues dans la même transaction que l’écriture rend chaque écriture 7 fois plus lente. Les projections peuvent suivre l’event log en arrière-plan.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -90,10 +90,10 @@ export const cqrsNodes = [
   { id: 'users', shape: 'laptop' as const, at: [-12, -4] as [number, number] },
   { id: 'dash', shape: 'laptop' as const, at: [-12, 7] as [number, number] },
   { id: 'api', shape: 'block' as const, at: [-5, 2] as [number, number], icon: Server, title: 'API' },
-  { id: 'db', shape: 'cylinder' as const, at: [3, 2] as [number, number], icon: Database, title: 'Base', subtitle: 'un seul modèle', size: 1.2 },
-  { id: 'store', shape: 'cylinder' as const, at: [3, -4] as [number, number], icon: ScrollText, title: 'Écritures' },
+  { id: 'db', shape: 'cylinder' as const, at: [3, 2] as [number, number], icon: Database, title: 'Database (base)', subtitle: 'un seul modèle', size: 1.2 },
+  { id: 'store', shape: 'cylinder' as const, at: [3, -4] as [number, number], icon: ScrollText, title: 'Write model (écritures)' },
   { id: 'proj', shape: 'block' as const, at: [9, 2] as [number, number], icon: Cog, title: 'Projections', size: 0.8, height: 0.7 },
-  { id: 'read', shape: 'cylinder' as const, at: [3, 8] as [number, number], icon: LayoutDashboard, title: 'Vues de lecture' },
+  { id: 'read', shape: 'cylinder' as const, at: [3, 8] as [number, number], icon: LayoutDashboard, title: 'Read model (vues de lecture)' },
 ]
 
 export const cqrsSim: SandboxScenario = {
@@ -119,7 +119,7 @@ export const cqrsSim: SandboxScenario = {
       default: 'crud',
       options: [
         { value: 'crud', label: 'Un seul modèle pour tout' },
-        { value: 'cqrs', label: 'Écriture et lecture séparées (CQRS)' },
+        { value: 'cqrs', label: 'Write model et read model séparés (CQRS)', hint: 'Un modèle d’écriture et un modèle de lecture distincts.' },
       ],
     },
     {
@@ -128,7 +128,7 @@ export const cqrsSim: SandboxScenario = {
       default: 'state',
       options: [
         { value: 'state', label: 'L’état actuel (le solde)' },
-        { value: 'events', label: 'Chaque événement (event sourcing)' },
+        { value: 'events', label: 'Chaque événement (event sourcing)', hint: 'Un event log (journal d’événements) en ajout seul.' },
       ],
     },
     {
@@ -137,7 +137,7 @@ export const cqrsSim: SandboxScenario = {
       default: 'sync',
       options: [
         { value: 'sync', label: 'Dans la transaction d’écriture' },
-        { value: 'async', label: 'En arrière-plan', hint: 'Les vues suivent le journal.' },
+        { value: 'async', label: 'En arrière-plan', hint: 'Les vues suivent l’event log.' },
       ],
     },
   ],

@@ -14,16 +14,16 @@ export const estimations: Lesson = {
   id: 'estimations',
   chapter: 'Fondamentaux',
   chapterIndex: 1,
-  title: 'Estimations au dos de l’enveloppe',
-  summary: 'Transformer des utilisateurs en requêtes, stockage et bande passante, en deux minutes et sans calculatrice.',
+  title: 'Back-of-the-envelope estimation',
+  summary: 'Transformer des utilisateurs en requêtes, stockage et bande passante, en deux minutes et sans calculatrice : la back-of-the-envelope estimation (estimation au dos de l’enveloppe).',
   minutes: 10,
   level: 'Débutant',
   scene: {
     nodes: [
       { id: 'users', shape: 'laptop', at: [-6, 3] },
       { id: 'app', shape: 'block', at: [0, 3], icon: Server, title: 'App' },
-      { id: 'db', shape: 'cylinder', at: [6, 3], icon: Database, title: 'BDD' },
-      { id: 'objects', shape: 'cylinder', at: [6, -3.5], icon: HardDrive, title: 'Stockage', subtitle: 'photos' },
+      { id: 'db', shape: 'cylinder', at: [6, 3], icon: Database, title: 'Database (base)' },
+      { id: 'objects', shape: 'cylinder', at: [6, -3.5], icon: HardDrive, title: 'Object storage (stockage objet)', subtitle: 'photos' },
       { id: 'cdn', shape: 'block', at: [-6, -3.5], icon: Radio, title: 'CDN', size: 1, height: 1 },
     ],
     edges: [
@@ -36,7 +36,7 @@ export const estimations: Lesson = {
     labels: [{ id: 'l-users', node: 'users', text: '10 M utilisateurs / jour', icon: Laptop, dy: 92 }],
   },
   objectives: [
-    { text: 'Passer d’utilisateurs par jour à des requêtes par seconde', atStep: 2 },
+    { text: 'Passer d’utilisateurs par jour à des requests per second (requêtes par seconde)', atStep: 2 },
     { text: 'Dimensionner pour le pic, pas pour la moyenne', atStep: 3 },
     { text: 'Estimer le stockage et la bande passante', atStep: 6 },
     { text: 'Connaître les ordres de grandeur de latence', atStep: 7 },
@@ -56,12 +56,12 @@ export const estimations: Lesson = {
     },
     {
       short: 'Req/s',
-      title: 'Des utilisateurs aux requêtes par seconde',
+      title: 'Des utilisateurs aux requests per second',
       badge: 'CONCEPT',
       body: [
-        'Hypothèse : **10 millions d’utilisateurs actifs par jour** (DAU), chacun fait environ **20 requêtes** (ouvrir l’app, faire défiler, liker).',
+        'Hypothèse : **10 millions de daily active users** (DAU, utilisateurs actifs par jour), chacun fait environ **20 requêtes** (ouvrir l’app, faire défiler, liker).',
         '10 M × 20 = 200 M requêtes par jour. Une journée compte 86 400 secondes : arrondis à **100 000** pour calculer de tête.',
-        '200 M ÷ 100 000 = **2 000 requêtes/s** en moyenne (le calcul exact donne 2 300 : même ordre de grandeur).',
+        '200 M ÷ 100 000 = **2 000 requests per second** (requêtes par seconde, req/s) en moyenne (le calcul exact donne 2 300 : même ordre de grandeur).',
       ],
       show: base,
       labels: [{ id: 'l-calc', node: 'app', text: '10 M × 20 ÷ 100 000 ≈ 2 000 req/s', tone: 'code', dy: 95 }],
@@ -96,7 +96,7 @@ export const estimations: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Sur un réseau social, on **regarde** beaucoup plus qu’on ne **publie** : supposons un ratio de **100 lectures pour 1 écriture** (une hypothèse à valider avec les vraies données).',
-        'Sur 6 000 req/s au pic, cela fait ~60 écritures/s seulement. La base encaisse facilement les écritures ; ce sont les **lectures** qu’il faudra soulager (cache, répliques).',
+        'Sur 6 000 req/s au pic, cela fait ~60 écritures/s seulement. La base encaisse facilement les écritures ; ce sont les **lectures** qu’il faudra soulager (cache, **replicas** ou répliques).',
         'Ce ratio oriente tout le reste de la conception : un système qui lit beaucoup et un système qui écrit beaucoup ne se construisent pas pareil.',
       ],
       show: withDb,
@@ -114,7 +114,7 @@ export const estimations: Lesson = {
       body: [
         'Les **métadonnées** (légende, auteur, date) pèsent ~1 Ko. Avec ~5 M publications par jour : **5 Go/jour**, moins de 2 To par an. Une base classique s’en sort.',
         'Les **photos** changent l’échelle : 1 M photos par jour × 500 Ko = **500 Go/jour**, soit ~**180 To par an**, et le triple avec les copies de sécurité.',
-        'Conclusion : les photos ne vont pas dans la base, mais dans un **stockage objet** (type S3), et la base ne garde que leur adresse.',
+        'Conclusion : les photos ne vont pas dans la base, mais dans un **object storage** (stockage objet, type S3), et la base ne garde que leur adresse.',
       ],
       show: [...withDb, 'objects', 'e-app-objects'],
       labels: [
@@ -134,7 +134,7 @@ export const estimations: Lesson = {
       body: [
         'Chaque utilisateur voit ~50 photos par jour. 10 M × 50 × 500 Ko = **250 To servis par jour**.',
         '250 To ÷ 100 000 s ≈ **2,5 Go/s en moyenne**, soit **20 Gbit/s**, et le triple au pic. Aucun serveur d’application ne sert ça seul, et la facture de trafic depuis une seule région serait énorme.',
-        'D’où le **CDN** : des serveurs proches des utilisateurs gardent les photos en cache et les servent à la place de l’origine.',
+        'D’où le **CDN** : des serveurs proches des utilisateurs gardent les photos en cache et les servent à la place de l’**origin** (origine).',
       ],
       show: all,
       states: { cdn: { badge: '20 Gbit/s', status: 'ok' } },
@@ -162,7 +162,7 @@ export const estimations: Lesson = {
     },
     {
       short: 'Quiz 1',
-      title: 'À toi : les requêtes par seconde',
+      title: 'À toi : les requests per second',
       badge: 'QUIZ',
       body: ['Calcule de tête, avec 1 jour ≈ 100 000 s.'],
       show: base,
@@ -183,7 +183,7 @@ export const estimations: Lesson = {
         question: 'Les utilisateurs envoient **2 M de photos par jour**, de **500 Ko** en moyenne. Quel stockage faut-il prévoir pour **un an** (sans les copies) ?',
         choices: ['≈ 36 To', '≈ 365 To', '≈ 3,6 Po', '≈ 1 To'],
         answer: 1,
-        explanation: '2 M × 500 Ko = 1 To par jour, donc **~365 To par an**. Avec 3 copies pour la durabilité, on approche le pétaoctet : c’est un stockage objet, pas une base de données.',
+        explanation: '2 M × 500 Ko = 1 To par jour, donc **~365 To par an**. Avec 3 copies pour la durabilité, on approche le pétaoctet : c’est un object storage, pas une base de données.',
       },
     },
     {
@@ -192,12 +192,12 @@ export const estimations: Lesson = {
       badge: 'À RETENIR',
       body: ['Les chiffres et la méthode à dérouler en début d’entretien.'],
       cheatsheet: {
-        title: 'Estimations au dos de l’enveloppe',
+        title: 'Back-of-the-envelope estimation',
         sections: [
           {
             heading: 'La méthode',
             items: [
-              'Poser les hypothèses à voix haute : **DAU**, actions par utilisateur, taille d’un objet.',
+              'Poser les hypothèses à voix haute : **DAU** (daily active users), actions par utilisateur, taille d’un objet.',
               '**Req/s moyen** = DAU × actions ÷ 100 000.',
               '**Pic** = moyenne × 2 à 3 (plus pour un événement).',
               'Séparer **lectures** et **écritures** : le ratio oriente l’architecture.',
@@ -223,8 +223,8 @@ export const estimations: Lesson = {
           {
             heading: 'Ce qu’on en déduit',
             items: [
-              'Beaucoup de lectures → **cache**, **répliques**.',
-              'Gros fichiers → **stockage objet** + **CDN**.',
+              'Beaucoup de lectures → **cache**, **replicas** (répliques).',
+              'Gros fichiers → **object storage** (stockage objet) + **CDN**.',
               'Données > 1 machine → **sharding**.',
             ],
           },
