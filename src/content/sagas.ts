@@ -182,5 +182,66 @@ export const sagas: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : une saga qui échoue, puis se compense',
+      badge: 'PRATIQUE',
+      body: ['Tu vérifies l’idempotency key de l’API du labo, puis tu joues à la main, dans PostgreSQL, une saga de commande dont la livraison échoue.'],
+      practice: {
+        goal: 'Voir un retry sans doublon grâce à l’idempotency key, puis une commande à moitié faite (débitée, stock réservé, pas de livraison) remise d’aplomb par des compensating transactions qu’on peut rejouer sans risque.',
+        needs: ['labo'],
+        minutes: 20,
+        steps: [
+          { text: 'Démarre le labo.', code: 'cd lab\ndocker compose up -d --build --wait' },
+          {
+            text: 'Le retry du paiement : envoie deux fois le même paiement avec la même idempotency key, puis deux fois sans clé, et compte les paiements.',
+            code: `for i in 1 2; do curl -s -X POST "localhost:8089/payments" -H "Content-Type: application/json" -H "Idempotency-Key: commande-812" -d '{"amount": 4990}'; echo; done
+for i in 1 2; do curl -s -X POST "localhost:8089/payments" -H "Content-Type: application/json" -d '{"amount": 4990}'; echo; done
+curl -s "localhost:8089/payments/count"; echo`,
+          },
+          {
+            text: 'Crée les tables de trois services : paiement, stock, livraison. En vrai, chacune vivrait dans sa propre base ; ici, chaque instruction sera une local transaction, validée seule. La livraison ne dessert que trois villes.',
+            code: `docker compose exec -T db psql -U lab <<'SQL'
+CREATE TABLE debits (commande text PRIMARY KEY, montant int NOT NULL, rembourse boolean NOT NULL DEFAULT false);
+CREATE TABLE stock (article text PRIMARY KEY, dispo int NOT NULL);
+CREATE TABLE reservations (commande text PRIMARY KEY, article text NOT NULL, liberee boolean NOT NULL DEFAULT false);
+CREATE TABLE livraisons (commande text PRIMARY KEY, ville text NOT NULL CHECK (ville IN ('Paris', 'Lyon', 'Lille')));
+INSERT INTO stock VALUES ('lampe', 5);
+SQL`,
+          },
+          {
+            text: 'Déroule la saga : débiter, réserver, planifier la livraison… à Brest.',
+            code: `docker compose exec -T db psql -U lab <<'SQL'
+INSERT INTO debits VALUES ('c812', 4990);
+WITH r AS (INSERT INTO reservations VALUES ('c812', 'lampe') RETURNING article)
+  UPDATE stock SET dispo = dispo - 1 FROM r WHERE stock.article = r.article;
+INSERT INTO livraisons VALUES ('c812', 'Brest');
+SQL`,
+          },
+          {
+            text: 'Regarde l’état de la commande : les deux premières étapes sont validées, la troisième n’existe pas. Garde cette commande, tu la relanceras.',
+            code: 'docker compose exec db psql -U lab -c "SELECT d.commande, d.montant, d.rembourse, s.dispo AS lampes_dispo, l.ville AS livraison FROM debits d CROSS JOIN stock s LEFT JOIN livraisons l USING (commande);"',
+          },
+          {
+            text: 'Exécute les compensating transactions **en sens inverse** : libérer la lampe, puis rembourser. Chacune ne s’applique que si elle n’a pas déjà été faite. Lance ce bloc **deux fois** (comme un retry), puis relance la commande de l’étape précédente.',
+            code: `docker compose exec -T db psql -U lab <<'SQL'
+WITH r AS (UPDATE reservations SET liberee = true WHERE commande = 'c812' AND NOT liberee RETURNING article)
+  UPDATE stock SET dispo = dispo + 1 FROM r WHERE stock.article = r.article;
+UPDATE debits SET rembourse = true WHERE commande = 'c812' AND NOT rembourse;
+SQL`,
+          },
+        ],
+        check: [
+          'Avec la même idempotency key, les deux réponses portent **le même `id`**, la seconde avec `"replayed":true` ; sans clé, deux `id` différents. Sur un labo neuf, `payments/count` affiche **3** paiements pour 4 envois.',
+          'La saga s’arrête sur `violates check constraint "livraisons_ville_check"`, après `INSERT 0 1` et `UPDATE 1` : la commande est débitée (`rembourse = f`), le stock est passé de 5 à **4**, et la livraison est vide.',
+          'Le premier passage des compensations affiche `UPDATE 1` deux fois, le second `UPDATE 0` deux fois. À la fin : `rembourse = t` et **5** lampes, pas 6.',
+        ],
+        more: [
+          'Retire `AND NOT liberee` de la première compensation et rejoue-la deux fois : combien de lampes en stock ?',
+          'Essaie le two-phase commit : `docker compose exec db psql -U lab -c "BEGIN; PREPARE TRANSACTION \'t1\';"`. Que répond PostgreSQL, et quel réglage faudrait-il changer ?',
+          'Ajoute une table `outbox` et écris le débit et l’événement « paiement accepté » dans une même transaction, puis termine-la par `ROLLBACK` : que reste-t-il dans les deux tables ?',
+        ],
+      },
+    },
   ],
 }

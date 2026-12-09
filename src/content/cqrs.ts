@@ -186,5 +186,78 @@ export const cqrs: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : un read model dans PostgreSQL',
+      badge: 'PRATIQUE',
+      body: ['Tu remplis un log d’événements de 2 millions d’achats, tu chronomètres le tableau de bord, puis tu lui donnes un read model et tu observes son retard.'],
+      practice: {
+        goal: 'Voir la même query passer de plusieurs centaines de millisecondes à quelques millisecondes grâce à un read model, constater que ce read model a du retard sur le write model, et calculer un état passé en rejouant les événements.',
+        needs: ['labo'],
+        minutes: 20,
+        steps: [
+          { text: 'Démarre le labo.', code: 'cd lab\ndocker compose up -d --build --wait' },
+          {
+            text: 'Crée le write model : un append-only log d’opérations, sans autre index que la clé, rempli de 2 millions d’achats répartis sur 1 000 comptes et 700 jours (une dizaine de secondes).',
+            code: `docker compose exec -T db psql -U lab <<'SQL'
+CREATE TABLE operations (id bigserial PRIMARY KEY, compte int NOT NULL, type text NOT NULL, categorie text NOT NULL, montant int NOT NULL, at timestamptz NOT NULL);
+INSERT INTO operations (compte, type, categorie, montant, at)
+SELECT 1 + i % 1000, 'achat', (ARRAY['courses', 'loisirs', 'transport', 'logement', 'santé'])[1 + (i / 1000) % 5],
+       100 + (i * 7919::bigint) % 9900, timestamptz '2025-01-01' + (i / 7 % 700) * interval '1 day'
+FROM generate_series(1, 2000000) AS i;
+SQL`,
+          },
+          {
+            text: 'Le tableau de bord du compte 42, calculé sur le write model : dépenses par catégorie et par mois depuis septembre 2026. Note le `Time`.',
+            code: `docker compose exec -T db psql -U lab <<'SQL'
+\\timing on
+SELECT categorie, to_char(date_trunc('month', at), 'YYYY-MM') AS mois, sum(montant) / 100 AS euros
+FROM operations WHERE compte = 42 AND at >= '2026-09-01' GROUP BY 1, 2 ORDER BY 2, 1;
+SQL`,
+          },
+          {
+            text: 'Construis le read model : une denormalized view déjà agrégée par compte, catégorie et mois (ici une materialized view), indexée pour cet écran. Puis relis le même tableau de bord.',
+            code: `docker compose exec -T db psql -U lab <<'SQL'
+\\timing on
+CREATE MATERIALIZED VIEW depenses_par_mois AS
+  SELECT compte, categorie, to_char(date_trunc('month', at), 'YYYY-MM') AS mois, sum(montant) AS centimes
+  FROM operations WHERE type = 'achat' GROUP BY 1, 2, 3;
+CREATE INDEX ON depenses_par_mois (compte, mois);
+SELECT categorie, mois, centimes / 100 AS euros FROM depenses_par_mois WHERE compte = 42 AND mois >= '2026-09' ORDER BY 2, 1;
+SQL`,
+          },
+          {
+            text: 'Une command : le compte 42 achète pour 120 € de courses le 15 novembre 2026. Compare aussitôt le read model et le write model.',
+            code: `docker compose exec -T db psql -U lab <<'SQL'
+INSERT INTO operations (compte, type, categorie, montant, at) VALUES (42, 'achat', 'courses', 12000, '2026-11-15');
+SELECT centimes / 100 AS read_model FROM depenses_par_mois WHERE compte = 42 AND categorie = 'courses' AND mois = '2026-11';
+SELECT sum(montant) / 100 AS write_model FROM operations WHERE compte = 42 AND categorie = 'courses' AND at >= '2026-11-01' AND at < '2026-12-01';
+SQL`,
+          },
+          {
+            text: 'Fais tourner la projection, ici en recalculant toute la vue, puis relis le read model.',
+            code: `docker compose exec -T db psql -U lab <<'SQL'
+\\timing on
+REFRESH MATERIALIZED VIEW depenses_par_mois;
+SELECT centimes / 100 AS read_model FROM depenses_par_mois WHERE compte = 42 AND categorie = 'courses' AND mois = '2026-11';
+SQL`,
+          },
+          {
+            text: 'Le time travel : combien le compte 42 avait-il dépensé au 31 décembre 2025 ? Il suffit de rejouer les événements jusqu’à cette date.',
+            code: `docker compose exec db psql -U lab -c "SELECT sum(montant) / 100 AS euros FROM operations WHERE compte = 42 AND at < '2026-01-01';"`,
+          },
+        ],
+        check: [
+          'Sur le write model, le tableau de bord (15 lignes) prend **plusieurs centaines de millisecondes** (de 200 à 400 ms observées).',
+          'Sur le read model, les mêmes 15 lignes arrivent en **quelques millisecondes** (2 à 3 ms observées), environ 100 fois plus vite.',
+          'Juste après l’achat, le read model affiche encore **712** € de courses en novembre, le write model **832** € : l’eventual consistency.',
+          'Après le `REFRESH` (quelques secondes pour 2 millions d’événements), le read model affiche **832** €. Au 31 décembre 2025, le compte 42 avait dépensé **53 918** €.',
+        ],
+        more: [
+          'Le `REFRESH` recalcule tout. Écris plutôt une projection incrémentale : une table `depenses_par_mois_v2` mise à jour par `INSERT … ON CONFLICT … DO UPDATE` à chaque nouvel achat.',
+          'Crée une deuxième projection, « dépenses par jour de la semaine », sans toucher aux événements : combien de temps prend sa construction ?',
+        ],
+      },
+    },
   ],
 }

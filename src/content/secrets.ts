@@ -181,5 +181,53 @@ export const secrets: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : hash lent et envelope encryption',
+      badge: 'PRATIQUE',
+      body: ['Tu compares la vitesse de SHA-256 et de bcrypt dans PostgreSQL, puis tu chiffres un fichier par enveloppe avec openssl.'],
+      practice: {
+        goal: 'Tu vas mesurer qu’un hash bcrypt coûte des centaines de milliers de fois plus cher qu’un SHA-256, voir le salt changer le hash, et constater qu’un fichier chiffré reste illisible sans passer par la master key.',
+        needs: ['labo', 'openssl'],
+        minutes: 20,
+        steps: [
+          {
+            text: 'Démarre le labo et active l’extension `pgcrypto` de PostgreSQL : elle fournit `digest` (SHA-256) et `crypt` (bcrypt).',
+            code: 'cd lab\ndocker compose up -d --build --wait\ndocker compose exec db psql -U lab -c "CREATE EXTENSION IF NOT EXISTS pgcrypto;"',
+          },
+          {
+            text: 'Mesure le coût d’un hash : **100 000** SHA-256, puis seulement **10** bcrypt de coût 12. Note les deux lignes `Time`.',
+            code: `docker compose exec db psql -U lab -c "\\timing on" -c "SELECT count(digest('motdepasse' || i, 'sha256')) FROM generate_series(1, 100000) i;" -c "SELECT count(crypt('motdepasse' || i, gen_salt('bf', 12))) FROM generate_series(1, 10) i;"`,
+          },
+          {
+            text: 'Hache deux fois le même mot de passe. SHA-256 sans salt donne deux fois le même résultat ; bcrypt tire un salt neuf à chaque appel (`gen_salt`) et le range dans le hash, après `$2a$12$`.',
+            code: `docker compose exec db psql -U lab -c "SELECT encode(digest('motdepasse123', 'sha256'), 'hex') AS sha256, crypt('motdepasse123', gen_salt('bf', 12)) AS bcrypt FROM generate_series(1, 2);"`,
+          },
+          {
+            text: 'Stocke un compte, puis vérifie une connexion : `crypt(mot_de_passe, hash)` relit le salt et le coût dans le hash stocké, et doit redonner exactement ce hash.',
+            code: `docker compose exec db psql -U lab -c "CREATE TABLE users (email text PRIMARY KEY, pw_hash text);" -c "INSERT INTO users VALUES ('alice@example.com', crypt('motdepasse123', gen_salt('bf', 12)));" -c "SELECT pw_hash = crypt('motdepasse123', pw_hash) AS bon, pw_hash = crypt('motdepasse124', pw_hash) AS faux FROM users;"`,
+          },
+          {
+            text: 'Passe à l’envelope encryption, dans un dossier de travail. `master.key` joue le rôle de la master key du KMS. Tu chiffres le fichier avec une data key, tu chiffres la data key avec la master key, puis tu effaces les versions en clair.',
+            code: 'mkdir -p /tmp/enveloppe && cd /tmp/enveloppe\nopenssl rand -hex 32 > master.key\nopenssl rand -hex 32 > data.key\nprintf "id,email\\n1,alice@example.com\\n" > clients.csv\nopenssl enc -aes-256-cbc -pbkdf2 -in clients.csv -out clients.csv.enc -pass file:data.key\nopenssl enc -aes-256-cbc -pbkdf2 -in data.key -out data.key.enc -pass file:master.key\nrm data.key clients.csv\nls\nhead -c 32 clients.csv.enc | xxd',
+          },
+          {
+            text: 'Relis le fichier comme le ferait l’application : d’abord « demander au KMS » de déchiffrer la data key, puis déchiffrer les données avec elle. Essaie enfin la master key directement sur le fichier.',
+            code: 'openssl enc -d -aes-256-cbc -pbkdf2 -in data.key.enc -pass file:master.key -out data.key\nopenssl enc -d -aes-256-cbc -pbkdf2 -in clients.csv.enc -pass file:data.key\nopenssl enc -d -aes-256-cbc -pbkdf2 -in clients.csv.enc -pass file:master.key',
+          },
+        ],
+        check: [
+          '100 000 SHA-256 prennent moins de 0,2 s (de 70 à 130 ms selon la machine), alors que 10 bcrypt de coût 12 prennent de 2 à 3 s : chaque hash bcrypt coûte plus de 100 000 fois plus cher.',
+          'Les deux SHA-256 sont identiques (`75216c44…`), les deux bcrypt sont différents alors que le mot de passe est le même.',
+          'La vérification renvoie `bon = t` et `faux = f`.',
+          'Il ne reste que `clients.csv.enc`, `data.key.enc` et `master.key` ; le fichier chiffré commence par `Salted__` puis des octets illisibles. Avec la data key déchiffrée, tu retrouves `alice@example.com` ; avec la master key seule, openssl répond `bad decrypt` et n’affiche que des octets illisibles.',
+        ],
+        more: [
+          'Fais une key rotation de la master key : crée `master2.key` et rechiffre seulement `data.key.enc`. Combien d’octets as-tu rechiffrés, comparé au fichier de données ?',
+          'Relance la mesure avec `gen_salt(\'bf\', 10)` puis `14` : de combien le temps change-t-il à chaque cran de coût ?',
+          'Supprime la table quand tu as fini : `docker compose exec db psql -U lab -c "DROP TABLE users;"`.',
+        ],
+      },
+    },
   ],
 }

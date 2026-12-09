@@ -254,5 +254,56 @@ export const webCrawler: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : un crawler poli',
+      badge: 'PRATIQUE',
+      body: [
+        'Tu lis un vrai robots.txt, puis tu crawles l’API du labo, protégée par un rate limiting (limitation de débit), d’abord en rafale, puis avec une pause entre deux pages. Enfin, tu montes une URL frontier et un test « déjà vu » dans Redis, et tu repères deux URL qui renvoient la même page.',
+      ],
+      practice: {
+        goal: 'Tu vois le site répondre `429` au crawler pressé et tout accepter du crawler qui fait une pause. Tu vois aussi la frontier sortir l’URL la plus prioritaire, et deux URL différentes donner le même fingerprint.',
+        needs: ['labo', 'curl'],
+        minutes: 15,
+        steps: [
+          {
+            text: 'Démarre le labo avec un rate limiting de 5 requêtes par seconde et une rafale de 10 : il joue un site qui se protège.',
+            code: 'cd lab\nRATE_LIMIT=5 RATE_BURST=10 docker compose up -d --build --wait',
+          },
+          {
+            text: 'Lis le début d’un vrai robots.txt, celui de Google. Repère les groupes `User-agent`, puis les règles `Disallow` et `Allow`.',
+            code: 'curl -s "https://www.google.com/robots.txt" | head -6',
+          },
+          {
+            text: 'Le crawler pressé : 40 pages du même site, sans pause. Compte les codes HTTP reçus.',
+            code: 'for i in $(seq 1 40); do curl -s -o /dev/null -w "%{http_code}\\n" "localhost:8089/items/$i"; done | sort | uniq -c',
+          },
+          {
+            text: 'Le crawler poli : 40 autres pages, avec une pause de 0,25 s entre deux requêtes, soit 4 par seconde, sous la limite du site.',
+            code: 'for i in $(seq 41 80); do sleep 0.25; curl -s -o /dev/null -w "%{http_code}\\n" "localhost:8089/items/$i"; done | sort | uniq -c',
+          },
+          {
+            text: 'L’URL frontier et le test « déjà vu », comme dans le System Design Primer : `links_to_crawl` est un sorted set (le score le plus bas sort en premier), `crawled_links` un ensemble. Ajoute trois liens, sors le plus prioritaire, puis marque deux fois la même URL comme visitée.',
+            code: 'docker compose exec cache redis-cli ZADD links_to_crawl 1 "/items/7" 5 "/items/3" 2 "/items/9"\ndocker compose exec cache redis-cli ZPOPMIN links_to_crawl\ndocker compose exec cache redis-cli SADD crawled_links "/items/42"\ndocker compose exec cache redis-cli SADD crawled_links "/items/42"',
+          },
+          {
+            text: 'Deux URL différentes, une même page ? Calcule le fingerprint SHA-256 du contenu de trois URL (sous Linux, remplace `shasum -a 256` par `sha256sum`).',
+            code: 'for u in "/items/42" "/items/0042" "/items/43"; do curl -s "localhost:8089$u" | shasum -a 256; done',
+          },
+          { text: 'Remets l’API dans ses réglages par défaut.', code: 'docker compose up -d --wait api' },
+        ],
+        check: [
+          'Le robots.txt de Google contient `User-agent: *`, `Disallow: /search` et `Allow: /search/about` : la règle la plus longue gagne, donc `/search/about` est permis et `/search?q=…` interdit.',
+          'Le crawler pressé reçoit une dizaine de `200` (la rafale), puis des `429` : 12 et 28 sur la machine de test.',
+          'Le crawler poli reçoit 40 `200`, en un peu plus de 10 secondes.',
+          '`ZPOPMIN` sort `/items/7` (score 1) ; le premier `SADD` répond `(integer) 1`, le second `(integer) 0` : l’URL est déjà vue.',
+          '`/items/42` et `/items/0042` donnent le même SHA-256, `/items/43` un autre : le test sur l’URL laisse passer le doublon, la signature du contenu l’attrape.',
+        ],
+        more: [
+          'Le `429` porte un en-tête `Retry-After` : affiche-le avec `curl -si`, et fais attendre ton crawler ce temps-là avant de reprendre.',
+          'Écris une boucle qui vide `links_to_crawl` avec `ZPOPMIN`, télécharge chaque page avec une pause, et saute celles déjà présentes dans `crawled_links`.',
+        ],
+      },
+    },
   ],
 }

@@ -165,5 +165,49 @@ export const videoStreaming: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : fabriquer et servir du HLS',
+      badge: 'PRATIQUE',
+      body: ['Tu fabriques avec ffmpeg une vidéo HLS en deux qualités, tu la sers avec un simple nginx, puis tu télécharges un segment à travers une connexion bridée comme celle du train.'],
+      practice: {
+        goal: 'Tu vas lire un manifest et ses segments de 6 s, puis mesurer qu’à 1 Mb/s un segment 1080p met bien plus de 6 s à arriver alors qu’un segment 360p arrive à temps : c’est ce calcul que fait le lecteur pour l’adaptive bitrate.',
+        needs: ['ffmpeg', 'Docker', 'curl'],
+        minutes: 20,
+        steps: [
+          {
+            text: 'Prépare un dossier de travail et une fonction `ffmpeg` qui lance ffmpeg dans Docker.',
+            code: 'mkdir -p /tmp/hls && cd /tmp/hls\nffmpeg() { docker run --rm -v "$PWD":/w -w /w jrottenberg/ffmpeg -hide_banner -loglevel error "$@"; }',
+          },
+          {
+            text: 'Fabrique un **bitrate ladder** de deux barreaux à partir d’une mire d’une minute (le bruit ajouté empêche l’encodeur de tricher) : 360p à 400 kb/s et 1080p à 6 Mb/s, en segments HLS de 6 s. `-g 60 -sc_threshold 0` place une keyframe toutes les 2 s, aux mêmes instants dans les deux qualités. Compte environ 1 min.',
+            code: 'ffmpeg -y -f lavfi -i testsrc2=size=1920x1080:rate=30 -t 60 -filter_complex "[0:v]noise=alls=30:allf=t,split=2[a][b];[a]scale=-2:360[v0];[b]scale=-2:1080[v1]" -map "[v0]" -map "[v1]" -c:v libx264 -preset veryfast -g 60 -sc_threshold 0 -b:v:0 400k -maxrate:v:0 400k -bufsize:v:0 800k -b:v:1 6M -maxrate:v:1 6M -bufsize:v:1 12M -f hls -hls_time 6 -hls_playlist_type vod -hls_segment_filename "v%v/seg%03d.ts" -master_pl_name master.m3u8 -var_stream_map "v:0 v:1" "v%v/index.m3u8"',
+          },
+          {
+            text: 'Lis les manifests : le master liste les qualités avec leur débit (`BANDWIDTH`) et leur définition ; chaque qualité a sa propre liste de segments. Compare la taille d’un même segment dans les deux qualités.',
+            code: 'cat master.m3u8\nhead -12 v0/index.m3u8\nls v0 v1\nls -l v0/seg001.ts v1/seg001.ts',
+          },
+          {
+            text: 'Sers le dossier avec un nginx tout simple, comme une origin : ce ne sont que des fichiers statiques en HTTP.',
+            code: 'docker run -d --name hls -p 8090:80 -v "$PWD":/usr/share/nginx/html:ro nginx:alpine\ncurl -s "localhost:8090/master.m3u8"',
+          },
+          {
+            text: 'Joue le lecteur dans le train : télécharge le segment 1 de chaque qualité en bridant curl à 125 Kio/s, soit environ **1 Mb/s**. Un segment dure 6 s de vidéo : s’il met plus de 6 s à arriver, la lecture finira par s’arrêter.',
+            code: 'for q in v0 v1; do curl -s --limit-rate 125K -o /dev/null -w "$q : %{size_download} octets en %{time_total} s\\n" "localhost:8090/$q/seg001.ts"; done',
+          },
+          { text: 'Fais le ménage quand tu as fini.', code: 'docker rm -f hls' },
+        ],
+        check: [
+          '`master.m3u8` annonce deux qualités : `RESOLUTION=640x360` vers `BANDWIDTH=450000` environ, et `RESOLUTION=1920x1080` vers 6 300 000 environ.',
+          'Chaque qualité compte 10 segments (`seg000.ts` à `seg009.ts`) de `#EXTINF:6.000000`.',
+          'Le segment 360p pèse environ 320 Ko et arrive en moins de 2 s ; le segment 1080p pèse environ 4,5 Mo et met environ 35 s. À 1 Mb/s, le lecteur doit donc choisir 360p.',
+        ],
+        more: [
+          'Ajoute un barreau 720p à 3 Mb/s (`split=3`, `-var_stream_map "v:0 v:1 v:2"`) : quel est le débit le plus bas qui lui permet de suivre ?',
+          'Ouvre `http://localhost:8090/master.m3u8` dans Safari, qui lit le HLS nativement, et observe les requêtes dans l’onglet Réseau de ses outils de développement.',
+          'Regarde les en-têtes que nginx renvoie pour un segment (`curl -sI`) : lesquels un CDN utiliserait-il pour le garder en cache ?',
+        ],
+      },
+    },
   ],
 }

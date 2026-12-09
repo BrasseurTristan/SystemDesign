@@ -205,5 +205,49 @@ export const sqlNosql: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : mêmes données, deux bases',
+      badge: 'PRATIQUE',
+      body: ['Tu ranges des comptes et des produits dans PostgreSQL et dans Redis, puis tu compares ce que chacune garantit, ce qu’elle sait chercher et ce qu’elle lit par seconde.'],
+      practice: {
+        goal: 'Tu vois PostgreSQL annuler un virement entier qui violerait une contrainte, là où Redis laisse un solde devenir négatif. Tu vois aussi qu’une question par critère tient en une ligne de SQL mais oblige à parcourir toutes les clés d’un key-value store, alors que les deux bases lisent par clé en moins d’une milliseconde.',
+        needs: ['labo'],
+        minutes: 20,
+        steps: [
+          { text: 'Démarre le labo.', code: 'cd lab\ndocker compose up -d --build --wait' },
+          {
+            text: 'Dans PostgreSQL, crée deux comptes avec une contrainte : un solde n’est jamais négatif. Puis tente un virement de 500 alors qu’Alice n’a que 100. Les deux `UPDATE` sont dans la même transaction.',
+            code: `docker compose exec -T db psql -U lab <<'SQL'\nCREATE TABLE accounts (name text PRIMARY KEY, balance int NOT NULL CHECK (balance >= 0));\nINSERT INTO accounts VALUES ('alice', 100), ('bob', 0);\nBEGIN;\nUPDATE accounts SET balance = balance + 500 WHERE name = 'bob';\nUPDATE accounts SET balance = balance - 500 WHERE name = 'alice';\nCOMMIT;\nSELECT * FROM accounts;\nSQL`,
+          },
+          {
+            text: 'Fais le même virement dans Redis, le key-value store du labo : ni schéma, ni contrainte.',
+            code: 'docker compose exec cache redis-cli SET compte:alice 100\ndocker compose exec cache redis-cli SET compte:bob 0\ndocker compose exec cache redis-cli INCRBY compte:bob 500\ndocker compose exec cache redis-cli DECRBY compte:alice 500\ndocker compose exec cache redis-cli MGET compte:alice compte:bob',
+          },
+          {
+            text: 'Copie les 10 000 produits dans Redis, une clé par produit (`item:42` → son prix), avec un petit script Lua exécuté par le serveur.',
+            code: `docker compose exec cache redis-cli EVAL "for i = 1, 10000 do redis.call('SET', 'item:' .. i, 1000 + i) end return 10000" 0\ndocker compose exec cache redis-cli GET item:42`,
+          },
+          {
+            text: 'Pose une question par critère : combien de produits coûtent moins de 1 100 centimes ? En SQL, une ligne. Dans Redis, aucune commande ne filtre sur la valeur : il faudrait lister toutes les clés, puis lire chacune.',
+            code: 'docker compose exec db psql -U lab -c "SELECT count(*) FROM items WHERE price < 1100"\ndocker compose exec cache redis-cli --scan --pattern "item:*" | wc -l',
+          },
+          {
+            text: 'Compare enfin la lecture par clé, le point fort du key-value store. `redis-benchmark` lit une clé en boucle ; `pgbench -S` lit des lignes au hasard par clé primaire, dans des tables de test qu’il crée avec `-i`.',
+            code: 'docker compose exec cache redis-benchmark -q -t get -n 100000 -c 10\ndocker compose exec db pgbench -i -q -U lab lab\ndocker compose exec db pgbench -S -c 10 -T 10 -U lab lab',
+          },
+        ],
+        check: [
+          'PostgreSQL affiche `violates check constraint "accounts_balance_check"`, puis `ROLLBACK` : Bob n’a pas reçu les 500, Alice a toujours 100. Le premier `UPDATE` a été annulé avec le second (atomicity).',
+          'Redis accepte tout : `MGET` rend `-400` pour Alice et `500` pour Bob.',
+          'SQL répond `99` en une requête ; côté Redis, `wc -l` compte `10000` clés à parcourir pour obtenir la même réponse.',
+          'Les deux bases lisent par clé à plusieurs dizaines de milliers de requêtes par seconde, avec une latence moyenne sous la milliseconde (`latency average` d’environ 0,1 ms pour pgbench). La vitesse ne les départage pas : ce sont les garanties et les requêtes possibles.',
+        ],
+        more: [
+          'Dans Redis, entoure les deux commandes du virement de `MULTI` et `EXEC`. Le solde négatif devient-il impossible pour autant ?',
+          'Range un produit comme document JSON dans une colonne `jsonb` de PostgreSQL, avec des champs différents d’un produit à l’autre, et cherche-le par l’un de ses champs.',
+        ],
+      },
+    },
   ],
 }

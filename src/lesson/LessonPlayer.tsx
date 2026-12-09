@@ -11,6 +11,7 @@ import { StepMenu } from './StepMenu'
 import { Rich } from './Rich'
 import { Quiz } from '../exercises/Quiz'
 import { CheatSheet } from '../exercises/CheatSheet'
+import { PracticeSheet } from '../exercises/PracticeSheet'
 import { Sandbox } from '../exercises/sandbox/Sandbox'
 import type { Lesson, Step } from './types'
 
@@ -64,7 +65,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
   }, [go, index, step.sandbox])
 
   const last = index === lesson.steps.length - 1
-  const isScene = !step.sandbox && !step.cheatsheet
+  const isScene = !step.sandbox && !step.cheatsheet && !step.practice
 
   return (
     <div className="relative h-full overflow-hidden bg-paper print:h-auto print:overflow-visible">
@@ -111,6 +112,11 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
       {step.sandbox && (
         <div className="absolute inset-x-4 bottom-4 top-[4.75rem]">
           <Sandbox scenario={step.sandbox} />
+        </div>
+      )}
+      {step.practice && (
+        <div className="absolute inset-0 pt-16">
+          <PracticeSheet title={step.title} practice={step.practice} />
         </div>
       )}
       {step.cheatsheet && (

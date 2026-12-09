@@ -171,5 +171,53 @@ export const httpVersions: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : compter les connexions de HTTP/1.1 et HTTP/2',
+      badge: 'PRATIQUE',
+      body: ['Tu envoies dix requêtes en parallèle vers un vrai site, en HTTP/1.1 puis en HTTP/2, et tu comptes les connexions ouvertes. Puis tu repères HTTP/3 et la compression.'],
+      practice: {
+        goal: 'Voir HTTP/1.1 ouvrir une connexion par requête parallèle, et HTTP/2 tout faire passer par une seule grâce au multiplexing. Puis voir le navigateur passer en HTTP/3, et Brotli diviser une page par huit.',
+        needs: ['curl', 'navigateur'],
+        minutes: 15,
+        steps: [
+          {
+            text: 'Regarde la négociation : pendant le handshake TLS, `curl` propose `h2` et `http/1.1` (ALPN), et le serveur choisit.',
+            code: 'curl -sv -o /dev/null "https://www.cloudflare.com/" 2>&1 | grep -iE "ALPN|using HTTP"',
+          },
+          {
+            text: 'Dix requêtes en parallèle (`-Z`) en **HTTP/1.1**. `[1-10]` fabrique dix URL ; pour chacune, `curl` affiche la version et le nombre de connexions qu’il a dû ouvrir.',
+            code: 'curl -s -Z --http1.1 "https://www.cloudflare.com/favicon.ico?[1-10]" -w "%{stderr}HTTP/%{http_version} nouvelles connexions : %{num_connects}\\n" > /dev/null',
+          },
+          {
+            text: 'Les mêmes dix requêtes en **HTTP/2**.',
+            code: 'curl -s -Z --http2 "https://www.cloudflare.com/favicon.ico?[1-10]" -w "%{stderr}HTTP/%{http_version} nouvelles connexions : %{num_connects}\\n" > /dev/null',
+          },
+          {
+            text: 'Le serveur annonce aussi HTTP/3 dans l’en-tête `alt-svc`. Le `curl` livré avec macOS ne parle pas QUIC (`curl --version` ne liste pas `HTTP3`) : c’est le navigateur qui va s’en servir.',
+            code: 'curl -sI "https://www.cloudflare.com/" | grep -i alt-svc',
+          },
+          {
+            text: 'Ouvre `https://www.cloudflare.com/` dans Chrome ou Firefox, **recharge la page**, puis tape ceci dans la console des DevTools : le protocole de la page, puis celui de chacune de ses ressources.',
+            code: 'performance.getEntriesByType("navigation")[0].nextHopProtocol\nperformance.getEntriesByType("resource").map((e) => e.nextHopProtocol)',
+          },
+          {
+            text: 'Enfin, la compression : demande la même page sans compression, en gzip puis en Brotli, et compare les octets reçus.',
+            code: 'for e in identity gzip br; do curl -s -o /dev/null -H "Accept-Encoding: $e" -w "$e : %{size_download} octets\\n" "https://www.cloudflare.com/"; done',
+          },
+        ],
+        check: [
+          'Étape 1 : `ALPN: server accepted h2` puis `using HTTP/2`.',
+          'En HTTP/1.1, les dix lignes affichent `nouvelles connexions : 1` : **dix connexions**, donc dix handshakes TCP et TLS.',
+          'En HTTP/2, **une seule** ligne affiche `1`, les neuf autres `0` : les dix requêtes sont passées en flux sur la même connexion.',
+          '`alt-svc: h3=":443"` est présent, et après rechargement la console affiche `"h3"` pour la page et ses ressources (au tout premier chargement, le navigateur ne connaît pas encore `alt-svc` et peut utiliser `h2` ; un réseau qui bloque UDP le fait aussi).',
+          'Lors du test, la page pesait **environ 1,3 Mo** sans compression, **environ 300 Ko** en gzip et **environ 160 Ko** en Brotli.',
+        ],
+        more: [
+          'Dans l’onglet Réseau des DevTools, affiche la colonne « Protocole » et compare deux sites : lesquels servent encore du HTTP/1.1 ?',
+          'Relance les étapes 2 et 3 avec `?[1-50]` et mesure la durée totale avec `time` : l’écart est-il celui que tu attendais ?',
+        ],
+      },
+    },
   ],
 }

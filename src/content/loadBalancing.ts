@@ -326,5 +326,53 @@ export const loadBalancing: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : couper un serveur sous la charge',
+      badge: 'PRATIQUE',
+      body: ['Tu regardes le load balancer nginx du labo répartir les requêtes en round-robin, tu arrêtes une instance en pleine charge, puis tu en ajoutes une quatrième.'],
+      practice: {
+        goal: 'Voir les requêtes tourner sur 3 instances, aucune erreur quand l’une d’elles s’arrête en pleine charge, puis une quatrième instance entrer dans la rotation.',
+        needs: ['labo', 'k6'],
+        minutes: 20,
+        steps: [
+          { text: 'Démarre le labo : nginx (`lb`) devant 3 instances de l’API.', code: 'cd lab\ndocker compose up -d --build --wait' },
+          {
+            text: 'Envoie 9 requêtes et compte qui a répondu : c’est du **round-robin**.',
+            code: 'for i in $(seq 9); do curl -s "localhost:8089/whoami"; echo; done | sort | uniq -c',
+          },
+          {
+            text: 'Dans un premier terminal, lance 50 requêtes par seconde pendant 30 s. Dans un second terminal (aussi dans `lab`), arrête une instance **pendant** que k6 tourne. Puis lis la ligne `http_req_failed` du résumé de k6.',
+            code: '# terminal 1\ndocker compose run --rm -e TARGET=/whoami -e RATE=50 -e DURATION=30s k6 run /scripts/load.js\n# terminal 2, pendant le test\ndocker stop $(docker compose ps -q api | head -1)',
+          },
+          {
+            text: 'Refais le décompte de l’étape 2 : il ne reste que deux instances. nginx fait ici un **health check** passif : une erreur de connexion écarte l’instance pendant 10 s (`max_fails=1 fail_timeout=10s` dans `lab/nginx/nginx.conf`), et `proxy_next_upstream` renvoie la requête ratée vers une autre instance.',
+            code: 'for i in $(seq 9); do curl -s "localhost:8089/whoami"; echo; done | sort | uniq -c',
+          },
+          {
+            text: 'Redémarre l’instance, attends une dizaine de secondes, et refais le décompte : elle est revenue dans la rotation.',
+            code: 'docker compose up -d --wait api\nsleep 10\nfor i in $(seq 9); do curl -s "localhost:8089/whoami"; echo; done | sort | uniq -c',
+          },
+          {
+            text: 'Scale out : passe à 4 instances, puis compte sur 12 requêtes. Ensuite, demande à nginx de relire sa configuration (il ne résout le nom `api` qu’au démarrage) et compte à nouveau.',
+            code: 'docker compose up -d --wait --scale api=4 api\nfor i in $(seq 12); do curl -s "localhost:8089/whoami"; echo; done | sort | uniq -c\ndocker compose exec lb nginx -s reload\nfor i in $(seq 12); do curl -s "localhost:8089/whoami"; echo; done | sort | uniq -c',
+          },
+          {
+            text: 'Reviens à 3 instances.',
+            code: 'docker compose up -d --wait api\ndocker compose exec lb nginx -s reload',
+          },
+        ],
+        check: [
+          'Étape 2 : trois identifiants d’instance, **3 fois chacun**.',
+          'Pendant l’arrêt, k6 affiche `http_req_failed: 0.00%` (environ 1 500 requêtes sur 1 500) : aucun utilisateur n’a vu la panne.',
+          'Après l’arrêt, **deux** identifiants seulement (4 et 5 réponses, ou l’inverse) ; après le redémarrage et 10 s d’attente, de nouveau **trois**.',
+          'Avec 4 instances, le premier décompte ne montre encore que **3** identifiants ; après `nginx -s reload`, **4 identifiants, 3 fois chacun**.',
+        ],
+        more: [
+          'Lance k6 sur `/slow?ms=2000` pendant que tu arrêtes une instance : `http_req_failed` reste-t-il à 0 ? Pourquoi `docker stop` laisse-t-il finir les requêtes en cours (regarde la fin de `lab/api/server.js`) ?',
+          'Arrête deux instances sur trois pendant le test de charge : où se situe la limite ?',
+        ],
+      },
+    },
   ],
 }

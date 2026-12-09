@@ -254,5 +254,54 @@ export const notifications: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : une queue par canal et une DLQ',
+      badge: 'PRATIQUE',
+      body: [
+        'Avec RabbitMQ, tu crées une queue pour les push et une pour les SMS, tu envoies une campagne pendant que le fournisseur SMS est en panne, puis tu fais échouer un SMS jusqu’à la dead letter queue. Redis te sert à écarter un doublon.',
+      ],
+      practice: {
+        goal: 'Tu vois les push partir pendant que les SMS attendent dans leur propre queue, un SMS rejeté revenir marqué comme relivré puis finir dans la DLQ, et une idempotency key refuser la seconde copie d’un événement.',
+        needs: ['labo', 'queue'],
+        minutes: 20,
+        steps: [
+          {
+            text: 'Démarre le labo et RabbitMQ (profil `queue`). RabbitMQ met quelques secondes à s’initialiser après le démarrage de son conteneur : la dernière ligne attend que son interface web réponde.',
+            code: 'cd lab\ndocker compose up -d --build --wait\ndocker compose --profile queue up -d --wait rabbitmq\nuntil curl -s -o /dev/null "localhost:15672"; do sleep 2; done; echo "RabbitMQ est prêt"',
+          },
+          {
+            text: 'Crée les queues. `notif.sms` reçoit deux arguments : un message rejeté sans remise en file part, par l’exchange par défaut (`""`), vers `notif.sms.dlq`.',
+            code: `docker compose exec rabbitmq rabbitmqadmin declare queue --name notif.push --durable true\ndocker compose exec rabbitmq rabbitmqadmin declare queue --name notif.sms.dlq --durable true\ndocker compose exec rabbitmq rabbitmqadmin declare queue --name notif.sms --durable true --arguments '{"x-dead-letter-exchange": "", "x-dead-letter-routing-key": "notif.sms.dlq"}'`,
+          },
+          {
+            text: 'La campagne du soir : 5 événements, chacun sur les deux canaux. Puis compte les messages en attente.',
+            code: 'for i in 1 2 3 4 5; do docker compose exec rabbitmq rabbitmqadmin publish message --routing-key notif.push --payload "evt-${i}:push:u-42"; docker compose exec rabbitmq rabbitmqadmin publish message --routing-key notif.sms --payload "evt-${i}:sms:u-42"; done\ndocker compose exec rabbitmq rabbitmqctl list_queues name messages',
+          },
+          {
+            text: 'Le fournisseur SMS est en panne : personne ne consomme `notif.sms`. Le worker push, lui, vide sa queue (lecture avec accusé de réception, `ack`). Recompte.',
+            code: 'docker compose exec rabbitmq rabbitmqadmin get messages --queue notif.push --count 5 --ack-mode ack_requeue_false\ndocker compose exec rabbitmq rabbitmqctl list_queues name messages',
+          },
+          {
+            text: 'Un worker SMS essaie quand même : le fournisseur répond `503`, il rejette le message en le remettant en file pour un retry. Au deuxième échec, il le rejette sans remise en file. Regarde la colonne `redelivered`, puis recompte.',
+            code: 'docker compose exec rabbitmq rabbitmqadmin get messages --queue notif.sms --ack-mode reject_requeue_true\ndocker compose exec rabbitmq rabbitmqadmin get messages --queue notif.sms --ack-mode reject_requeue_false\ndocker compose exec rabbitmq rabbitmqctl list_queues name messages',
+          },
+          {
+            text: 'Le service émetteur republie `evt-9182` après un timeout. Avant l’envoi, le worker enregistre la clé de l’événement, seulement si elle est absente (`NX`), pour 24 heures.',
+            code: 'docker compose exec cache redis-cli SET dedup:evt-9182:push:u-42 1 NX EX 86400\ndocker compose exec cache redis-cli SET dedup:evt-9182:push:u-42 1 NX EX 86400',
+          },
+        ],
+        check: [
+          'Après la campagne : 5 messages dans `notif.push` et 5 dans `notif.sms`.',
+          'Après le worker push : `notif.push 0`, `notif.sms 5`, `notif.sms.dlq 0`. La panne SMS n’a pas retenu les push.',
+          'Les deux lectures SMS renvoient le même `evt-1:sms:u-42`, avec `redelivered` à `false` puis à `true`. Ensuite : `notif.sms 4` et `notif.sms.dlq 1`.',
+          'Le premier `SET … NX` répond `OK`, le second `(nil)` : la copie est ignorée.',
+        ],
+        more: [
+          'Lis le message de la DLQ avec `get messages --queue notif.sms.dlq --ack-mode ack_requeue_true` : son en-tête `x-death` indique la queue d’origine et le nombre de passages.',
+          'Fais un redrive : une fois la panne finie, republie le message de la DLQ dans `notif.sms`, puis vide la DLQ.',
+        ],
+      },
+    },
   ],
 }

@@ -47,6 +47,12 @@ import { webhooksLesson } from './webhooksLesson'
 import { urlShortener } from './urlShortener'
 import { newsFeed } from './newsFeed'
 import { chat } from './chat'
+import { oodHashMap } from './oodHashMap'
+import { oodDeckOfCards } from './oodDeckOfCards'
+import { oodLruCache } from './oodLruCache'
+import { oodParkingLot } from './oodParkingLot'
+import { oodCallCenter } from './oodCallCenter'
+import { oodOnlineChat } from './oodOnlineChat'
 import { pastebin } from './pastebin'
 import { scaleToMillion } from './scaleToMillion'
 import { webCrawler } from './webCrawler'
@@ -94,6 +100,11 @@ const parts: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[
     title: 'Problèmes classiques',
     tagline: 'Chercher du texte, trouver ce qui est proche, compter à grande échelle, manipuler de l’argent.',
     items: [fullTextSearch, proximity, counters, ledgerLesson, payOnce, webhooksLesson],
+  },
+  {
+    title: 'Object-oriented design',
+    tagline: 'Modéliser un problème en classes, comme en entretien : responsabilités, héritage, complexité.',
+    items: [oodHashMap, oodDeckOfCards, oodLruCache, oodParkingLot, oodCallCenter, oodOnlineChat],
   },
   {
     title: 'Études de cas',

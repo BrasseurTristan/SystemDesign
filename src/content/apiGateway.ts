@@ -178,5 +178,51 @@ export const apiGateway: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : la service discovery par le DNS',
+      badge: 'PRATIQUE',
+      body: ['Dans le labo, nginx joue l’API gateway et le DNS interne de Docker joue le service registry. Tu ajoutes des instances, tu en arrêtes une, et tu regardes qui s’en aperçoit.'],
+      practice: {
+        goal: 'Voir le service registry suivre les instances qui apparaissent et disparaissent, alors que l’API gateway garde les adresses lues au démarrage tant qu’on ne la relance pas.',
+        needs: ['labo'],
+        minutes: 15,
+        steps: [
+          {
+            text: 'Démarre le labo et regarde les ports : seule l’API gateway (`lb`) est joignable depuis ta machine ; les instances de l’API n’ont qu’un port interne, `3000/tcp`.',
+            code: 'cd lab\ndocker compose up -d --build --wait\ndocker compose ps --format "{{.Service}}  {{.Ports}}"',
+          },
+          {
+            text: 'Demande au DNS de Docker les adresses du service `api`, depuis le conteneur de l’API gateway.',
+            code: 'docker compose exec lb nslookup api',
+          },
+          {
+            text: 'L’autoscaling en petit : passe à 5 instances. Le DNS les connaît-il ? Et l’API gateway ? Compte les instances qui répondent sur 12 requêtes.',
+            code: 'docker compose up -d --wait --scale api=5\ndocker compose exec lb nslookup api | grep -c "^Name"\nfor i in $(seq 1 12); do curl -s "localhost:8089/whoami"; echo; done | sort | uniq -c',
+          },
+          {
+            text: 'nginx n’a résolu le nom `api` qu’à son démarrage. Relance-le, puis compte de nouveau.',
+            code: 'docker compose restart lb\nfor i in $(seq 1 12); do curl -s "localhost:8089/whoami"; echo; done | sort | uniq -c',
+          },
+          {
+            text: 'Une instance meurt. Le DNS la retire ; l’API gateway, elle, essaie encore son ancienne adresse. Regarde les codes de réponse, puis les adresses `upstream` dans les logs de nginx.',
+            code: 'docker stop $(docker compose ps -q api | head -1)\ndocker compose exec lb nslookup api | grep -c "^Name"\nfor i in $(seq 1 12); do curl -s -o /dev/null -w "%{http_code} " "localhost:8089/whoami"; done; echo\ndocker compose logs lb --tail 12',
+          },
+          {
+            text: 'Reviens à 3 instances et relance l’API gateway.',
+            code: 'docker compose up -d --wait\ndocker compose restart lb',
+          },
+        ],
+        check: [
+          '`nslookup api` renvoie **3** adresses au départ, **5** après le `--scale`, **4** après l’arrêt d’une instance.',
+          'Juste après le passage à 5, les 12 requêtes ne touchent que **3** instances ; après `restart lb`, **5**.',
+          'Après l’arrêt d’une instance, les 12 requêtes répondent toutes `200`, et une ligne de log au moins porte **deux** adresses `upstream` : nginx a essayé l’instance morte, puis il est passé à la suivante. Cette requête a pris environ 1 s (`rt=1.00…`), le `proxy_connect_timeout` de nginx.',
+        ],
+        more: [
+          'Dans `nginx/nginx.conf`, cherche les directives `resolver` et `resolve` dans la documentation de nginx : que changeraient-elles à l’étape 3 ?',
+          'Dans Kubernetes, qui joue le rôle du DNS de Docker, et qui fait le health check ?',
+        ],
+      },
+    },
   ],
 }

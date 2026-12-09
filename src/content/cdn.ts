@@ -229,5 +229,42 @@ export const cdn: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : voir un edge passer de MISS à HIT',
+      badge: 'PRATIQUE',
+      body: ['Tu interroges le CDN jsDelivr (servi en Europe par Fastly) avec `curl` : en-têtes de cache, URL versionnée ou non, et un fichier peu demandé qui passe de MISS à HIT.'],
+      practice: {
+        goal: 'Lire dans les en-têtes ce que l’origin a décidé (`Cache-Control`), quels edge servers ont répondu (`X-Served-By`) et s’ils avaient le fichier (`X-Cache`), puis voir le temps de réponse chuter du miss au hit.',
+        needs: ['curl'],
+        minutes: 15,
+        steps: [
+          {
+            text: 'Un fichier **versionné** : `react@18.3.1` ne changera jamais. Regarde sa durée de cache et les caches traversés.',
+            code: 'curl -sI "https://cdn.jsdelivr.net/npm/react@18.3.1/package.json" | grep -iE "^(cache-control|age|x-cache|x-served-by):"',
+          },
+          {
+            text: 'Le même fichier **sans version précise** : `react@18` désigne la dernière 18.x, qui peut changer. Compare `cache-control`.',
+            code: 'curl -sI "https://cdn.jsdelivr.net/npm/react@18/package.json" | grep -iE "^(cache-control|age|x-cache|x-served-by):"',
+          },
+          {
+            text: 'Lis `x-served-by` : deux noms de serveurs, avec un code de ville (par exemple `FRA` et `PAR`). Le premier joue le rôle d’**origin shield**, le second est l’edge proche de toi. `x-cache` donne le résultat de chacun, dans le même ordre. (Si ces en-têtes manquent, un autre CDN du réseau jsDelivr t’a répondu : regarde alors `cf-cache-status` ou `x-cache` seul.)',
+          },
+          {
+            text: 'Un fichier **peu demandé**, deux fois de suite. `ttfb` est le temps jusqu’au premier octet. Si tu vois déjà `HIT` la première fois, change de version (`1.1.0`, `1.1.1`, `1.2.0`).',
+            code: 'curl -s -o /dev/null -D - -w "ttfb=%{time_starttransfer}\\n" "https://cdn.jsdelivr.net/npm/left-pad@1.0.0/index.js" | grep -iE "^(age|x-cache|x-served-by)|ttfb"\ncurl -s -o /dev/null -D - -w "ttfb=%{time_starttransfer}\\n" "https://cdn.jsdelivr.net/npm/left-pad@1.0.0/index.js" | grep -iE "^(age|x-cache|x-served-by)|ttfb"',
+          },
+        ],
+        check: [
+          'Le fichier versionné porte `cache-control: public, max-age=31536000, s-maxage=31536000, immutable` : un an, et un `age` de plusieurs jours.',
+          'La version flottante porte un cache bien plus court : `max-age=604800, s-maxage=43200` lors du test (7 jours pour le navigateur, 12 h pour le CDN).',
+          'Le premier appel au fichier peu demandé affiche `x-cache: MISS, MISS` et un `ttfb` **au-dessus de 100 ms** ; le second `x-cache: MISS, HIT` et un `ttfb` **environ trois à quatre fois plus court** (de 160 à 40 ms lors du test, depuis Paris).',
+        ],
+        more: [
+          'Ajoute `?v=123` à l’URL du fichier versionné : est-ce un miss ? Qu’en déduis-tu sur la clé de cache de jsDelivr ?',
+          'Fais l’étape 4 depuis un autre réseau (partage de connexion du téléphone) : est-ce le même edge dans `x-served-by` ?',
+        ],
+      },
+    },
   ],
 }

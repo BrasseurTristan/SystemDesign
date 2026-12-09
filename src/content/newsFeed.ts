@@ -252,5 +252,46 @@ export const newsFeed: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : pull, push et la célébrité',
+      badge: 'PRATIQUE',
+      body: [
+        'Dans PostgreSQL, tu crées 10 000 utilisateurs qui suivent chacun 300 comptes, et une célébrité suivie par tous. Tu mesures la lecture d’un fil en pull puis en push, et le coût d’une publication en fan-out on write.',
+      ],
+      practice: {
+        goal: 'Tu vois la lecture en pull coûter des dizaines de fois plus cher que la lecture d’une timeline pré-calculée, et une publication de la célébrité écrire 33 fois plus de lignes que celle d’un compte ordinaire.',
+        needs: ['labo'],
+        minutes: 20,
+        steps: [
+          { text: 'Démarre le labo et ouvre `psql`. Les commandes suivantes se collent dans `psql`.', code: 'cd lab\ndocker compose up -d --build --wait\ndocker compose exec db psql -U lab' },
+          {
+            text: 'Crée les deux tables. L’utilisateur `u` suit 300 comptes, tous suivent le compte 1 (la célébrité), et chaque compte a 20 publications réparties sur 30 jours. Compte une vingtaine de secondes.',
+            code: "\\timing on\nCREATE TABLE follows (follower int, followee int, PRIMARY KEY (follower, followee));\nINSERT INTO follows SELECT u, (u + 31 * k) % 10000 + 1 FROM generate_series(1, 10000) u, generate_series(1, 300) k;\nINSERT INTO follows SELECT u, 1 FROM generate_series(2, 10000) u ON CONFLICT DO NOTHING;\nCREATE INDEX ON follows (followee);\nCREATE TABLE posts (id bigserial PRIMARY KEY, author int, created_at timestamptz, body text);\nINSERT INTO posts (author, created_at, body) SELECT a, now() - random() * interval '30 days', 'publication ' || n FROM generate_series(1, 10000) a, generate_series(1, 20) n;\nCREATE INDEX ON posts (author, created_at DESC);\nANALYZE;",
+          },
+          {
+            text: 'Le fan-out on read : l’utilisateur 42 ouvre son fil. On joint ses abonnements aux publications, on trie, on garde les 20 plus récentes. Lance la requête deux ou trois fois et lis la dernière ligne, `Execution Time`.',
+            code: 'EXPLAIN ANALYZE SELECT p.id, p.author, p.created_at FROM follows f JOIN posts p ON p.author = f.followee WHERE f.follower = 42 ORDER BY p.created_at DESC LIMIT 20;',
+          },
+          {
+            text: 'Le fan-out on write : on pré-calcule la timeline de 42 (dans un vrai système, en Redis, au fil des publications). Lire le fil ne touche plus qu’une seule clé. Lance la lecture deux ou trois fois.',
+            code: 'CREATE TABLE timelines (user_id int, post_id bigint, created_at timestamptz, PRIMARY KEY (user_id, created_at, post_id));\nINSERT INTO timelines SELECT 42, p.id, p.created_at FROM follows f JOIN posts p ON p.author = f.followee WHERE f.follower = 42;\nEXPLAIN ANALYZE SELECT post_id FROM timelines WHERE user_id = 42 ORDER BY created_at DESC LIMIT 20;',
+          },
+          {
+            text: "Le prix du push : une publication s’écrit dans la timeline de chaque abonné. Fais publier le compte ordinaire 5000, puis la célébrité, et compare le nombre de lignes écrites et le temps.",
+            code: "WITH p AS (INSERT INTO posts (author, created_at, body) VALUES (5000, now(), 'bonjour') RETURNING id, created_at) INSERT INTO timelines SELECT f.follower, p.id, p.created_at FROM follows f, p WHERE f.followee = 5000;\nWITH p AS (INSERT INTO posts (author, created_at, body) VALUES (1, now(), 'nouveau titre !') RETURNING id, created_at) INSERT INTO timelines SELECT f.follower, p.id, p.created_at FROM follows f, p WHERE f.followee = 1;",
+          },
+        ],
+        check: [
+          'En pull, `Execution Time` dépasse 10 ms (entre 11 et 64 ms sur la machine de test, la première fois étant la plus lente) : PostgreSQL rassemble environ 6 000 publications de 301 comptes pour en garder 20.',
+          'En push, `Execution Time` passe sous 1 ms (entre 0,06 et 0,9 ms sur la machine de test, la première fois étant la plus lente).',
+          'Le compte 5000 écrit `INSERT 0 300`, la célébrité `INSERT 0 9999` : 33 fois plus d’écritures pour une seule publication, et 50 millions avec les abonnés de l’étape « Célébrités ».',
+        ],
+        more: [
+          'Écris la lecture hybride : la timeline de 42, plus les dernières publications du compte 1 lues à la demande, fusionnées avec `UNION ALL` et triées par date. Mesure-la comme les deux autres.',
+          'Ajoute la cursor pagination : la page suivante du fil de 42, avec `WHERE created_at < …` au lieu d’un `OFFSET`.',
+        ],
+      },
+    },
   ],
 }

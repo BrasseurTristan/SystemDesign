@@ -182,5 +182,46 @@ export const deployments: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : tout redémarrer ou un par un',
+      badge: 'PRATIQUE',
+      body: ['Sous une charge constante, tu redémarres d’abord les trois instances de l’API d’un coup, comme au « grand soir », puis une par une, comme un rolling deployment.'],
+      practice: {
+        goal: 'Tu vas compter les requêtes perdues dans les deux cas : une grosse part pendant le redémarrage d’un coup, aucune pendant le redémarrage une par une.',
+        needs: ['labo', 'k6'],
+        minutes: 15,
+        steps: [
+          {
+            text: 'Démarre le labo : trois instances de l’API derrière le load balancer nginx.',
+            code: 'cd lab\ndocker compose up -d --build --wait',
+          },
+          {
+            text: 'Lance une charge de 50 req/s pendant 30 s et laisse-la tourner dans ce terminal.',
+            code: 'docker compose run --rm -e RATE=50 -e DURATION=30s k6 run /scripts/load.js',
+          },
+          {
+            text: 'Dans un second terminal, dans le dossier `lab`, une dizaine de secondes après le début : redémarre **toutes** les instances en même temps. Puis lis `http_req_failed` dans le résumé de k6.',
+            code: 'docker compose restart api',
+          },
+          {
+            text: 'Relance la charge, cette fois pendant 40 s, dans le premier terminal.',
+            code: 'docker compose run --rm -e RATE=50 -e DURATION=40s k6 run /scripts/load.js',
+          },
+          {
+            text: 'Dans le second terminal, fais un **rolling deployment** : redémarre les instances **une par une**, en laissant 5 s à chacune pour revenir avant de passer à la suivante. Pendant ce temps, nginx envoie les requêtes aux deux autres. Compare `http_req_failed`.',
+            code: 'for c in $(docker compose ps -q api); do docker restart $c; sleep 5; done',
+          },
+        ],
+        check: [
+          'Redémarrage d’un coup : `http_req_failed` dépasse 30 % (environ 500 requêtes sur 1 500) : nginx n’a plus aucune instance, puis les écarte toutes pendant 10 s (`fail_timeout=10s` dans sa configuration).',
+          'Rolling deployment : `http_req_failed` à `0.00%` sur 2 000 requêtes.',
+        ],
+        more: [
+          'Remplace `sleep 5` par `sleep 0` : à partir de quand le rolling deployment perd-il des requêtes, et pourquoi ?',
+          'Dans `docker compose exec db psql -U lab`, imagine que la v2 renomme la colonne `price` de `items` : quelles commandes SQL écrirais-tu, dans quel ordre, pour un expand / contract qui laisse la v1 fonctionner à chaque étape ?',
+        ],
+      },
+    },
   ],
 }

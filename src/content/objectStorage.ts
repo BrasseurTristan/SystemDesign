@@ -182,5 +182,53 @@ export const objectStorage: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : presigned URL, multipart et erasure coding',
+      badge: 'PRATIQUE',
+      body: ['Tu lances un object storage compatible S3 sur quatre « disques », tu y envoies une vidéo, tu la partages par presigned URL, puis tu détruis des disques.'],
+      practice: {
+        goal: 'Tu vas voir un objet privé refusé sans signature puis servi par une presigned URL jusqu’à son expiration, un envoi découpé en parties, et un objet qui survit à la perte de deux disques sur quatre.',
+        needs: ['Docker', 'curl'],
+        minutes: 25,
+        steps: [
+          {
+            text: 'Démarre **RustFS**, un object storage open source compatible S3, avec quatre dossiers qui jouent le rôle de quatre disques. Hors production, il faut lui dire d’accepter des disques qui partagent le même support physique. Laisse-lui quelques secondes pour démarrer.',
+            code: 'docker run -d --name stockage -p 9900:9900 -e RUSTFS_ADDRESS=":9900" -e RUSTFS_VOLUMES="/data/disk{1...4}" -e RUSTFS_UNSAFE_BYPASS_DISK_CHECK=true -e RUSTFS_ACCESS_KEY=labadmin -e RUSTFS_SECRET_KEY=labsecret123 rustfs/rustfs',
+          },
+          {
+            text: 'Crée un dossier de travail et une fonction `aws` qui lance le client officiel d’AWS dans Docker, branché sur ton stockage. Crée ensuite un bucket et une « vidéo » de 100 Mo.',
+            code: 'mkdir -p /tmp/s3-lab && cd /tmp/s3-lab\naws() { docker run --rm -v "$PWD":/aws --network container:stockage -e AWS_ACCESS_KEY_ID=labadmin -e AWS_SECRET_ACCESS_KEY=labsecret123 -e AWS_DEFAULT_REGION=us-east-1 amazon/aws-cli --endpoint-url http://localhost:9900 "$@"; }\naws s3 mb s3://videos\nhead -c 100000000 /dev/urandom > video.mp4',
+          },
+          {
+            text: 'Envoie-la, puis lis ses metadata. Au-delà de 8 Mo, le client fait un **multipart upload** en parties de 8 Mio : le nombre après le tiret de l’`ETag` est le nombre de parties.',
+            code: 'aws s3 cp video.mp4 s3://videos/u812/v42.mp4\naws s3api head-object --bucket videos --key u812/v42.mp4',
+          },
+          {
+            text: 'Demande l’objet sans signature, comme un inconnu : le bucket est privé. Signe ensuite une **presigned URL** valable 60 s et télécharge avec. Change la clé dans l’URL : la signature ne correspond plus. Attends la fin des 60 s et réessaie.',
+            code: 'curl -s -o /dev/null -w "%{http_code}\\n" "localhost:9900/videos/u812/v42.mp4"\nURL=$(aws s3 presign s3://videos/u812/v42.mp4 --expires-in 60)\necho "$URL"\ncurl -s -o copie.mp4 -w "%{http_code} %{size_download}\\n" "$URL"\ncurl -s "${URL/v42/v43}"; echo\nsleep 60; curl -s "$URL"; echo',
+          },
+          {
+            text: 'Regarde comment l’objet est rangé : chaque disque n’en garde qu’un morceau. Détruis ensuite les morceaux de **deux disques** et relis la vidéo : `shasum` compare l’original et la copie relue. Regarde les disques une dernière fois.',
+            code: 'docker exec stockage sh -c "du -sh /data/disk*/videos"\ndocker exec stockage rm -rf /data/disk1/videos/u812 /data/disk2/videos/u812\naws s3 cp s3://videos/u812/v42.mp4 relu.mp4\nshasum video.mp4 relu.mp4\ndocker exec stockage sh -c "du -sh /data/disk*/videos"',
+          },
+          {
+            text: 'Cette fois, détruis **trois disques** d’un coup, puis fais le ménage.',
+            code: 'docker exec stockage rm -rf /data/disk1/videos/u812 /data/disk2/videos/u812 /data/disk3/videos/u812\naws s3 cp s3://videos/u812/v42.mp4 relu2.mp4\ndocker rm -f stockage',
+          },
+        ],
+        check: [
+          'L’`ETag` se termine par `-12` : 100 Mo envoyés en 12 parties.',
+          'Sans signature : `403`. Avec la presigned URL : `200 100000000`. Avec la clé changée : `SignatureDoesNotMatch`. Après 60 s : `AccessDenied` et « Request has expired ».',
+          'Chacun des quatre disques garde environ 48 Mo pour un objet de 95 Mio : 2 morceaux de données et 2 de parity, soit +100 % d’espace sur 4 disques.',
+          'Après la perte de deux disques, la vidéo se relit et les deux `shasum` sont identiques ; le dernier `du` montre de nouveau environ 48 Mo sur les disques effacés : le stockage les a reconstruits à la lecture.',
+          'Après la perte de trois disques, la lecture échoue (`404`, la clé n’existe plus).',
+        ],
+        more: [
+          'Cherche le réglage `multipart_chunksize` dans la documentation de l’AWS CLI et renvoie la vidéo en parties de 16 Mio : quel `ETag` attends-tu, et l’obtiens-tu ?',
+          'Avec 12 disques au lieu de 4, quelle répartition entre données et parity attendrais-tu, et quel surcoût d’espace ?',
+        ],
+      },
+    },
   ],
 }

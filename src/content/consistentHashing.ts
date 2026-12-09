@@ -178,5 +178,47 @@ export const consistentHashing: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : un hash ring en SQL',
+      badge: 'PRATIQUE',
+      body: ['Tu construis un hash ring dans PostgreSQL et tu mesures combien de clés changent de serveur quand on passe de 4 à 5 caches : avec hash % N, avec un point par serveur, puis avec 200 virtual nodes.'],
+      practice: {
+        goal: 'Tu vois `hash % N` déplacer environ 80 % des clés. Le hash ring en déplace bien moins, mais avec un seul point par serveur la charge est très inégale. Avec 200 virtual nodes, environ 20 % des clés bougent et chaque serveur reçoit presque la même part.',
+        needs: ['labo'],
+        minutes: 20,
+        steps: [
+          {
+            text: 'Démarre le labo, puis ouvre psql. Les commandes suivantes se tapent dans psql.',
+            code: 'cd lab\ndocker compose up -d --build --wait\ndocker compose exec db psql -U lab',
+          },
+          {
+            text: 'Construis le hash ring. `hashtext` est une fonction de hachage de PostgreSQL : elle pose chaque serveur, `cache-1` à `cache-5`, en 200 points (`cache-1#0`, `cache-1#1`…), et chacune des 20 000 clés de produits. La fonction `owner(h, n, vn)` rend le serveur d’une clé : le premier point qui suit son hash, en ne gardant que les `n` premiers serveurs et `vn` points par serveur. Si aucun point ne suit, on repart du début du cercle.',
+            code: `CREATE TABLE ring AS SELECT s AS server, v AS vnode, hashtext('cache-' || s || '#' || v) AS pos FROM generate_series(1, 5) s, generate_series(0, 199) v;\nCREATE INDEX ON ring (pos);\nCREATE TABLE keys AS SELECT 'produit:' || i AS k, hashtext('produit:' || i) AS h FROM generate_series(1, 20000) i;\nCREATE FUNCTION owner(h int, n int, vn int) RETURNS int LANGUAGE sql STABLE AS $$\n  SELECT coalesce(\n    (SELECT server FROM ring WHERE server <= n AND vnode < vn AND pos >= h ORDER BY pos LIMIT 1),\n    (SELECT server FROM ring WHERE server <= n AND vnode < vn ORDER BY pos LIMIT 1))\n$$;`,
+          },
+          {
+            text: 'D’abord `hash % N` : quelle part des clés change de serveur entre 4 et 5 serveurs ?',
+            code: 'SELECT round(100.0 * avg((abs(h) % 4 <> abs(h) % 5)::int)) AS pct_deplacees FROM keys;',
+          },
+          {
+            text: 'Le hash ring avec **un seul point** par serveur : la part des clés déplacées, puis le nombre de clés de chaque serveur une fois le 5e ajouté.',
+            code: 'SELECT round(100.0 * avg((owner(h, 4, 1) <> owner(h, 5, 1))::int)) AS pct_deplacees FROM keys;\nSELECT owner(h, 5, 1) AS server, count(*) FROM keys GROUP BY 1 ORDER BY 1;',
+          },
+          {
+            text: 'Le même hash ring avec **200 virtual nodes** par serveur.',
+            code: 'SELECT round(100.0 * avg((owner(h, 4, 200) <> owner(h, 5, 200))::int)) AS pct_deplacees FROM keys;\nSELECT owner(h, 5, 200) AS server, count(*) FROM keys GROUP BY 1 ORDER BY 1;',
+          },
+        ],
+        check: [
+          '`hash % N` : environ 80 % des clés changent de serveur.',
+          'Un point par serveur : environ 30 % de clés déplacées, mais une charge très inégale, de quelques centaines à plus de 7 000 clés selon le serveur, pour une moyenne de 4 000.',
+          '200 virtual nodes : environ 20 % de clés déplacées, soit 1/5, et chaque serveur reçoit entre 3 700 et 4 300 clés environ.',
+        ],
+        more: [
+          'Essaie 10 puis 50 points par serveur (`owner(h, 5, 10)`…) : à partir de combien l’écart entre serveurs devient-il acceptable ?',
+          'Simule la panne de `cache-3` : écris une variante de `owner` qui l’exclut, et regarde entre quels serveurs ses clés se répartissent, avec 1 point puis avec 200.',
+        ],
+      },
+    },
   ],
 }

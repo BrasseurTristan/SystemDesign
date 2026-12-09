@@ -374,6 +374,49 @@ Le primer ne couvre pas la sécurité (jetons, OAuth, secrets), les médias, le 
 - <https://docs.stripe.com/reports/payout-reconciliation> (rapprocher les virements des paiements)
 - <https://www.uber.com/blog/ubers-advanced-settlement-accounting-system/> (réconciliation entre prestataires et relevés bancaires)
 
+## Object-oriented design
+
+### Concevoir une hash map
+- Hypothèses du Primer (clés entières, chaînage, load factor ignoré, entrées valides, tout en mémoire) ; classes `Item(key, value)` et `HashTable(size)`, `table = [[] for _ in range(size)]`, `_hash_function` = `key % size`, `set` remplace ou ajoute, `get` et `remove` lèvent `KeyError('Key not found')` : <https://github.com/donnemartin/system-design-primer/tree/master/solutions/object_oriented_design/hash_table>
+- Temps de `dict` : get, set et delete en O(1) en cas moyen, en supposant une hash function qui rend les collisions rares ; O(n) au pire si toutes les clés ont le même hash ; set amorti, O(n) ponctuel lors d’un redimensionnement : <https://docs.python.org/3/builtins/time-complexity.html>
+- CPython redimensionne le dict quand il est rempli aux deux tiers (USABLE_FRACTION), le fait doubler quand il grandit sans suppressions (GROWTH_RATE) ; open addressing préféré au chaînage à cause du coût mémoire des liens : <https://github.com/python/cpython/blob/main/Objects/dictobject.c>
+
+### Concevoir un jeu de cartes
+
+- Besoins : paquet générique étendu au blackjack, 52 cartes et 4 couleurs, entrées supposées valides (« Constraints and assumptions »). https://github.com/donnemartin/system-design-primer/tree/master/solutions/object_oriented_design/deck_of_cards
+- Suit en Enum (HEART, DIAMOND, CLUBS, SPADE), Card abstraite (ABCMeta, value abstraite, is_available), BlackJackCard (is_ace, is_face_card 11 à 13 → 10, ValueError hors 1 à 13), Hand, BlackJackHand (score : meilleur ≤ 21 sinon plus petit au-dessus ; possible_scores à écrire), Deck (deal_index, deal_card, remaining_cards, shuffle à écrire). https://github.com/donnemartin/system-design-primer/tree/master/solutions/object_oriented_design/deck_of_cards
+- Blackjack : l’as vaut 1 ou 11, les figures 10, dépasser 21 fait perdre. https://bicyclecards.com/how-to-play/blackjack/
+- Liste Python : lecture d’un élément O(1), pop(k) O(n - k), pop(0) déplace tout le reste. https://docs.python.org/3/builtins/time-complexity.html
+- random.shuffle mélange la séquence en place. https://docs.python.org/3/library/random.html
+- Enum : ensemble de noms liés à des valeurs. https://docs.python.org/3/library/enum.html
+- ABCMeta et @abstractmethod empêchent d’instancier une classe tant que les méthodes abstraites ne sont pas redéfinies. https://docs.python.org/3/library/abc.html
+
+### Concevoir un LRU cache
+- Hypothèses du Primer (cache des résultats de requêtes web, entrées valides, tout en mémoire) ; classes `Node`, `LinkedList` (`head`, `tail`, `move_to_front`, `append_to_front`, `remove_from_tail`, laissées vides) et `Cache` (`MAX_SIZE`, `size`, `lookup` dict query → node) ; `get` renvoie `None` ou remet le nœud en tête ; `set` met à jour et remet en tête, ou évince la queue (`lookup.pop(tail.query)` puis `remove_from_tail`) quand le cache est plein ; `Node(results)` ne stocke pas la requête lue à l’éviction : <https://github.com/donnemartin/system-design-primer/tree/master/solutions/object_oriented_design/lru_cache>
+- Dict : get, set, delete en O(1) en moyenne ; liste : `x in l` en O(n), `pop(0)` et `insert(0, x)` en O(n) : <https://docs.python.org/3/builtins/time-complexity.html>
+- `OrderedDict` gère mieux les réordonnancements fréquents que `dict`, adapté aux caches LRU ; `move_to_end(key)` ; `popitem(last=False)` retire en ordre FIFO ; recettes de caches LRU (dont une avec durée de vie) qui appellent `move_to_end` à l’accès et `popitem(last=False)` pour évincer : <https://docs.python.org/3/library/collections.html#collections.OrderedDict>
+
+### Concevoir un parking
+
+- Besoins : moto, voiture, bus ; place moto → moto ; compacte et large → moto, voiture ; bus sur 5 places larges consécutives ; plusieurs niveaux. https://github.com/donnemartin/system-design-primer/tree/master/solutions/object_oriented_design/parking_lot
+- VehicleSize (MOTORCYCLE, COMPACT, LARGE), Vehicle abstraite (license_plate, spot_size, spots_taken, take_spot, clear_spots, can_fit_in_spot abstraite), Motorcycle (True partout), Car (COMPACT ou LARGE), Bus (LARGE, spot_size=5). https://github.com/donnemartin/system-design-primer/tree/master/solutions/object_oriented_design/parking_lot
+- ParkingLot.park_vehicle essaie chaque niveau ; Level (SPOTS_PER_ROW = 10, available_spots, spot_freed, _find_available_spot et _park_starting_at_spot à écrire) ; ParkingSpot (level, row, spot_number, can_fit_vehicle, remove_vehicle). https://github.com/donnemartin/system-design-primer/tree/master/solutions/object_oriented_design/parking_lot
+- Enum et classes abstraites Python. https://docs.python.org/3/library/enum.html , https://docs.python.org/3/library/abc.html
+
+### Concevoir un centre d’appels
+
+- Hypothèses (operator, supervisor, director ; les operators reçoivent l’appel en premier ; escalade au rang suivant ; les directors traitent tout ; sinon mise en file ; pas d’appels VIP ; entrées valides), classes `Employee` (ABCMeta, `escalate_call` abstraite), `Operator`, `Supervisor`, `Director`, enums `Rank` et `CallState`, `Call`, `CallCenter.dispatch_call`, `queued_calls = deque()`, méthodes `notify_*` et `dispatch_queued_call_to_newly_freed_employee` laissées vides, incohérences du squelette (`super(Operator, self)`, `call.level` contre `call.rank`, `call_center` non transmis) : https://github.com/donnemartin/system-design-primer/tree/master/solutions/object_oriented_design/call_center
+- Une classe dont une méthode `@abstractmethod` n’est pas redéfinie ne peut pas être instanciée : https://docs.python.org/3/library/abc.html
+- `deque` : ajout et retrait aux deux bouts en O(1) environ ; `list.pop(0)` et `list.insert(0, v)` coûtent des déplacements O(n) : https://docs.python.org/3/library/collections.html#collections.deque
+- Complexités : deque `append` / `popleft` O(1), list `pop` intermédiaire O(n) : https://wiki.python.org/moin/TimeComplexity
+- Enums Python : https://docs.python.org/3/library/enum.html
+
+### Concevoir un serveur de chat
+
+- Hypothèses (texte seulement ; ajouter, retirer, modifier un utilisateur ; demandes d’ami acceptées ou refusées ; groupes ; conversations privées ; pas de montée en charge au départ), classes `UserService` (`users_by_id`), `User` (`pass_hash`, `friends_by_id`, `friend_ids_to_private_chats`, `group_chats_by_id`, dicts de demandes reçues et envoyées), `Chat` abstraite, `PrivateChat`, `GroupChat`, `Message`, `AddRequest`, `RequestStatus` (UNREAD, READ, ACCEPTED, REJECTED), méthodes `pass` et `PrivateChat` appelant `super().__init__()` sans `chat_id` : https://github.com/donnemartin/system-design-primer/tree/master/solutions/object_oriented_design/online_chat
+- dict : lecture O(1) en moyenne ; list : `in` O(n), `append` O(1) amorti : https://wiki.python.org/moin/TimeComplexity
+- Classes abstraites (`ABCMeta`) : https://docs.python.org/3/library/abc.html
+
 ## Études de cas
 
 ### Concevoir un raccourcisseur d’URL

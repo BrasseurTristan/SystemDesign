@@ -199,5 +199,44 @@ export const geoRouting: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : le DNS qui répond selon le client',
+      badge: 'PRATIQUE',
+      body: ['Tu interroges le DNS de CloudFront, le CDN d’AWS, comme si tu étais à Paris, à New York puis à Tokyo, et tu mesures la distance jusqu’à chaque adresse reçue.'],
+      practice: {
+        goal: 'Le même nom de domaine donne une adresse différente selon le pays du client, et l’aller-retour vers un site lointain coûte bien plus cher que vers le site proche. Tu verras aussi le TTL baisser dans le cache de ton resolver, et l’anycast répondre depuis le site le plus proche.',
+        needs: ['dig', 'curl'],
+        minutes: 15,
+        steps: [
+          {
+            text: 'Pas besoin du labo. `dig` pose la question à Google Public DNS (`@8.8.8.8`), et l’option `+subnet` (**EDNS Client Subnet**, extension qui transmet le réseau du client, RFC 7871) lui fait croire que tu viens d’un réseau en France (`90.0.0.0/24`), aux États-Unis (`24.0.0.0/24`) ou au Japon (`126.0.0.0/24`). Le reverse DNS (`dig -x`) de chaque adresse donne le nom du serveur CloudFront, qui contient le code d’aéroport de son site.',
+            code: 'for s in 90.0.0.0/24 24.0.0.0/24 126.0.0.0/24; do ip=$(dig +short d1.awsstatic.com @8.8.8.8 +subnet=$s | head -1); echo "$s -> $ip $(dig +short -x $ip)"; done',
+          },
+          {
+            text: 'Mesure la distance depuis chez toi vers chacun de ces sites. `--resolve` force `curl` à joindre l’adresse choisie, et `time_connect` est la durée de l’ouverture TCP : un aller-retour réseau.',
+            code: 'for s in 90.0.0.0/24 24.0.0.0/24 126.0.0.0/24; do ip=$(dig +short d1.awsstatic.com @8.8.8.8 +subnet=$s | head -1); curl -o /dev/null -s -w "$s -> %{time_connect} s\\n" --resolve "d1.awsstatic.com:443:$ip" "https://d1.awsstatic.com/"; done',
+          },
+          {
+            text: 'Regarde le TTL (deuxième colonne) dans la réponse de ton propre resolver, deux fois à 5 secondes d’écart. Tant qu’il n’est pas à zéro, ton resolver resservira la même adresse sans redemander.',
+            code: 'dig +noall +answer d1.awsstatic.com | head -1; sleep 5; dig +noall +answer d1.awsstatic.com | head -1',
+          },
+          {
+            text: 'Passe à l’anycast : 1.1.1.1, le resolver de Cloudflare, est la même adresse pour tout le monde. Demande-lui quel site t’a répondu.',
+            code: 'dig +short CH TXT id.server @1.1.1.1\ncurl -s "https://1.1.1.1/cdn-cgi/trace" | grep colo',
+          },
+        ],
+        check: [
+          'Étape 1 : trois adresses différentes, dont le nom contient un code d’aéroport proche du réseau annoncé, par exemple `cdg` (Paris), `jfk` (New York) et `nrt` (Tokyo).',
+          'Étape 2 : depuis la France, on a mesuré environ 0,01 s vers `cdg`, 0,09 s vers `jfk` et plus de 0,2 s vers `nrt`. Tes chiffres dépendent d’où tu es, mais le site le plus proche de toi est de loin le plus rapide.',
+          'Étape 3 : le TTL vaut au plus 60 et baisse d’environ 5 entre les deux réponses : l’adresse est servie depuis le cache.',
+          'Étape 4 : un code de site proche de toi, par exemple `"cdg08"` et `colo=CDG` depuis Paris, alors que tout le monde interroge la même adresse.',
+        ],
+        more: [
+          'Ajoute le réseau australien `1.120.0.0/24` à la boucle de l’étape 1 : quel site obtiens-tu, et combien coûte l’aller-retour jusqu’à lui ?',
+          'Lance l’étape 3 plusieurs fois jusqu’à ce que le TTL revienne à 60 : l’adresse a-t-elle changé ?',
+        ],
+      },
+    },
   ],
 }

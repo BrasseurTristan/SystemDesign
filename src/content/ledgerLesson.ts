@@ -148,5 +148,72 @@ export const ledgerLesson: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : un ledger qui refuse les erreurs',
+      badge: 'PRATIQUE',
+      body: ['Tu vois d’abord l’erreur des flottants, puis tu construis dans PostgreSQL un ledger en double-entry bookkeeping qui refuse toute transaction déséquilibrée et toute modification.'],
+      practice: {
+        goal: 'Un million de fois 0,10 en flottant ne fait pas 100 000. Le ledger accepte une vente équilibrée, refuse une écriture seule et un `UPDATE`, et chaque solde se recalcule à partir des écritures.',
+        needs: ['labo'],
+        minutes: 20,
+        steps: [
+          {
+            text: 'Démarre le labo.',
+            code: 'cd lab\ndocker compose up -d --build --wait',
+          },
+          {
+            text: 'Additionne un million de fois 0,10 en flottant (`float8`), et un million de fois 10 centimes en entiers.',
+            code: 'docker compose exec db psql -U lab -c "SELECT 0.1::float8 + 0.2::float8 = 0.3::float8 AS egal, sum(0.10::float8) AS total_float, sum(10) AS total_centimes FROM generate_series(1, 1000000)"',
+          },
+          {
+            text: 'Crée le ledger : une table d’écritures en centimes, un **trigger** (déclencheur) vérifié au `COMMIT` qui refuse toute transaction dont la somme n’est pas zéro, et un autre qui interdit `UPDATE` et `DELETE`. Colle tout le bloc d’un coup.',
+            code: `docker compose exec -T db psql -U lab <<'SQL'
+CREATE TABLE ecritures (
+  id bigserial PRIMARY KEY,
+  transaction_id text NOT NULL,
+  compte text NOT NULL,
+  montant bigint NOT NULL
+);
+CREATE FUNCTION verifie_equilibre() RETURNS trigger AS $$
+BEGIN
+  IF (SELECT sum(montant) FROM ecritures WHERE transaction_id = NEW.transaction_id) <> 0 THEN
+    RAISE EXCEPTION 'transaction % déséquilibrée', NEW.transaction_id;
+  END IF;
+  RETURN NULL;
+END $$ LANGUAGE plpgsql;
+CREATE CONSTRAINT TRIGGER equilibre AFTER INSERT ON ecritures
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION verifie_equilibre();
+CREATE FUNCTION interdit() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION 'le ledger est en ajout seul'; END $$ LANGUAGE plpgsql;
+CREATE TRIGGER ajout_seul BEFORE UPDATE OR DELETE ON ecritures
+  FOR EACH ROW EXECUTE FUNCTION interdit();
+SQL`,
+          },
+          {
+            text: 'Une vente de 10 € : le client perd 1 000 centimes, le vendeur en gagne 970, la commission 30.',
+            code: `docker compose exec db psql -U lab -c "INSERT INTO ecritures (transaction_id, compte, montant) VALUES ('vente-1', 'client', -1000), ('vente-1', 'vendeur', 970), ('vente-1', 'commission', 30)"`,
+          },
+          {
+            text: 'Deux bugs : créditer le vendeur sans débiter personne, puis corriger un montant en l’écrasant.',
+            code: `docker compose exec db psql -U lab -c "INSERT INTO ecritures (transaction_id, compte, montant) VALUES ('bug-1', 'vendeur', 970)"\ndocker compose exec db psql -U lab -c "UPDATE ecritures SET montant = 950 WHERE compte = 'vendeur'"`,
+          },
+          {
+            text: 'La bonne façon : la commission était de 50 centimes, pas 30. Ajoute une transaction de correction, puis calcule les soldes à partir des écritures.',
+            code: `docker compose exec db psql -U lab -c "INSERT INTO ecritures (transaction_id, compte, montant) VALUES ('correction-1', 'vendeur', -20), ('correction-1', 'commission', 20)"\ndocker compose exec db psql -U lab -c "SELECT compte, sum(montant) AS solde FROM ecritures GROUP BY compte ORDER BY compte"\ndocker compose exec db psql -U lab -c "SELECT * FROM ecritures ORDER BY id"`,
+          },
+        ],
+        check: [
+          'Étape 2 : `egal` vaut `f`, `total_float` vaut `100000.00000133288`, `total_centimes` vaut exactement `10000000`.',
+          'Étape 4 : `INSERT 0 3`.',
+          'Étape 5 : `ERROR: transaction bug-1 déséquilibrée`, puis `ERROR: le ledger est en ajout seul`. Rien n’a changé dans la table.',
+          'Étape 6 : soldes `client` −1000, `commission` 50, `vendeur` 950 ; la liste garde la vente d’origine et sa correction (la transaction refusée n’y est pas).',
+        ],
+        more: [
+          'Écris le remboursement complet de la vente sous forme d’une nouvelle transaction équilibrée, puis vérifie que tous les soldes reviennent à zéro.',
+          'Que se passe-t-il si une transaction de trois écritures est envoyée en trois `INSERT` séparés, chacun dans sa propre transaction SQL ? Et dans un seul `BEGIN … COMMIT` ?',
+        ],
+      },
+    },
   ],
 }

@@ -214,5 +214,52 @@ export const consistency: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : couper le réseau, choisir AP ou CP',
+      badge: 'PRATIQUE',
+      body: ['Tu coupes le réseau entre un leader Redis et sa replica, puis tu règles les deux côtés pour rester disponibles (AP) ou cohérents (CP).'],
+      practice: {
+        goal: 'Pendant la network partition, tu vois d’abord les deux côtés répondre avec des paniers différents (AP). Puis, après deux réglages, le leader refuse les écritures et la replica refuse les lectures (CP). Quand le réseau revient, la replica rattrape le leader.',
+        needs: ['labo', 'replica'],
+        minutes: 20,
+        steps: [
+          { text: 'Démarre le labo avec la replica Redis (`cache-replica`), qui suit le leader `cache`.', code: 'cd lab\ndocker compose --profile replica up -d --build --wait' },
+          {
+            text: 'Écris le panier d’Alice sur le leader et lis-le sur la replica. Réduis aussi à 5 s le délai au bout duquel la replica déclare le lien perdu (60 s par défaut).',
+            code: 'docker compose exec cache redis-cli SET panier:alice "livre"\ndocker compose exec cache-replica redis-cli GET panier:alice\ndocker compose exec cache-replica redis-cli CONFIG SET repl-timeout 5',
+          },
+          {
+            text: 'Coupe le câble : retire la replica du réseau Docker du labo, et attends 10 s.',
+            code: 'docker network disconnect blueprint-lab_default $(docker compose ps -q cache-replica)\nsleep 10',
+          },
+          {
+            text: 'Le comportement AP, celui de Redis par défaut : chaque côté continue de répondre. Ajoute un article sur le leader, puis lis le panier des deux côtés.',
+            code: 'docker compose exec cache redis-cli SET panier:alice "livre,stylo"\ndocker compose exec cache redis-cli GET panier:alice\ndocker compose exec cache-replica redis-cli GET panier:alice\ndocker compose exec cache-replica redis-cli INFO replication | grep master_link_status',
+          },
+          {
+            text: 'Passe en CP. Le leader exige au moins une replica à jour pour écrire (« à jour » : moins de 10 s de retard, la valeur par défaut de `min-replicas-max-lag`), et la replica refuse de servir des données périmées.',
+            code: 'docker compose exec cache redis-cli CONFIG SET min-replicas-to-write 1\ndocker compose exec cache redis-cli SET panier:alice "livre,stylo,cahier"\ndocker compose exec cache-replica redis-cli CONFIG SET replica-serve-stale-data no\ndocker compose exec cache-replica redis-cli GET panier:alice',
+          },
+          {
+            text: 'Répare le câble, laisse la replica se reconnecter, puis relis et réécris.',
+            code: 'docker network connect blueprint-lab_default $(docker compose ps -q cache-replica)\nsleep 10\ndocker compose exec cache-replica redis-cli GET panier:alice\ndocker compose exec cache redis-cli SET panier:alice "livre,stylo,cahier"',
+          },
+          {
+            text: 'Rends à Redis ses réglages par défaut.',
+            code: 'docker compose exec cache redis-cli CONFIG SET min-replicas-to-write 0\ndocker compose --profile replica up -d --force-recreate --wait cache-replica',
+          },
+        ],
+        check: [
+          'Pendant la coupure, le leader rend `"livre,stylo"` et la replica `"livre"`, avec `master_link_status:down` : tout le monde est servi, mais les deux copies divergent.',
+          "En CP, le leader répond `NOREPLICAS Not enough good replicas to write.` et la replica `MASTERDOWN Link with MASTER is down and replica-serve-stale-data is set to 'no'.`",
+          'Après la réparation, la replica rend `"livre,stylo"` et le leader accepte de nouveau le `SET` (`OK`).',
+        ],
+        more: [
+          'Ici, seul le leader accepte les écritures : la replica est seulement en retard. Si deux leaders avaient chacun ajouté un article, comment fusionnerais-tu les deux paniers ? Compare last write wins et l’union.',
+          'Règle `min-replicas-max-lag` à 2 sur le leader, recoupe le réseau, et mesure au bout de combien de temps il commence à refuser les écritures.',
+        ],
+      },
+    },
   ],
 }

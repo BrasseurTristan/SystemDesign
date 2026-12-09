@@ -27,11 +27,26 @@ export interface CheatSheet {
   questions: { q: string; a: string }[]
 }
 
+/** Exercice à faire sur sa machine, le plus souvent dans le labo Docker (dossier lab/). */
+export interface Practice {
+  /** Ce que tu vas observer de tes yeux. */
+  goal: string
+  /** Ce qu'il faut lancer : « labo », « k6 », un profil (« monitoring »…) ou un outil (ffmpeg, dig…). */
+  needs: string[]
+  minutes: number
+  /** Les étapes, chacune avec sa commande éventuelle (à copier telle quelle). */
+  steps: { text: string; code?: string }[]
+  /** Comment vérifier que ça a marché : le résultat attendu. */
+  check: string[]
+  /** Pour aller plus loin, sans corrigé. */
+  more?: string[]
+}
+
 export interface Step {
   /** Libellé court dans la frise. */
   short: string
   title: string
-  badge?: 'PROBLÈME' | 'ASTUCE' | 'CONCEPT' | 'À RETENIR' | 'EXERCICE' | 'QUIZ'
+  badge?: 'PROBLÈME' | 'ASTUCE' | 'CONCEPT' | 'À RETENIR' | 'EXERCICE' | 'QUIZ' | 'PRATIQUE'
   /** Paragraphes ; **gras** et `code` sont reconnus. */
   body: string[]
   show?: string[]
@@ -45,6 +60,7 @@ export interface Step {
   quiz?: Quiz
   sandbox?: SandboxScenario
   cheatsheet?: CheatSheet
+  practice?: Practice
 }
 
 export interface Lesson {

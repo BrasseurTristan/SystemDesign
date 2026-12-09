@@ -181,5 +181,57 @@ export const proximity: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : deux index contre Redis GEO',
+      badge: 'PRATIQUE',
+      body: ['Tu ranges un million de restaurants répartis sur la France dans PostgreSQL puis dans Redis, et tu compares trois façons de trouver ceux à moins d’1 km du centre de Paris.'],
+      practice: {
+        goal: 'Calculer toutes les distances parcourt le million de lignes ; deux index lisent chacun une bande entière pour une poignée de résultats ; Redis GEO répond en moins d’une milliseconde. Tu verras aussi que deux lieux proches partagent le début de leur geohash.',
+        needs: ['labo'],
+        minutes: 25,
+        steps: [
+          {
+            text: 'Démarre le labo.',
+            code: 'cd lab\ndocker compose up -d --build --wait',
+          },
+          {
+            text: 'Crée un million de restaurants placés au hasard en France, avec un index sur la latitude et un autre sur la longitude.',
+            code: 'docker compose exec db psql -U lab -c "CREATE TABLE restos AS SELECT i AS id, 42 + random() * 9 AS lat, -4.5 + random() * 12.5 AS lon FROM generate_series(1, 1000000) AS i; CREATE INDEX ON restos (lat); CREATE INDEX ON restos (lon); ANALYZE restos"',
+          },
+          {
+            text: 'Première idée : calculer la distance de chaque restaurant et garder les 5 plus proches. La distance est approchée par Pythagore, la longitude multipliée par 0,66 (le cosinus de la latitude de Paris).',
+            code: 'docker compose exec db psql -U lab -c "EXPLAIN ANALYZE SELECT id FROM restos ORDER BY (lat - 48.8566)^2 + ((lon - 2.3522) * 0.66)^2 LIMIT 5"',
+          },
+          {
+            text: 'Deuxième idée : un carré d’environ 2 km de côté, avec les deux index. Regarde combien de lignes lit chaque `Bitmap Index Scan`, et combien il en reste à la fin.',
+            code: 'docker compose exec db psql -U lab -c "EXPLAIN ANALYZE SELECT count(*) FROM restos WHERE lat BETWEEN 48.8476 AND 48.8656 AND lon BETWEEN 2.3385 AND 2.3659"',
+          },
+          {
+            text: 'Copie les mêmes restaurants dans un sorted set Redis indexé par geohash (`GEOADD`). `redis-cli --pipe` envoie le million de commandes d’un coup.',
+            code: `docker compose exec -T db psql -U lab -Atc "SELECT 'GEOADD restos ' || lon || ' ' || lat || ' r' || id FROM restos" | docker compose exec -T cache redis-cli --pipe`,
+          },
+          {
+            text: 'Cherche dans un rayon d’1 km avec `GEOSEARCH`, triés par distance, puis lis le temps moyen d’un appel côté Redis (`usec_per_call`, en microsecondes).',
+            code: 'docker compose exec cache redis-cli GEOSEARCH restos FROMLONLAT 2.3522 48.8566 BYRADIUS 1 km WITHDIST ASC\ndocker compose exec cache redis-cli INFO commandstats | grep geosearch',
+          },
+          {
+            text: 'Regarde enfin les geohash de trois lieux : Notre-Dame, le Louvre et le Vieux-Port de Marseille.',
+            code: 'docker compose exec cache redis-cli GEOADD lieux 2.3499 48.8530 notre-dame 2.3376 48.8606 louvre 5.3698 43.2965 vieux-port\ndocker compose exec cache redis-cli GEOHASH lieux notre-dame louvre vieux-port',
+          },
+        ],
+        check: [
+          'Étape 3 : `Parallel Seq Scan` sur environ 333 000 lignes par processus (`loops=3`), et environ 100 à 400 ms d’exécution selon la machine.',
+          'Étape 4 : `BitmapAnd` de deux `Bitmap Index Scan` qui lisent chacun environ 2 000 lignes, pour moins de 10 restaurants à la fin (`rows=` du `Bitmap Heap Scan`).',
+          'Étape 5 : `errors: 0, replies: 1000000`.',
+          'Étape 6 : quelques restaurants, chacun avec sa distance en km (toutes sous 1), et un `usec_per_call` sous la milliseconde (entre 70 et 450 µs dans nos essais).',
+          'Étape 7 : `u09tvmrjke0` et `u09tvny1w50` pour Notre-Dame et le Louvre, qui partagent `u09tv` ; `spey61yhmk0` pour Marseille.',
+        ],
+        more: [
+          'Cherche dans un rayon de 20 km : comment évoluent le nombre de résultats et `usec_per_call` ?',
+          'Place un point juste de part et d’autre d’une frontière de cellule (par exemple à la même latitude, à 10 m d’écart) et compare leurs geohash.',
+        ],
+      },
+    },
   ],
 }

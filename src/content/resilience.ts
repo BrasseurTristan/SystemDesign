@@ -224,5 +224,49 @@ export const resilience: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : timeout et circuit breaker',
+      badge: 'PRATIQUE',
+      body: ['Un script k6 joue la boutique : 40 threads, 50 pages par seconde, et un appel au service de recommandations par page. Tu rends ce service muet, puis tu protèges la boutique.'],
+      practice: {
+        goal: 'Mesurer combien de pages la boutique sert quand les recos ne répondent plus : sans timeout, avec un timeout de 500 ms, puis avec un circuit breaker.',
+        needs: ['labo', 'k6'],
+        minutes: 20,
+        steps: [
+          { text: 'Démarre le labo.', code: 'cd lab\ndocker compose up -d --build --wait' },
+          {
+            text: 'Lis le script `k6/resilience.js` : chaque utilisateur virtuel de k6 est un thread de la boutique, et `MODE` choisit la protection. La route `/slow?ms=…` de l’API joue les recos.',
+            code: 'cat k6/resilience.js',
+          },
+          {
+            text: 'Recos en bonne santé : elles répondent en 40 ms. Note `pages_served` et `page_duration`.',
+            code: 'docker compose run --rm -e TARGET="/slow?ms=40" -e MODE=none k6 run /scripts/resilience.js',
+          },
+          {
+            text: 'Les recos ne répondent plus qu’après 3 s, et la boutique attend sans limite. Regarde la ligne `dropped_iterations` : ce sont les pages que la boutique n’a pas pu servir, faute de thread libre.',
+            code: 'docker compose run --rm -e TARGET="/slow?ms=3000" -e MODE=none k6 run /scripts/resilience.js',
+          },
+          {
+            text: 'Même panne, avec un **timeout** de 500 ms et un **fallback** : la page s’affiche sans recos. k6 affiche un avertissement `request timeout` par appel coupé, c’est normal.',
+            code: 'docker compose run --rm -e TARGET="/slow?ms=3000" -e MODE=timeout k6 run /scripts/resilience.js',
+          },
+          {
+            text: 'Même panne, avec en plus un **circuit breaker** : ouvert après 3 échecs de suite, il renvoie le fallback sans appeler les recos pendant 5 s, puis laisse passer un appel d’essai (half-open). Compare `calls_to_reco`.',
+            code: 'docker compose run --rm -e TARGET="/slow?ms=3000" -e MODE=breaker k6 run /scripts/resilience.js',
+          },
+        ],
+        check: [
+          'Recos en bonne santé : **environ 1 000** pages servies en 20 s, `page_duration` d’environ **45 ms**, aucune `dropped_iterations`.',
+          'Recos muettes, sans timeout : **environ 240** pages servies, en 3 s chacune, et **plus de 700** `dropped_iterations` : la cascading failure.',
+          'Avec le timeout : de nouveau **plus de 950** pages servies, en **500 ms** chacune, sans `dropped_iterations`.',
+          'Avec le circuit breaker : `calls_to_reco` passe d’environ 1 000 à **environ 230**, et la médiane de `page_duration` tombe à **0** (`med=0s`) : la plupart des pages ne tentent même plus l’appel.',
+        ],
+        more: [
+          'Sans timeout, relance avec `-e THREADS=200` : la boutique tient-elle ? Et avec `/slow?ms=6000` ?',
+          'Essaie `-e TIMEOUT=2s` en mode `timeout` : que deviennent `page_duration` et `dropped_iterations` ?',
+        ],
+      },
+    },
   ],
 }

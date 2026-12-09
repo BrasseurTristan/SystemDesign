@@ -181,5 +181,53 @@ export const counters: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : hot row, INCR et HyperLogLog',
+      badge: 'PRATIQUE',
+      body: ['Tu fais tomber PostgreSQL sur une hot row avec `pgbench`, tu compares avec `INCR` dans Redis, puis tu comptes un million de visiteurs uniques en 12 Ko.'],
+      practice: {
+        goal: 'Mettre à jour une seule ligne est 5 à 10 fois plus lent que répartir les mises à jour, alors que Redis encaisse plus de 100 000 `INCR` par seconde sur une seule clé. Un HyperLogLog compte un million de visiteurs à moins d’1 % près dans environ 14 Ko, contre environ 45 à 50 Mo pour la liste exacte.',
+        needs: ['labo'],
+        minutes: 20,
+        steps: [
+          {
+            text: 'Démarre le labo, puis crée 1 000 vidéos avec leur compteur de vues.',
+            code: 'cd lab\ndocker compose up -d --build --wait\ndocker compose exec db psql -U lab -c "CREATE TABLE videos (id int PRIMARY KEY, vues bigint NOT NULL DEFAULT 0); INSERT INTO videos SELECT generate_series(1, 1000)"',
+          },
+          {
+            text: 'La hot row : 20 clients font `vues = vues + 1` sur **la même** vidéo pendant 10 s. `pgbench` est fourni avec PostgreSQL ; regarde `tps` (transactions par seconde) et `latency average`.',
+            code: 'docker compose exec db sh -c \'echo "UPDATE videos SET vues = vues + 1 WHERE id = 42;" > /tmp/chaude.sql && pgbench -U lab -n -c 20 -T 10 -f /tmp/chaude.sql lab\'',
+          },
+          {
+            text: 'Même charge, mais chaque mise à jour tombe sur une vidéo au hasard parmi les 1 000 : les locks ne se gênent plus.',
+            code: 'docker compose exec db sh -c \'echo "UPDATE videos SET vues = vues + 1 WHERE id = (SELECT 1 + floor(random() * 1000)::int);" > /tmp/reparti.sql && pgbench -U lab -n -c 20 -T 10 -f /tmp/reparti.sql lab\'',
+          },
+          {
+            text: 'En mémoire : `redis-benchmark` envoie 200 000 `INCR` sur une seule clé, avec 20 clients.',
+            code: 'docker compose exec cache redis-benchmark -t incr -c 20 -n 200000 -q',
+          },
+          {
+            text: 'Les visiteurs uniques : un script Lua ajoute un million d’identifiants à la fois dans un ensemble exact (`SADD`) et dans un HyperLogLog (`PFADD`). Compare les comptes, puis la mémoire occupée (en octets).',
+            code: `docker compose exec cache redis-cli EVAL "for i = 1, 1000000 do redis.call('SADD', 'exact', 'u' .. i); redis.call('PFADD', 'hll', 'u' .. i) end" 0\ndocker compose exec cache redis-cli SCARD exact\ndocker compose exec cache redis-cli PFCOUNT hll\ndocker compose exec cache redis-cli MEMORY USAGE exact\ndocker compose exec cache redis-cli MEMORY USAGE hll`,
+          },
+          {
+            text: 'Fusionne deux jours : le deuxième jour voit les visiteurs 500 001 à 1 500 000, dont la moitié déjà venus la veille. `PFCOUNT` sur deux clés compte l’union.',
+            code: `docker compose exec cache redis-cli EVAL "for i = 500001, 1500000 do redis.call('PFADD', 'hll2', 'u' .. i) end" 0\ndocker compose exec cache redis-cli PFCOUNT hll hll2`,
+          },
+        ],
+        check: [
+          'Étape 2 : environ 2 500 à 3 500 `tps`, avec une latence moyenne de 6 à 8 ms.',
+          'Étape 3 : entre 18 000 et 30 000 `tps` dans nos essais, et environ 1 ms de latence : 5 à 10 fois mieux, avec la même base.',
+          'Étape 4 : plus de 100 000 `requests per second`, sur une seule clé.',
+          'Étape 5 : `SCARD` répond `(integer) 1000000` et `PFCOUNT` environ 1 005 000 (0,5 % d’écart). L’ensemble exact pèse environ 45 à 50 Mo, le HyperLogLog environ 14 Ko.',
+          'Étape 6 : environ 1 499 400, pour 1 500 000 visiteurs uniques en réalité.',
+        ],
+        more: [
+          'Construis un leaderboard : `ZINCRBY top 1 video:42` pour quelques vidéos, puis `ZRANGE top 0 2 REV WITHSCORES` pour le top 3.',
+          'Relance l’étape 2 avec 50 clients (`-c 50`) : le débit augmente-t-il ?',
+        ],
+      },
+    },
   ],
 }

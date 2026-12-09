@@ -253,5 +253,47 @@ export const scaleToMillion: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : mesurer, trouver le goulot, scale out',
+      badge: 'PRATIQUE',
+      body: [
+        'Tu suis la boucle du Primer sur le labo : un load test sur un seul petit serveur, une métrique qui montre le bottleneck, puis du scale out derrière le load balancer, et une panne pendant la charge.',
+      ],
+      practice: {
+        goal: 'Tu vois un seul serveur saturer (latence de 5 s, un tiers d’erreurs) et sa métrique désigner le goulot, puis trois serveurs stateless tenir la même charge à 200 ms sans erreur, même quand l’un d’eux s’arrête en plein test.',
+        needs: ['labo', 'k6'],
+        minutes: 20,
+        steps: [
+          { text: 'Démarre le labo.', code: 'cd lab\ndocker compose up -d --build --wait' },
+          {
+            text: "Réduis l’API à une seule instance, avec un **connection pool** (pool de connexions) de 2 connexions : elle ne traite que 2 requêtes à la fois. La route `/db-slow?ms=200` occupe une connexion 200 ms, donc ce serveur plafonne à 10 requêtes/s. nginx lit la liste des instances à son démarrage : relance-le.",
+            code: 'DB_POOL_MAX=2 docker compose up -d --wait --scale api=1 api\ndocker compose restart lb',
+          },
+          {
+            text: 'Le load test : 20 requêtes/s pendant 20 s. Pendant qu’il tourne, ouvre un second terminal (dans `lab`) et lance la seconde commande : c’est ton profiling.',
+            code: 'docker compose run --rm -e "TARGET=/db-slow?ms=200" -e RATE=20 -e DURATION=20s k6 run /scripts/load.js\ncurl -s "localhost:8089/metrics" | grep db_pool',
+          },
+          {
+            text: 'Le goulot est le serveur unique : scale out à 3 instances identiques, relance nginx, et refais exactement le même test.',
+            code: 'DB_POOL_MAX=2 docker compose up -d --wait --scale api=3 api\ndocker compose restart lb\ndocker compose run --rm -e "TARGET=/db-slow?ms=200" -e RATE=20 -e DURATION=20s k6 run /scripts/load.js',
+          },
+          {
+            text: 'Une panne en pleine charge : relance le test, et quelques secondes après, arrête une instance depuis le second terminal.',
+            code: 'docker compose run --rm -e "TARGET=/db-slow?ms=200" -e RATE=20 -e DURATION=20s k6 run /scripts/load.js\ndocker stop $(docker compose ps -q api | head -1)',
+          },
+          { text: 'Remets le labo dans son état par défaut : 3 instances, 10 connexions chacune.', code: 'docker compose up -d --wait api\ndocker compose restart lb' },
+        ],
+        check: [
+          'Avec 1 instance : `http_req_duration` p(95) autour de 5 s et `http_req_failed` autour de 30 % ; `/metrics` affiche `db_pool_total 2` et un `db_pool_waiting` de plusieurs dizaines (72 sur la machine de test) : les requêtes font la queue devant le pool.',
+          'Avec 3 instances : p(95) d’environ 200 ms, le temps de la requête elle-même, et `http_req_failed` à 0 %.',
+          'Instance arrêtée en plein test : toujours 0 % d’erreurs ; la latence monte un peu (p(95) entre 380 et 410 ms sur la machine de test), car les 2 instances restantes travaillent à pleine capacité.',
+        ],
+        more: [
+          'Trouve par la mesure le débit maximal que tiennent 3 instances avec `DB_POOL_MAX=2`, en montant `RATE` jusqu’aux premières erreurs, et compare-le au calcul.',
+          'Active le cache (`CACHE_MODE=aside docker compose up -d --wait api`) et compare un load test sur `TARGET=/items/1` avec et sans cache, en regardant l’en-tête `X-Cache`.',
+        ],
+      },
+    },
   ],
 }

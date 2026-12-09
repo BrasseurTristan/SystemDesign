@@ -166,5 +166,56 @@ export const eventLog: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : partitions, consumer groups et replay',
+      badge: 'PRATIQUE',
+      body: ['Tu crées un topic de 3 partitions dans Redpanda (compatible Kafka), tu y écris les événements de trois commandes, puis tu les lis à plusieurs et tu les relis depuis le début.'],
+      practice: {
+        goal: 'Voir chaque commande rester dans sa partition et dans l’ordre, deux consumers du même groupe se partager les partitions, et un replay relire tout l’historique.',
+        needs: ['stream'],
+        minutes: 20,
+        steps: [
+          {
+            text: 'Démarre Redpanda, puis crée le topic `commandes` avec 3 partitions. Si `rpk` répond `connection refused`, attends quelques secondes : Redpanda finit de démarrer.',
+            code: 'cd lab\ndocker compose --profile stream up -d --wait redpanda\ndocker compose exec redpanda rpk topic create commandes -p 3',
+          },
+          {
+            text: 'Le producer écrit 9 événements. Sur chaque ligne, le premier mot est la partition key (l’id de commande), le reste est l’événement.',
+            code: 'printf "c812 créée\\nc907 créée\\nc812 payée\\nc455 créée\\nc907 payée\\nc812 expédiée\\nc455 payée\\nc907 expédiée\\nc455 expédiée\\n" | docker compose exec -T redpanda rpk topic produce commandes -f "%k %v\\n"',
+          },
+          {
+            text: 'Lis-les en affichant la partition et l’offset de chacun. Lance la commande deux fois : contrairement à une message queue, rien n’a disparu.',
+            code: 'docker compose exec redpanda rpk topic consume commandes -n 9 -f "partition %p · offset %o · %k %v\\n"',
+          },
+          {
+            text: 'Ouvre deux autres terminaux (dans le dossier `lab`) et lance dans chacun un consumer du consumer group `analyse`. Le premier lit l’historique ; le second attend.',
+            code: 'docker compose exec redpanda rpk topic consume commandes -g analyse -f "%p/%o %k %v\\n"',
+          },
+          {
+            text: 'Dans ton premier terminal, regarde à quel membre (colonne `MEMBER-ID`) chaque partition est attribuée, puis écris trois nouveaux événements et observe dans quel terminal ils arrivent.',
+            code: 'docker compose exec redpanda rpk group describe analyse\nprintf "c812 remboursée\\nc907 annulée\\nc455 notée\\n" | docker compose exec -T redpanda rpk topic produce commandes -f "%k %v\\n"',
+          },
+          {
+            text: 'Arrête l’un des deux consumers avec Ctrl+C et décris de nouveau le groupe : c’est le rebalancing.',
+            code: 'docker compose exec redpanda rpk group describe analyse',
+          },
+          {
+            text: 'Arrête aussi l’autre consumer (Ctrl+C) : on ne peut déplacer l’offset que d’un groupe vide. Remets l’offset du groupe au début, puis relis : c’est le replay.',
+            code: 'docker compose exec redpanda rpk group seek analyse --to start\ndocker compose exec redpanda rpk topic consume commandes -g analyse -n 12 -f "%p/%o %k %v\\n"',
+          },
+        ],
+        check: [
+          'Les trois événements d’une même commande sont dans **la même partition**, aux offsets 0, 1 et 2, dans l’ordre créée → payée → expédiée.',
+          'Avec deux consumers, `rpk group describe` montre **deux** `MEMBER-ID` différents : l’un a deux partitions, l’autre une. Chaque nouvel événement n’apparaît que dans **un** des deux terminaux.',
+          'Après le Ctrl+C, les **3 partitions** sont attribuées au même membre.',
+          'Après `seek --to start`, le groupe relit les **12** événements, l’historique complet.',
+        ],
+        more: [
+          'Lance 4 consumers dans le même groupe pour 3 partitions : que fait le quatrième d’après `rpk group describe` ?',
+          'Lis le topic avec un autre groupe, `facturation` : ses offsets dépendent-ils de ceux du groupe `analyse` ?',
+        ],
+      },
+    },
   ],
 }

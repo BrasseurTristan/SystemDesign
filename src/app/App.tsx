@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { HashRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
-import { Moon, Sun } from 'lucide-react'
+import { FlaskConical, Moon, Sun } from 'lucide-react'
 import { Home } from './Home'
 import { LessonPlayer } from '../lesson/LessonPlayer'
+import { LabGuide } from './LabGuide'
 import { useProgress } from '../store/progress'
 import { lessons } from '../content'
 
@@ -20,6 +21,7 @@ export function App() {
             <Route path="/" element={<Home />} />
             <Route path="/lecon/:id/:step" element={<LessonPlayer />} />
             <Route path="/lecon/:id" element={<LessonPlayer />} />
+            <Route path="/pratique" element={<LabGuide />} />
           </Routes>
         </main>
       </div>
@@ -51,6 +53,12 @@ function Header() {
           </span>
           Blueprint
         </Link>
+        {pathname === '/pratique' && (
+          <>
+            <span className="text-line">/</span>
+            <span className="truncate text-muted">Guide du labo</span>
+          </>
+        )}
         {lesson && (
           <>
             <span className="text-line">/</span>
@@ -58,9 +66,14 @@ function Header() {
           </>
         )}
       </div>
-      <button className="btn btn-icon !h-8 !w-8" onClick={toggle} aria-label="Changer de thème">
-        {dark ? <Sun size={14} /> : <Moon size={14} />}
-      </button>
+      <div className="flex items-center gap-2">
+        <Link to="/pratique" className="btn !h-8 !px-3 !py-0 text-sm" title="Installer et tester le labo Docker">
+          <FlaskConical size={14} /> <span className="max-sm:hidden">Guide du labo</span>
+        </Link>
+        <button className="btn btn-icon !h-8 !w-8" onClick={toggle} aria-label="Changer de thème">
+          {dark ? <Sun size={14} /> : <Moon size={14} />}
+        </button>
+      </div>
     </header>
   )
 }

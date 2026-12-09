@@ -241,5 +241,47 @@ export const estimations: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : mesurer la capacité d’un serveur',
+      badge: 'PRATIQUE',
+      body: ['Tu remplaces l’hypothèse « un serveur tient 1 000 req/s » par une mesure : tu montes la charge sur le labo jusqu’à trouver son plafond, puis tu en tires une estimation.'],
+      practice: {
+        goal: 'Trouver le débit à partir duquel le labo décroche (la latence s’envole, des requêtes échouent), en déduire la capacité d’une instance, et mesurer ce que pèse vraiment une ligne en base.',
+        needs: ['labo', 'k6'],
+        minutes: 20,
+        steps: [
+          { text: 'Démarre le labo : 3 instances de l’API derrière un load balancer.', code: 'cd lab\ndocker compose up -d --build --wait' },
+          {
+            text: 'Envoie **500 requests per second** pendant 15 s sur un produit. Dans le résumé de k6, note trois lignes : `http_reqs` (le débit réellement servi), `http_req_duration` (surtout `p(95)`) et `http_req_failed`.',
+            code: 'docker compose run --rm -e TARGET=/items/1 -e RATE=500 -e DURATION=15s k6 run /scripts/load.js',
+          },
+          {
+            text: 'Monte par paliers : relance la même commande avec `RATE=2000`, puis `RATE=4000`, puis `RATE=8000`. Une ligne `dropped_iterations` apparaît quand k6 n’arrive plus à envoyer au rythme demandé.',
+            code: 'docker compose run --rm -e TARGET=/items/1 -e RATE=8000 -e DURATION=15s k6 run /scripts/load.js',
+          },
+          {
+            text: 'Le plafond, c’est le débit où `http_reqs` cesse de suivre `RATE`. Divise-le par 3 pour avoir la capacité d’une instance. Attention : k6, nginx, la base et les 3 instances partagent ta machine, donc c’est une estimation basse.',
+          },
+          {
+            text: 'Fais le calcul de la leçon avec ton chiffre : au pic de **6 000 req/s**, combien d’instances comme les tiennes faut-il, avec la marge pour une panne ?',
+          },
+          {
+            text: 'Passe au stockage : la table `items` contient 10 000 produits. Mesure sa taille sur disque (index compris) et ce que pèse une ligne.',
+            code: `docker compose exec db psql -U lab -c "SELECT pg_size_pretty(pg_total_relation_size('items')) AS taille, pg_total_relation_size('items') / 10000 AS octets_par_ligne"`,
+          },
+        ],
+        check: [
+          'À 500 et 2 000 req/s : `http_reqs` suit `RATE`, `http_req_failed` est à **0 %** et `p(95)` reste bas (**sous 5 ms** sur une machine au repos, quelques dizaines de ms si elle est occupée).',
+          'À 8 000 req/s, sur la machine de test au repos : `http_reqs` plafonne vers **4 000/s** (vers 1 500/s quand d’autres programmes la chargeaient), `dropped_iterations` compte des **dizaines de milliers** d’envois manqués, `p(95)` passe à **plusieurs centaines de ms** et quelques % de requêtes échouent.',
+          'Au repos, cela fait **un peu plus de 1 000 req/s par instance** : l’hypothèse de la leçon tient pour une requête aussi simple. Il faut alors 5 à 6 instances pour 6 000 req/s, plus une ou deux pour la marge. Ton chiffre peut être différent : c’est justement pour ça qu’on mesure.',
+          'La table fait **environ 800 Ko**, soit **environ 80 octets par ligne** : 5 M de lignes par jour feraient environ 400 Mo par jour.',
+        ],
+        more: [
+          'Refais la montée en charge avec `TARGET=random-items` (un produit au hasard) : le plafond change-t-il ?',
+          'Avec ton chiffre de capacité, combien d’instances faudrait-il pour les 100 M DAU de la question d’entretien ?',
+        ],
+      },
+    },
   ],
 }

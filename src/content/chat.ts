@@ -227,5 +227,50 @@ export const chat: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : router un message avec Redis',
+      badge: 'PRATIQUE',
+      body: [
+        'Avec deux terminaux et Redis, tu joues les serveurs de connexion : un presence registry, un canal pub/sub par serveur, puis un historique numéroté pour Bob quand il revient.',
+      ],
+      practice: {
+        goal: 'Tu vois un message publié sur le canal du serveur de Bob arriver aussitôt dans l’autre terminal, puis se perdre quand personne n’écoute. Tu vois ensuite Bob récupérer, grâce au sequence number, exactement les messages qui lui manquent.',
+        needs: ['labo'],
+        minutes: 15,
+        steps: [
+          { text: 'Démarre le labo.', code: 'cd lab\ndocker compose up -d --build --wait' },
+          {
+            text: 'Ouvre un deuxième terminal : c’est le **serveur 2**, où Bob est connecté. Il s’abonne à son propre canal. Laisse-le ouvert.',
+            code: 'cd lab\ndocker compose exec cache redis-cli SUBSCRIBE serveur:2',
+          },
+          {
+            text: 'Dans le premier terminal, tu es le **serveur 1**, celui d’Alice. Bob s’enregistre dans le presence registry ; le serveur 1 cherche où il est, puis publie le message d’Alice sur le canal de ce serveur.',
+            code: 'docker compose exec cache redis-cli HSET presence bob serveur:2\ndocker compose exec cache redis-cli HGET presence bob\ndocker compose exec cache redis-cli PUBLISH serveur:2 "alice: salut Bob"',
+          },
+          {
+            text: 'Bob ferme l’app : arrête l’abonnement du deuxième terminal avec Ctrl+C, et retire Bob du registre. Alice écrit encore.',
+            code: 'docker compose exec cache redis-cli HDEL presence bob\ndocker compose exec cache redis-cli PUBLISH serveur:2 "alice: on se voit ce soir ?"',
+          },
+          {
+            text: 'La bonne méthode : stocker avant de livrer. Chaque message reçoit un sequence number de la conversation (`INCR`), puis il est rangé dans un sorted set, trié par ce numéro.',
+            code: 'for m in "alice: salut Bob" "bob: salut Alice" "alice: dispo ce soir ?"; do s=$(docker compose exec -T cache redis-cli INCR seq:conv:42); docker compose exec -T cache redis-cli ZADD conv:42 "$s" "$m"; done',
+          },
+          {
+            text: 'Bob revient. Le dernier message qu’il a reçu porte le numéro 1 : il demande tout ce qui suit (`(1` veut dire « strictement après 1 »).',
+            code: 'docker compose exec cache redis-cli ZRANGE conv:42 "(1" +inf BYSCORE WITHSCORES',
+          },
+        ],
+        check: [
+          'Le deuxième terminal affiche aussitôt `message`, `serveur:2` et `alice: salut Bob` ; `PUBLISH` répond `(integer) 1` : un abonné l’a reçu.',
+          'Abonnement arrêté, `PUBLISH` répond `(integer) 0` : personne n’a reçu le message, et pub/sub ne le garde pas.',
+          'La reprise renvoie seulement `bob: salut Alice` (2) et `alice: dispo ce soir ?` (3), dans l’ordre des sequence numbers.',
+        ],
+        more: [
+          'Abonne un troisième terminal à `serveur:1` et fais répondre Bob à Alice en passant par le presence registry.',
+          'Ajoute les read receipts : enregistre le dernier numéro lu par Bob (`HSET lu:conv:42 bob 3`) et sers-t’en comme point de reprise.',
+        ],
+      },
+    },
   ],
 }

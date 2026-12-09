@@ -168,5 +168,60 @@ export const oauth: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : l’authorization code flow avec PKCE',
+      badge: 'PRATIQUE',
+      body: ['Tu joues PhotoPrint face à un authorization server de test qui tourne dans Docker : tu prépares PKCE, tu te connectes dans le navigateur, puis tu échanges le code contre des tokens.'],
+      practice: {
+        goal: 'Suivre les cinq étapes du flux de tes yeux : le code qui revient dans l’URL, l’échange refusé sans le bon secret PKCE, puis l’access token et l’ID token obtenus avec lui.',
+        needs: ['docker', 'openssl'],
+        minutes: 20,
+        steps: [
+          {
+            text: 'Lance un authorization server de test (mock-oauth2-server, un serveur libre conçu pour les tests), puis lis sa configuration OpenID Connect : ses adresses, et les méthodes PKCE qu’il accepte.',
+            code: 'docker run -d --rm --name oauth -p 8090:8080 ghcr.io/navikt/mock-oauth2-server:2.1.10\nsleep 5\ncurl -s "localhost:8090/default/.well-known/openid-configuration"',
+          },
+          {
+            text: 'PhotoPrint prépare PKCE : un secret aléatoire, le `code_verifier`, et son hash SHA-256, le `code_challenge`. Seul le hash partira dans l’URL.',
+            code: `b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+VERIFIER=$(openssl rand 32 | b64url)
+CHALLENGE=$(printf '%s' "$VERIFIER" | openssl dgst -sha256 -binary | b64url)
+echo "verifier : $VERIFIER"; echo "challenge : $CHALLENGE"`,
+          },
+          {
+            text: 'Étapes 1 et 2 du flux : PhotoPrint t’envoie vers l’authorization server. Ouvre dans ton navigateur l’adresse affichée, tape `alice` comme nom d’utilisateur et valide. Le serveur te renvoie vers la redirect URI de PhotoPrint ; la page ne s’affiche pas, c’est normal : PhotoPrint n’existe pas. Regarde la barre d’adresse.',
+            code: 'echo "http://localhost:8090/default/authorize?response_type=code&client_id=photoprint&redirect_uri=http://localhost:9999/retour&scope=openid%20photos.read&state=7f2&code_challenge=$CHALLENGE&code_challenge_method=S256"',
+          },
+          {
+            text: 'Étape 3 : copie la valeur de `code` (entre `code=` et `&state`) dans une variable. Puis joue l’appli malveillante : elle a intercepté le code, mais pas le secret, et tente l’échange avec un verifier inventé.',
+            code: 'CODE="colle-le-code-ici"\ncurl -s "localhost:8090/default/token" -d grant_type=authorization_code -d code=$CODE -d redirect_uri=http://localhost:9999/retour -d client_id=photoprint -d code_verifier=un-secret-invente-par-lappli-malveillante-123; echo',
+          },
+          {
+            text: 'Étape 4 : PhotoPrint échange le même code avec le vrai `code_verifier`, directement auprès de l’authorization server.',
+            code: 'REP=$(curl -s "localhost:8090/default/token" -d grant_type=authorization_code -d code=$CODE -d redirect_uri=http://localhost:9999/retour -d client_id=photoprint -d code_verifier=$VERIFIER)\necho "$REP"',
+          },
+          {
+            text: 'Lis le contenu de l’ID token (OpenID Connect), puis fais l’étape 5 : appelle une API protégée (ici `userinfo`) avec l’access token, et avec un token inventé.',
+            code: `IDT=$(echo "$REP" | sed -n 's/.*"id_token" : "\\([^"]*\\)".*/\\1/p')
+AT=$(echo "$REP" | sed -n 's/.*"access_token" : "\\([^"]*\\)".*/\\1/p')
+echo $IDT | cut -d. -f2 | tr '_-' '/+' | awk '{ while (length($0) % 4) $0 = $0 "="; print }' | openssl base64 -d -A; echo
+curl -s -H "Authorization: Bearer $AT" "localhost:8090/default/userinfo"; echo
+curl -s -o /dev/null -w "%{http_code}\\n" -H "Authorization: Bearer invente" "localhost:8090/default/userinfo"`,
+          },
+          { text: 'Arrête le serveur de test.', code: 'docker stop oauth' },
+        ],
+        check: [
+          'La configuration annonce `"code_challenge_methods_supported" : [ "plain", "S256" ]`.',
+          'Après la connexion, la barre d’adresse affiche `http://localhost:9999/retour?code=…&state=7f2` : le code passe par le navigateur, le token jamais.',
+          'L’échange avec le verifier inventé est refusé : `"error" : "invalid_grant"`, avec `invalid_pkce: code_verifier does not compute to code_challenge from request`.',
+          'Avec le vrai verifier, la réponse contient un `access_token`, un `id_token`, un `refresh_token` et `"expires_in" : 3599`. L’ID token contient `"sub":"alice"` et `"aud":"photoprint"` ; `userinfo` répond avec `alice`, et `401` pour le token inventé.',
+        ],
+        more: [
+          'Relance l’étape 3 avec `code_challenge_method=plain` et `code_challenge=$VERIFIER` : qu’est-ce qui change pour un attaquant qui lit l’URL ?',
+          'Dans le formulaire de connexion, ajoute des claims (par exemple `{"email": "alice@example.com"}`) et regarde où ils apparaissent dans l’ID token.',
+        ],
+      },
+    },
   ],
 }

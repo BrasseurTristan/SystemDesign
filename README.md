@@ -16,7 +16,9 @@ Un cours interactif de *System Design*, en français. Chaque leçon s'appuie sur
 
 ## Le parcours
 
-54 leçons en 9 parties : fondamentaux, scaling, databases, async et fiabilité, architecture et sécurité, data et médias, production et multi-region, problèmes classiques (recherche, proximité, compteurs, paiements), et des études de cas pour finir.
+60 leçons en 10 parties : fondamentaux, scaling, databases, async et fiabilité, architecture et sécurité, data et médias, production et multi-region, problèmes classiques (recherche, proximité, compteurs, paiements), object-oriented design, et des études de cas pour finir.
+
+Chaque leçon se termine par un exercice « Mettre en pratique » à faire sur ta machine, dans un labo Docker : une API derrière un load balancer, PostgreSQL, Redis, et k6, Prometheus, Toxiproxy, RabbitMQ ou Redpanda à la demande. Le guide est dans l'application (Guide du labo) et dans [lab/README.md](lab/README.md).
 
 Les faits et les chiffres du cours viennent de documentations officielles et d'articles de référence, listés dans [SOURCES.md](SOURCES.md).
 

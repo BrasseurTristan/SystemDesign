@@ -234,5 +234,46 @@ export const indexes: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : de Seq Scan à Index Only Scan',
+      badge: 'PRATIQUE',
+      body: ['Tu remplis une table `orders` de 2 millions de lignes, tu suis son execution plan à chaque index ajouté, puis tu mesures ce que ces index coûtent aux écritures.'],
+      practice: {
+        goal: 'Tu vois le plan passer de `Seq Scan` à `Index Only Scan`, et le temps de la requête passer de plusieurs dizaines de millisecondes à une fraction de milliseconde. Puis tu vois les mêmes index rendre une grosse insertion plusieurs fois plus lente.',
+        needs: ['labo'],
+        minutes: 25,
+        steps: [
+          { text: 'Démarre le labo, puis ouvre psql dans la base. Toutes les commandes suivantes se tapent dans psql.', code: 'cd lab\ndocker compose up -d --build --wait\ndocker compose exec db psql -U lab' },
+          {
+            text: 'Crée la table et remplis-la : 2 millions de commandes, 20 000 clients (une centaine de commandes chacun), 5 % en attente. Compte une dizaine de secondes. `VACUUM ANALYZE` met à jour les statistiques du planificateur.',
+            code: `\\timing on\nCREATE TABLE orders (id bigserial PRIMARY KEY, customer_id int NOT NULL, created_at timestamptz NOT NULL, total int NOT NULL, status text NOT NULL);\nINSERT INTO orders (customer_id, created_at, total, status) SELECT (random() * 20000)::int, now() - random() * interval '2 years', (random() * 20000)::int, CASE WHEN random() < 0.95 THEN 'payee' ELSE 'en_attente' END FROM generate_series(1, 2000000);\nVACUUM ANALYZE orders;`,
+          },
+          {
+            text: 'Demande l’execution plan de la page « Mes commandes » du client 42. Garde cette requête sous la main : tu la relanceras après chaque index (flèche du haut dans psql).',
+            code: 'EXPLAIN ANALYZE SELECT created_at, total, status FROM orders WHERE customer_id = 42 ORDER BY created_at DESC LIMIT 20;',
+          },
+          { text: 'Ajoute un index sur `customer_id`, puis relance le même `EXPLAIN ANALYZE`.', code: 'CREATE INDEX orders_customer ON orders (customer_id);' },
+          {
+            text: 'Ajoute le composite index `(customer_id, created_at)` et relance `EXPLAIN ANALYZE`. Puis ajoute le covering index, qui contient aussi `total` et `status`, et relance-le encore. `VACUUM` met à jour la carte des pages dont PostgreSQL a besoin pour ne pas relire la table.',
+            code: 'CREATE INDEX orders_customer_date ON orders (customer_id, created_at);\nCREATE INDEX orders_covering ON orders (customer_id, created_at) INCLUDE (total, status);\nVACUUM orders;',
+          },
+          {
+            text: 'Mesure le coût en écriture : insère 200 000 commandes avec les trois index, puis supprime-les et refais la même insertion. Compare les `Time:` affichés.',
+            code: `INSERT INTO orders (customer_id, created_at, total, status) SELECT (random() * 20000)::int, now(), 100, 'payee' FROM generate_series(1, 200000);\nDROP INDEX orders_customer, orders_customer_date, orders_covering;\nINSERT INTO orders (customer_id, created_at, total, status) SELECT (random() * 20000)::int, now(), 100, 'payee' FROM generate_series(1, 200000);`,
+          },
+        ],
+        check: [
+          'Sans index : `Parallel Seq Scan on orders`, `Rows Removed by Filter` d’environ 666 000 par processus, et une `Execution Time` de quelques dizaines de millisecondes.',
+          'Avec `(customer_id)` : `Bitmap Index Scan on orders_customer`, puis un `Sort` de la centaine de commandes du client, autour d’une milliseconde.',
+          'Avec `(customer_id, created_at)` : `Index Scan Backward`, sans `Sort`, sous la milliseconde. Avec le covering index : `Index Only Scan Backward` et `Heap Fetches: 0`, autour de 0,1 ms.',
+          'L’insertion de 200 000 lignes prend plusieurs secondes avec les trois index (3 à 5 s ici), contre une seconde ou moins sans eux.',
+        ],
+        more: [
+          `Crée un index sur \`status\` et regarde si le plan l’utilise pour \`WHERE status = 'payee'\`, puis pour \`WHERE status = 'en_attente'\`. Compare avec un partial index \`WHERE status = 'en_attente'\`.`,
+          `Compare la taille de la table et celle de ses index avec \`pg_relation_size('orders')\` et \`pg_indexes_size('orders')\`, avant de supprimer les index.`,
+        ],
+      },
+    },
   ],
 }

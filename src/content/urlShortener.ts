@@ -232,5 +232,46 @@ export const urlShortener: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : hash tronqué contre compteur',
+      badge: 'PRATIQUE',
+      body: [
+        'Dans PostgreSQL, tu génères un million de codes en tronquant un MD5, et tu comptes les collisions. Puis tu encodes un compteur en base62, et tu distribues des plages d’identifiants à deux serveurs.',
+      ],
+      practice: {
+        goal: 'Tu vois le birthday paradox produire des dizaines de milliers de collisions sur un million de liens, et le compteur encodé en base62 n’en produire aucune, avec des codes plus courts.',
+        needs: ['labo'],
+        minutes: 15,
+        steps: [
+          { text: 'Démarre le labo et ouvre `psql`. Les commandes suivantes se collent dans `psql`.', code: 'cd lab\ndocker compose up -d --build --wait\ndocker compose exec db psql -U lab' },
+          {
+            text: "Idée 1 : un million d’URL différentes, et pour chacune les premiers caractères de son MD5. Le MD5 s’écrit en hexadécimal (16 symboles) : 6 caractères donnent 16⁶ ≈ 16,8 millions de codes possibles, 7 caractères 16⁷ ≈ 268 millions. Compte les codes en double.",
+            code: "SELECT count(*) - count(DISTINCT left(md5('https://exemple.fr/page/' || i), 6)) AS collisions FROM generate_series(1, 1000000) i;\nSELECT count(*) - count(DISTINCT left(md5('https://exemple.fr/page/' || i), 7)) AS collisions FROM generate_series(1, 1000000) i;",
+          },
+          {
+            text: 'Idée 2 : un compteur encodé en base62. Crée la fonction d’encodage (`a-z`, `A-Z`, `0-9`).',
+            code: "CREATE FUNCTION base62(n bigint) RETURNS text LANGUAGE plpgsql IMMUTABLE AS $$\nDECLARE\n  chars text := '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';\n  s text := '';\nBEGIN\n  LOOP\n    s := substr(chars, (n % 62)::int + 1, 1) || s;\n    n := n / 62;\n    EXIT WHEN n = 0;\n  END LOOP;\n  RETURN s;\nEND $$;",
+          },
+          {
+            text: 'Encode les compteurs de 1 à 1 million et compte les doublons. Puis regarde la longueur des codes : 1 million, 62⁶ − 1, 62⁶ et 62⁷ − 1.',
+            code: 'SELECT count(*) - count(DISTINCT base62(i)) AS collisions FROM generate_series(1, 1000000) i;\nSELECT base62(1000000), base62(56800235583), base62(56800235584), base62(3521614606207);',
+          },
+          {
+            text: "Un compteur unique en base devient un bottleneck. Une séquence qui avance de 1 000 à chaque appel joue le service de plages : chaque serveur prend sa plage, puis compte seul en mémoire.",
+            code: "CREATE SEQUENCE id_ranges INCREMENT BY 1000;\nSELECT nextval('id_ranges') AS serveur_a, nextval('id_ranges') AS serveur_b;",
+          },
+        ],
+        check: [
+          'Avec 6 caractères de MD5, environ 29 000 collisions ; avec 7, environ 1 900 (29 111 et 1 857 sur la machine de test). C’est l’ordre de grandeur du calcul n² ÷ 2N, où n est le nombre de liens et N le nombre de codes possibles.',
+          'Le compteur en base62 donne `0` collision. `1000000` devient `4c92` (4 caractères), 62⁶ − 1 donne `ZZZZZZ`, 62⁶ donne `1000000` (7 caractères), et 62⁷ − 1 donne `ZZZZZZZ`.',
+          'La séquence renvoie `1` et `1001` : le serveur A compte de 1 à 1 000, le serveur B de 1 001 à 2 000, sans jamais se parler.',
+        ],
+        more: [
+          'Avec la formule n² ÷ 2N, estime le nombre de collisions pour 6 milliards de liens et 7 caractères base62 tirés d’un hash : la vérification en base avant chaque création est-elle optionnelle ?',
+          'Crée une table `urls (code text PRIMARY KEY, url text)` et remplis-la avec `base62(nextval(...))` : les codes qui se suivent se devinent-ils ?',
+        ],
+      },
+    },
   ],
 }

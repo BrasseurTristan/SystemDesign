@@ -275,5 +275,51 @@ export const rideHailing: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : trouver un chauffeur et le réserver',
+      badge: 'PRATIQUE',
+      body: [
+        'Tu ranges des chauffeurs dans un geo index Redis, tu cherches les plus proches, tu en réserves un de façon atomique avec une expiration, puis tu fais avancer une course comme une state machine dans PostgreSQL.',
+      ],
+      practice: {
+        goal: 'Tu vois `GEOSEARCH` trier les chauffeurs par distance, `SET … NX` n’accepter qu’une offre sur deux, la réservation disparaître seule après 15 secondes, et une transition interdite ne modifier aucune ligne.',
+        needs: ['labo'],
+        minutes: 20,
+        steps: [
+          { text: 'Démarre le labo.', code: 'cd lab\ndocker compose up -d --build --wait' },
+          {
+            text: 'Cinq chauffeurs envoient leur position dans Paris (longitude, puis latitude). Un passager demande une course près de (2,35 ; 48,85) : cherche les chauffeurs à moins de 2 km, du plus proche au plus loin. `TYPE` montre comment Redis range ce geo index.',
+            code: 'docker compose exec cache redis-cli GEOADD chauffeurs 2.3522 48.8566 c1 2.3601 48.8530 c2 2.3376 48.8606 c3 2.2945 48.8584 c4 2.3700 48.8900 c5\ndocker compose exec cache redis-cli GEOSEARCH chauffeurs FROMLONLAT 2.35 48.85 BYRADIUS 2 km ASC COUNT 10 WITHDIST\ndocker compose exec cache redis-cli TYPE chauffeurs',
+          },
+          {
+            text: 'Deux instances du matching visent toutes les deux `c1`, le plus proche, pour deux courses différentes. Chacune tente la réservation atomique.',
+            code: 'docker compose exec cache redis-cli SET chauffeur:c1 course-981 NX EX 15\ndocker compose exec cache redis-cli SET chauffeur:c1 course-982 NX EX 15\ndocker compose exec cache redis-cli TTL chauffeur:c1',
+          },
+          {
+            text: 'Le chauffeur ne répond pas. Attends 15 secondes, puis regarde la réservation : l’offre peut partir au chauffeur suivant.',
+            code: 'docker compose exec cache redis-cli GET chauffeur:c1',
+          },
+          {
+            text: "La course, elle, va en base. Ouvre `psql`, crée la table, puis tente trois transitions : `c1` accepte, `c2` accepte la même course, et quelqu’un veut la terminer alors qu’elle n’a pas démarré. Chaque transition est un `UPDATE` conditionnel sur le statut.",
+            code: "docker compose exec db psql -U lab\nCREATE TABLE rides (id text PRIMARY KEY, status text NOT NULL, driver text);\nINSERT INTO rides VALUES ('course-981', 'processing', NULL);\nUPDATE rides SET status = 'accepted', driver = 'c1' WHERE id = 'course-981' AND status = 'processing';\nUPDATE rides SET status = 'accepted', driver = 'c2' WHERE id = 'course-981' AND status = 'processing';\nUPDATE rides SET status = 'completed' WHERE id = 'course-981' AND status = 'in_progress';\nSELECT * FROM rides;",
+          },
+          {
+            text: 'Quitte `psql` (`\\q`). Dernière mesure : combien de positions un seul nœud Redis absorbe-t-il ? `redis-benchmark` (livré avec Redis) envoie 200 000 `GEOADD` avec 50 connexions, pour des chauffeurs tirés au hasard parmi 500 000. Lis la dernière ligne.',
+            code: 'docker compose exec cache redis-benchmark -q -n 200000 -c 50 -r 500000 GEOADD positions 2.35 48.85 chauffeur:__rand_int__',
+          },
+        ],
+        check: [
+          '`GEOSEARCH` renvoie `c1` (environ 0,75 km), `c2` (0,81 km) et `c3` (1,49 km), dans cet ordre ; `c4` et `c5`, au-delà de 2 km, n’apparaissent pas. `TYPE` répond `zset` : un sorted set.',
+          'Le premier `SET … NX` répond `OK`, le second `(nil)`, et `TTL` donne 15 ou un peu moins. Après 15 secondes, `GET chauffeur:c1` répond `(nil)`.',
+          'Dans `psql` : `UPDATE 1` pour l’acceptation de `c1`, puis `UPDATE 0` deux fois ; la course reste `accepted`, avec `c1`.',
+          'La dernière ligne de `redis-benchmark` donne plusieurs dizaines de milliers de requêtes par seconde (environ 67 000 sur la machine de test). Compare-la aux 125 000 écritures/s de l’estimation, sans marge pour les pics : c’est ce qui pousse au sharding par zone.',
+        ],
+        more: [
+          'Déplace `c2` tout près du passager avec un nouveau `GEOADD` sur le même membre, puis relance la recherche : qui sort en premier ?',
+          'Complète la state machine : écris les `UPDATE` de `accepted` à `arriving`, puis `in_progress` et `completed`, et vérifie qu’un `rider_canceled` est refusé après `completed`.',
+        ],
+      },
+    },
   ],
 }

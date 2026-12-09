@@ -181,5 +181,53 @@ export const microservices: Lesson = {
         ],
       },
     },
+    {
+      short: 'Pratique',
+      title: 'Mettre en pratique : le prix du réseau, et une copie locale',
+      badge: 'PRATIQUE',
+      body: ['Tu mesures ce que coûte un appel réseau par rapport à un appel de fonction, puis tu fais tomber la base du « catalogue » pour voir ce qui survit grâce à une copie locale.'],
+      practice: {
+        goal: 'Chiffrer l’écart entre un appel de fonction (monolith) et un appel HTTP entre conteneurs, puis voir une copie locale des prix servir encore quand le catalogue est tombé, avec un peu de retard une fois qu’il revient.',
+        needs: ['labo'],
+        minutes: 20,
+        steps: [
+          { text: 'Démarre le labo.', code: 'cd lab\ndocker compose up -d --build --wait' },
+          {
+            text: 'Depuis un conteneur de l’API, chronomètre un million d’appels de fonction, puis mille appels HTTP vers le load balancer (répartiteur de charge), sur le réseau Docker.',
+            code: `docker compose exec api node --input-type=module -e "
+const f = (x) => x + 1
+let s = 0, t = performance.now()
+for (let i = 0; i < 1e6; i++) s = f(s)
+console.log('appel de fonction :', ((performance.now() - t) * 1000 / 1e6).toFixed(3), 'µs')
+t = performance.now()
+for (let i = 0; i < 1000; i++) await (await fetch('http://lb/whoami')).text()
+console.log('appel réseau      :', ((performance.now() - t) * 1000 / 1000).toFixed(0), 'µs')
+"`,
+          },
+          {
+            text: 'Active une copie locale des produits dans Redis, gardée 20 s, et lis le produit 1 deux fois : la première lecture va à la base, la seconde à la copie.',
+            code: 'CACHE_MODE=aside CACHE_TTL=20 docker compose up -d --wait api\nfor i in 1 2; do curl -s -w " %header{x-cache}\\n" "localhost:8089/items/1"; done',
+          },
+          {
+            text: 'Fais tomber la base du catalogue, puis demande le produit 1 (copié), le produit 2 (jamais copié) et une route qui n’a pas besoin de la base.',
+            code: 'docker compose stop db\ncurl -s -w " %{http_code} %header{x-cache}\\n" "localhost:8089/items/1"\ncurl -s -w " %{http_code}\\n" "localhost:8089/items/2"\ncurl -s -w " %{http_code}\\n" "localhost:8089/whoami"',
+          },
+          {
+            text: 'Relance la base, change le prix du produit 1 directement dans le catalogue, et relis-le tout de suite, puis 20 s plus tard.',
+            code: 'docker compose up -d --wait db\ndocker compose exec db psql -U lab -c "UPDATE items SET price = 999 WHERE id = 1"\ncurl -s -w " %header{x-cache}\\n" "localhost:8089/items/1"',
+          },
+          { text: 'Remets l’API à ses réglages par défaut.', code: 'docker compose up -d --wait api' },
+        ],
+        check: [
+          'Un appel de fonction coûte **quelques millièmes de µs** ; un appel réseau, même entre conteneurs de la même machine, de **quelques centaines de µs à 2 ms environ** : plus de 100 000 fois plus.',
+          'Base arrêtée : le produit 1 répond `200 HIT`, le produit 2 répond `500` avec `getaddrinfo ENOTFOUND db`, et `/whoami` répond `200`.',
+          'Juste après la modification, le produit 1 affiche encore **`"price":1001` avec `HIT`** ; au plus 20 s plus tard, **`"price":999` avec `MISS`** : l’eventual consistency, mesurée.',
+        ],
+        more: [
+          'Dans le script de l’étape 2, enchaîne 4 appels réseau par « commande » au lieu d’un : combien de commandes par seconde un seul thread peut-il encore traiter ?',
+          'Ici, la copie se rafraîchit à l’expiration du TTL. Avec des événements « prix modifié », de quoi dépendrait le retard ?',
+        ],
+      },
+    },
   ],
 }
