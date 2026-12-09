@@ -25,7 +25,7 @@ export function StepMenu({ steps, current, seen, onSelect }: Props) {
   const num = (i: number) => String(i + 1).padStart(2, '0')
   return (
     <div ref={ref} className="relative">
-      <button className="btn !py-1.5 !pl-3 !pr-2.5" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+      <button className="btn whitespace-nowrap !py-1.5 !pl-3 !pr-2.5" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <span className="font-mono text-xs text-muted">{num(current)}</span>
         <span>{steps[current].short}</span>
         <ChevronDown size={14} className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`} />

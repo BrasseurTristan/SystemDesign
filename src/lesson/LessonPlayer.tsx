@@ -74,7 +74,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
       </div>
 
       {isScene && (
-        <div className="absolute inset-0">
+        <div className="absolute inset-x-0 top-0 h-[46%] md:inset-0 md:h-auto">
           <LessonScene lesson={lesson} step={step} index={index} playing={playing} replay={replay} />
         </div>
       )}
@@ -85,12 +85,12 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
           <div className="pointer-events-auto flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <StepMenu steps={lesson.steps} current={index} seen={seen} onSelect={go} />
-              <span className="chip">{lesson.level}</span>
+              <span className="chip max-sm:!hidden">{lesson.level}</span>
               {step.badge && <span className={`chip ${step.badge === 'PROBLÈME' ? '!border-danger/50 !text-danger' : ''}`}>{step.badge}</span>}
             </div>
             {isScene && step.metrics && step.metrics.length > 0 && <MetricsBar metrics={step.metrics} />}
           </div>
-          <div className="absolute left-1/2 top-1.5 hidden -translate-x-1/2 text-center md:block">
+          <div className="absolute left-1/2 top-1.5 hidden -translate-x-1/2 text-center lg:block">
             <div className="text-[0.95rem] font-semibold">{lesson.title}</div>
           </div>
           <div className="pointer-events-auto flex items-center gap-1.5">
@@ -123,11 +123,19 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
 
       {/* narration en bas à gauche */}
       {!step.sandbox && (
-        <div className="no-print pointer-events-none absolute inset-x-0 bottom-0 z-10">
-          {isScene && <div className="h-16 bg-gradient-to-t from-paper/80 to-transparent" />}
-          <div className={`flex items-end justify-between gap-6 px-6 pb-6 md:px-8 ${isScene ? 'bg-paper/80' : ''}`}>
+        <div
+          className={`no-print pointer-events-none absolute inset-x-0 bottom-0 z-10 ${isScene ? 'max-md:top-[46%] max-md:flex max-md:flex-col' : ''}`}
+        >
+          {isScene && <div className="h-16 bg-gradient-to-t from-paper/80 to-transparent max-md:hidden" />}
+          <div
+            className={`flex items-end justify-between gap-6 px-6 pb-6 md:px-8 ${
+              isScene
+                ? 'bg-paper/80 max-md:min-h-0 max-md:flex-1 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:border-t max-md:border-line max-md:bg-paper max-md:px-4 max-md:pb-4'
+                : 'max-md:px-4 max-md:pb-4'
+            }`}
+          >
             {isScene ? (
-              <div className="pointer-events-auto max-h-[52vh] max-w-[40rem] overflow-y-auto">
+              <div className="pointer-events-auto max-h-[52vh] max-w-[40rem] overflow-y-auto max-md:max-h-none max-md:min-h-0 max-md:flex-1 max-md:pt-4">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={index}
@@ -139,7 +147,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
                     <div className="eyebrow mb-2">
                       Étape {index + 1} / {lesson.steps.length}
                     </div>
-                    <h2 className="mb-2 text-[1.75rem] font-semibold leading-tight tracking-tight md:text-[1.9rem]">{step.title}</h2>
+                    <h2 className="mb-2 text-[1.45rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem] md:text-[1.9rem]">{step.title}</h2>
                     <div className="prose-lesson text-[0.98rem] text-muted">
                       {step.body.map((p, i) => (
                         <p key={i}>
@@ -186,12 +194,12 @@ function NavButtons({ index, last, go, compact }: { index: number; last: boolean
         <ArrowLeft size={15} />
       </button>
       {last ? (
-        <button className={`btn btn-primary ${compact ? '' : '!px-5 !py-2.5'}`} onClick={() => navigate('/')}>
-          Terminer <Check size={15} />
+        <button className={`btn btn-primary ${compact ? '' : '!px-5 !py-2.5'}`} onClick={() => navigate('/')} aria-label="Terminer">
+          <span className={compact ? 'max-sm:hidden' : ''}>Terminer</span> <Check size={15} />
         </button>
       ) : (
-        <button className={`btn btn-primary ${compact ? '' : '!px-5 !py-2.5'}`} onClick={() => go(index + 1)}>
-          Suivant <ArrowRight size={15} />
+        <button className={`btn btn-primary ${compact ? '' : '!px-5 !py-2.5'}`} onClick={() => go(index + 1)} aria-label="Étape suivante">
+          <span className={compact ? 'max-sm:hidden' : ''}>Suivant</span> <ArrowRight size={15} />
         </button>
       )}
     </div>

@@ -20,11 +20,11 @@ export function MetricsBar({ metrics }: { metrics: Metric[] }) {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className={`min-w-[6.5rem] rounded-lg border bg-card/80 px-2.5 py-1.5 backdrop-blur ${
+            className={`rounded-lg border bg-card/80 px-2 py-1 backdrop-blur md:min-w-[6.5rem] md:px-2.5 md:py-1.5 ${
               m.highlight ? 'border-ink' : m.tone === 'danger' ? 'border-danger/50' : 'border-line'
             }`}
           >
-            <div className="text-[0.7rem] text-muted">{m.label}</div>
+            <div className="text-[0.62rem] text-muted md:text-[0.7rem]">{m.label}</div>
             <MetricValue m={m} />
           </motion.div>
         ))}
@@ -36,7 +36,7 @@ export function MetricsBar({ metrics }: { metrics: Metric[] }) {
 function MetricValue({ m }: { m: Metric }) {
   const v = useAnimatedNumber(m.value, 0.8)
   return (
-    <div className={`font-mono text-sm tabular-nums ${TONE[m.tone ?? 'default']} ${m.highlight ? 'font-semibold' : ''}`}>
+    <div className={`font-mono text-xs tabular-nums md:text-sm ${TONE[m.tone ?? 'default']} ${m.highlight ? 'font-semibold' : ''}`}>
       {v.toFixed(m.decimals ?? 0).replace('.', ',')}
       {m.unit && <span className="ml-1 text-muted">{m.unit}</span>}
     </div>

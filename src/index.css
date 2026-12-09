@@ -139,6 +139,7 @@ body {
   padding: 0.15rem 0.6rem;
   color: var(--muted);
   background: var(--card-glass);
+  white-space: nowrap;
 }
 
 .eyebrow {
