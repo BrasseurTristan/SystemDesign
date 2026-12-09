@@ -47,8 +47,14 @@ import { webhooksLesson } from './webhooksLesson'
 import { urlShortener } from './urlShortener'
 import { newsFeed } from './newsFeed'
 import { chat } from './chat'
+import { pastebin } from './pastebin'
+import { scaleToMillion } from './scaleToMillion'
+import { webCrawler } from './webCrawler'
+import { notifications } from './notifications'
+import { ticketing } from './ticketing'
+import { rideHailing } from './rideHailing'
 
-export const lessons: Lesson[] = [requestLifecycle, estimations, api, httpVersions, loadBalancing, autoscaling, cdn, caching, connectionPools, tailLatency, sqlNosql, indexes, replication, sharding, consistentHashing, consistency, consensus, queues, eventLog, rateLimiting, resilience, sagas, microservices, apiGateway, cqrs, authTokens, oauth, secrets, objectStorage, mediaPipeline, videoStreaming, batchProcessing, streamProcessing, observability, deployments, slo, geoRouting, multiRegionData, disasterRecoveryLesson, fullTextSearch, proximity, counters, ledgerLesson, payOnce, webhooksLesson, urlShortener, newsFeed, chat]
+export const lessons: Lesson[] = [requestLifecycle, estimations, api, httpVersions, loadBalancing, autoscaling, cdn, caching, connectionPools, tailLatency, sqlNosql, indexes, replication, sharding, consistentHashing, consistency, consensus, queues, eventLog, rateLimiting, resilience, sagas, microservices, apiGateway, cqrs, authTokens, oauth, secrets, objectStorage, mediaPipeline, videoStreaming, batchProcessing, streamProcessing, observability, deployments, slo, geoRouting, multiRegionData, disasterRecoveryLesson, fullTextSearch, proximity, counters, ledgerLesson, payOnce, webhooksLesson, pastebin, scaleToMillion, urlShortener, webCrawler, notifications, newsFeed, chat, ticketing, rideHailing]
 
 export const chapters: { title: string; tagline: string; items: (Lesson | LessonStub)[] }[] = [
   {
@@ -93,7 +99,7 @@ export const chapters: { title: string; tagline: string; items: (Lesson | Lesson
   },
   {
     title: 'Études de cas',
-    tagline: 'Assembler les briques, comme en entretien.',
-    items: [urlShortener, newsFeed, chat],
+    tagline: 'Assembler les briques comme en entretien, du plus simple au plus difficile.',
+    items: [pastebin, scaleToMillion, urlShortener, webCrawler, notifications, newsFeed, chat, ticketing, rideHailing],
   },
 ]

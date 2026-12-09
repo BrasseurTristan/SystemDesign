@@ -16,7 +16,7 @@ Un cours interactif de *System Design*, en français. Chaque leçon s'appuie sur
 
 ## Le parcours
 
-48 leçons en 9 parties : fondamentaux, scaling, databases, async et fiabilité, architecture et sécurité, data et médias, production et multi-region, problèmes classiques (recherche, proximité, compteurs, paiements), et des études de cas pour finir.
+54 leçons en 9 parties : fondamentaux, scaling, databases, async et fiabilité, architecture et sécurité, data et médias, production et multi-region, problèmes classiques (recherche, proximité, compteurs, paiements), et des études de cas pour finir.
 
 Les faits et les chiffres du cours viennent de documentations officielles et d'articles de référence, listés dans [SOURCES.md](SOURCES.md).
 
