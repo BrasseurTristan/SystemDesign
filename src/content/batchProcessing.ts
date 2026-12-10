@@ -172,52 +172,5 @@ export const batchProcessing: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : du CSV au Parquet rangé par mois',
-      badge: 'PRATIQUE',
-      body: ['Tu remplis la base du labo avec 5 millions de commandes, tu les exportes dans un petit data lake, puis tu compares avec DuckDB les octets lus en CSV et en Parquet.'],
-      practice: {
-        goal: 'Tu vas voir le même rapport lire plus de 500 Mo en CSV, une quinzaine de Mo en Parquet, et moins d’un Mo quand il ne vise qu’un mois d’un dossier rangé par date.',
-        needs: ['labo', 'DuckDB (image Docker duckdb/duckdb)'],
-        minutes: 25,
-        steps: [
-          {
-            text: 'Démarre le labo et crée dans PostgreSQL, ta base de production, une table de 5 millions de commandes sur trois ans (environ 30 s). La colonne `address` alourdit chaque ligne, comme les colonnes inutiles au rapport dans une vraie table.',
-            code: `cd lab\ndocker compose up -d --build --wait\ndocker compose exec db psql -U lab -c "CREATE TABLE orders AS SELECT i AS id, timestamp '2024-01-01' + (i % 1096) * interval '1 day' AS created_at, 'produit-' || (i % 50) AS product, (ARRAY['FR','DE','ES','IT','BE','NL','PT','PL','SE','AT'])[1 + i % 10] AS country, 500 + (i * 37) % 20000 AS amount, md5(i::text) || md5((i + 1)::text) AS address FROM generate_series(1, 5000000) i;"`,
-          },
-          {
-            text: 'Lance le rapport sur la production : chiffre d’affaires par produit et par pays. Note le temps : c’est un full scan de toute la table.',
-            code: `docker compose exec db psql -U lab -c "\\timing on" -c "SELECT product, country, sum(amount) FROM orders GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 3;"`,
-          },
-          {
-            text: 'Fais l’export, le E de l’ETL : copie la table en CSV dans un dossier qui joue le data lake (environ 20 s).',
-            code: 'mkdir -p /tmp/lake\ndocker compose exec -T db psql -U lab -c "COPY orders TO STDOUT WITH CSV HEADER" > /tmp/lake/orders.csv',
-          },
-          {
-            text: 'Va dans le data lake, prépare une fonction `duckdb` (un moteur SQL analytique, lancé dans Docker), puis convertis le CSV en **Parquet**, rangé en un dossier par mois. Compare les tailles.',
-            code: `cd /tmp/lake\nduckdb() { docker run --rm -i -v "$PWD":/w -w /w duckdb/duckdb duckdb "$@"; }\nduckdb -c "COPY (SELECT *, strftime(created_at, '%Y-%m') AS mois FROM 'orders.csv') TO 'commandes' (FORMAT parquet, PARTITION_BY (mois));"\ndu -sh orders.csv commandes\nls commandes | head -3`,
-          },
-          {
-            text: 'Lance le même calcul sur le CSV puis sur le Parquet, avec \`EXPLAIN ANALYZE\` : le résumé en tête affiche le temps et les octets lus (\`Data Read\`).',
-            code: `duckdb -c "EXPLAIN ANALYZE SELECT product, sum(amount) FROM 'orders.csv' GROUP BY ALL;" | head -4\nduckdb -c "EXPLAIN ANALYZE SELECT product, sum(amount) FROM 'commandes/*/*.parquet' GROUP BY ALL;" | head -4`,
-          },
-          {
-            text: 'Fais enfin le rapport d’un seul mois. Le moteur lit le nom des dossiers (\`mois=2026-12\`) et saute les autres : regarde \`Data Read\` et \`Scanning Files\`.',
-            code: `duckdb -c "EXPLAIN ANALYZE SELECT product, sum(amount) FROM read_parquet('commandes/*/*.parquet', hive_partitioning = true) WHERE mois = '2026-12' GROUP BY ALL;" | grep -E "Total Time|Data Read|Scanning Files"`,
-          },
-        ],
-        check: [
-          'Le rapport sur PostgreSQL prend de 1 à 2 s : chaque exécution relit toute la table (environ 640 Mo).',
-          'Le CSV pèse environ 540 Mo ; le Parquet, environ 210 Mo répartis dans 36 dossiers `mois=2024-01` à `mois=2026-12`.',
-          'Sur le CSV : `Data Read` de 550 à 650 Mo (tout le fichier) et plus d’une seconde. Sur le Parquet : environ 15 Mo lus (seulement `product` et `amount`), en moins d’une seconde.',
-          'Pour un seul mois : `Scanning Files: 1/36` et moins de 0,5 Mo lus.',
-        ],
-        more: [
-          'Ajoute `country` au rapport Parquet : de combien `Data Read` augmente-t-il ? Et si tu ajoutes `address` ?',
-          'Supprime la table quand tu as fini : `docker compose exec db psql -U lab -c "DROP TABLE orders;"` (depuis le dossier `lab`).',
-        ],
-      },
-    },
   ],
 }

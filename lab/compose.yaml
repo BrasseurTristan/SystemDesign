@@ -36,9 +36,6 @@ services:
       RATE_LIMIT: ${RATE_LIMIT:-0}
       RATE_BURST: ${RATE_BURST:-10}
       DB_POOL_MAX: ${DB_POOL_MAX:-10}
-      # Pour passer par Toxiproxy : PGHOST=toxiproxy PGPORT=15432
-      PGHOST: ${PGHOST:-db}
-      PGPORT: ${PGPORT:-5432}
     depends_on:
       db: { condition: service_healthy }
       cache: { condition: service_healthy }
@@ -55,8 +52,6 @@ services:
     depends_on:
       api: { condition: service_healthy }
 
-  # --- Outils, lancés à la demande ---
-
   # Tests de charge : docker compose run --rm k6 run /scripts/load.js
   k6:
     image: grafana/k6:latest
@@ -65,53 +60,3 @@ services:
       - ./k6:/scripts:ro
     environment:
       BASE_URL: http://lb
-
-  # Observabilité : docker compose --profile monitoring up -d
-  prometheus:
-    image: prom/prometheus:latest
-    profiles: [monitoring]
-    volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-    ports: ["${PROMETHEUS_PORT:-9090}:9090"]
-  grafana:
-    image: grafana/grafana:latest
-    profiles: [monitoring]
-    environment:
-      GF_AUTH_ANONYMOUS_ENABLED: "true"
-      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
-    ports: ["${GRAFANA_PORT:-3001}:3000"]
-
-  # Pannes réseau simulées : docker compose --profile chaos up -d
-  toxiproxy:
-    image: ghcr.io/shopify/toxiproxy:latest
-    profiles: [chaos]
-    ports: ["${TOXIPROXY_PORT:-8474}:8474"]
-
-  # Message queue : docker compose --profile queue up -d
-  rabbitmq:
-    image: rabbitmq:4-management-alpine
-    profiles: [queue]
-    ports: ["${RABBITMQ_UI_PORT:-15672}:15672"]
-    # Test HTTP plutôt que rabbitmq-diagnostics, qui peut créer le cookie Erlang au nom de root.
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO /dev/null http://localhost:15672/ || exit 1"]
-      interval: 3s
-      retries: 40
-
-  # Event log compatible Kafka : docker compose --profile stream up -d
-  redpanda:
-    image: redpandadata/redpanda:latest
-    profiles: [stream]
-    command: ["redpanda", "start", "--mode", "dev-container", "--smp", "1", "--overprovisioned", "--kafka-addr", "0.0.0.0:9092", "--advertise-kafka-addr", "redpanda:9092"]
-    ports: ["${KAFKA_PORT:-9092}:9092"]
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fs http://localhost:9644/v1/status/ready || exit 1"]
-      interval: 3s
-      retries: 40
-
-  # Réplication asynchrone : docker compose --profile replica up -d
-  cache-replica:
-    image: redis:7.4-alpine
-    profiles: [replica]
-    command: ["redis-server", "--replicaof", "cache", "6379"]
-    ports: ["${REPLICA_PORT:-6381}:6379"]

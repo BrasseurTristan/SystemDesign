@@ -183,49 +183,5 @@ export const consensus: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : un cluster etcd de 3 nœuds',
-      badge: 'PRATIQUE',
-      body: ['Tu lances trois nœuds etcd, qui s’accordent avec Raft, puis tu en arrêtes un, puis deux, pour voir la leader election et le quorum à l’œuvre.'],
-      practice: {
-        goal: 'Tu vois un leader élu, puis, quand il tombe, un nouveau leader élu en quelques secondes avec un term plus grand. Avec deux nœuds sur trois arrêtés, tu vois le dernier refuser les écritures : sans majorité, rien n’avance.',
-        needs: ['etcd'],
-        minutes: 20,
-        steps: [
-          {
-            text: 'Pas besoin du labo, seulement de Docker. Crée un réseau et lance trois nœuds etcd avec l’image officielle du projet ; chacun connaît les deux autres.',
-            code: 'docker network create raft\nfor i in 1 2 3; do docker run -d --name etcd$i --network raft gcr.io/etcd-development/etcd:v3.6.4 etcd --name etcd$i --initial-advertise-peer-urls http://etcd$i:2380 --listen-peer-urls http://0.0.0.0:2380 --advertise-client-urls http://etcd$i:2379 --listen-client-urls http://0.0.0.0:2379 --initial-cluster etcd1=http://etcd1:2380,etcd2=http://etcd2:2380,etcd3=http://etcd3:2380; done',
-          },
-          {
-            text: 'Crée un raccourci `etcdctl` : le client tourne dans un conteneur jetable et parle aux trois nœuds. Regarde l’état du cluster (colonnes `IS LEADER` et `RAFT TERM`), puis écris une donnée de configuration.',
-            code: 'alias etcdctl="docker run --rm --network raft gcr.io/etcd-development/etcd:v3.6.4 etcdctl --endpoints=etcd1:2379,etcd2:2379,etcd3:2379"\netcdctl endpoint status -w table\netcdctl put config/db-primaire db-1',
-          },
-          {
-            text: 'Arrête le nœud leader (remplace `etcd1` par le numéro du tien), attends 3 s et relis l’état. Les messages d’erreur sur le nœud arrêté sont normaux. Puis écris.',
-            code: 'docker stop etcd1\nsleep 3\netcdctl endpoint status -w table\netcdctl put config/db-primaire db-2',
-          },
-          {
-            text: 'Arrête un deuxième nœud, ici `etcd2` (prends l’autre si c’est lui que tu as déjà arrêté). Il n’en reste qu’un sur trois : plus de majorité. Essaie d’écrire, de lire normalement, puis de lire en mode `serializable`, qui répond avec la copie locale du nœud sans consulter la majorité.',
-            code: 'docker stop etcd2\netcdctl put config/db-primaire db-3\netcdctl get config/db-primaire\netcdctl get --consistency=s config/db-primaire',
-          },
-          {
-            text: 'Redémarre un des nœuds arrêtés (adapte le numéro) : deux sur trois, la majorité revient.',
-            code: 'docker start etcd1\nsleep 3\netcdctl put config/db-primaire db-3\netcdctl endpoint status -w table',
-          },
-          { text: 'Fais le ménage.', code: 'docker rm -f etcd1 etcd2 etcd3\ndocker network rm raft\nunalias etcdctl' },
-        ],
-        check: [
-          'Au départ, un seul nœud a `IS LEADER` à `true`, et les trois ont le même `RAFT TERM`.',
-          'Leader arrêté : quelques secondes plus tard, un autre nœud est `true` et le `RAFT TERM` a augmenté. Le `put` répond toujours `OK`.',
-          'Un seul nœud restant : le `put` et la lecture normale échouent au bout de 5 s environ avec `context deadline exceeded`. Seul `--consistency=s` rend une valeur : la dernière connue du nœud, qui pourrait être périmée.',
-          'Après le redémarrage, un leader est de nouveau élu, avec un `RAFT TERM` encore plus grand, et le `put` répond `OK`.',
-        ],
-        more: [
-          'Relance le cluster avec 5 nœuds et vérifie qu’il survit à deux arrêts, mais pas à trois.',
-          '`etcdctl elect` construit une leader election pour tes propres services au-dessus de Raft : lance `etcdctl elect chef serveur-a` dans un terminal, `etcdctl elect chef serveur-b` dans un autre, puis arrête le premier avec Ctrl+C.',
-        ],
-      },
-    },
   ],
 }

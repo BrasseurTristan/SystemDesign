@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { BookOpen, Check, CircleCheck, Clock, Copy, Wrench } from 'lucide-react'
+import { Check, CircleCheck, Clock, Copy, Wrench } from 'lucide-react'
 import type { Practice } from '../lesson/types'
 import { Rich } from '../lesson/Rich'
 
@@ -10,14 +9,9 @@ export function PracticeSheet({ title, practice }: { title: string; practice: Pr
   return (
     <div className="h-full overflow-y-auto bg-paper px-5 pb-32 pt-6 md:px-8">
       <div className="mx-auto max-w-3xl">
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="eyebrow">Mettre en pratique</div>
-            <h2 className="text-3xl font-semibold tracking-tight">{title}</h2>
-          </div>
-          <Link to="/pratique" className="btn">
-            <BookOpen size={16} /> Guide du labo
-          </Link>
+        <div className="mb-5">
+          <div className="eyebrow">Mettre en pratique</div>
+          <h2 className="text-3xl font-semibold tracking-tight">{title}</h2>
         </div>
 
         <p className="prose-lesson mb-4 text-[0.98rem] text-muted">

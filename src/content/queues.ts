@@ -242,53 +242,5 @@ export const queues: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : une message queue RabbitMQ',
-      badge: 'PRATIQUE',
-      body: ['Tu déposes une rafale de commandes dans une queue RabbitMQ, tu la vides comme un worker, puis tu fais planter le worker et tu envoies un poison message.'],
-      practice: {
-        goal: 'Tu vois 200 messages attendre dans la queue sans qu’aucun worker ne tourne, un message non acquitté revenir avec `redelivered` à `true`, et un poison message finir dans la dead letter queue après 4 livraisons.',
-        needs: ['labo', 'queue'],
-        minutes: 20,
-        steps: [
-          { text: 'Démarre le labo avec RabbitMQ.', code: 'cd lab\ndocker compose --profile queue up -d --build --wait' },
-          {
-            text: 'Crée deux queues : `orders.dlq`, la dead letter queue, puis `orders`. Une quorum queue de RabbitMQ compte les livraisons de chaque message : au-delà de 3 retries (`x-delivery-limit`), elle l’envoie dans `orders.dlq`.',
-            code: `docker compose exec rabbitmq rabbitmqadmin declare queue --name orders.dlq --type quorum --durable true\ndocker compose exec rabbitmq rabbitmqadmin declare queue --name orders --type quorum --durable true --arguments '{"x-delivery-limit": 3, "x-dead-letter-exchange": "", "x-dead-letter-routing-key": "orders.dlq"}'`,
-          },
-          {
-            text: 'Le pic : sans aucun worker, l’API dépose 200 demandes de confirmation d’affilée (la boucle tourne dans le conteneur et prend quelques secondes). Attends 5 s, le temps que les compteurs se mettent à jour, puis regarde les queues.',
-            code: `docker compose exec rabbitmq sh -c 'for i in $(seq 1 200); do rabbitmqadmin publish message --routing-key orders --payload "confirmation commande $i" > /dev/null; done'\nsleep 5\ndocker compose exec rabbitmq rabbitmqctl -q list_queues name messages`,
-          },
-          {
-            text: 'Un worker passe : il prend 50 messages et envoie l’ack de chacun (`ack_requeue_false`). Dans le tableau, la colonne `message_count` indique combien de messages restent derrière. Vide ensuite la queue pour la suite.',
-            code: 'docker compose exec rabbitmq rabbitmqadmin get messages --queue orders --count 50 --ack-mode ack_requeue_false | tail -3\ndocker compose exec rabbitmq rabbitmqadmin purge queue --name orders',
-          },
-          {
-            text: 'Le worker plante avant l’ack : `reject_requeue_true` rend le message à la queue sans l’avoir traité. Il le reprend, plante encore, puis un autre worker le traite et envoie l’ack.',
-            code: 'docker compose exec rabbitmq rabbitmqadmin publish message --routing-key orders --payload "confirmation commande 812"\ndocker compose exec rabbitmq rabbitmqadmin get messages --queue orders --ack-mode reject_requeue_true\ndocker compose exec rabbitmq rabbitmqadmin get messages --queue orders --ack-mode reject_requeue_true\ndocker compose exec rabbitmq rabbitmqadmin get messages --queue orders --ack-mode ack_requeue_false',
-          },
-          {
-            text: 'Le poison message : le worker plante à chaque fois. Le même rejet est rejoué cinq fois ; suis l’en-tête `x-delivery-count`.',
-            code: 'docker compose exec rabbitmq rabbitmqadmin publish message --routing-key orders --payload "commande illisible"\nfor i in 1 2 3 4 5; do docker compose exec rabbitmq rabbitmqadmin get messages --queue orders --ack-mode reject_requeue_true; done',
-          },
-          {
-            text: 'Regarde où il est passé.',
-            code: 'sleep 5\ndocker compose exec rabbitmq rabbitmqctl -q list_queues name messages\ndocker compose exec rabbitmq rabbitmqadmin get messages --queue orders.dlq --ack-mode ack_requeue_true',
-          },
-        ],
-        check: [
-          '`list_queues` affiche `orders` avec `200` messages : la rafale est absorbée et rien n’est perdu, même sans worker.',
-          'Après le passage du worker, la dernière ligne du tableau affiche `150` dans `message_count`.',
-          'Le message rejeté revient : `redelivered` passe de `false` à `true`, et l’en-tête `x-delivery-count` apparaît.',
-          'Le poison message est livré 4 fois (`x-delivery-count` monte jusqu’à 3), puis la 5e lecture ne trouve plus rien. `list_queues` affiche `orders.dlq` avec `1` message, qui porte un en-tête `x-death` avec la raison `delivery_limit`.',
-        ],
-        more: [
-          'Ouvre l’interface de RabbitMQ sur `localhost:15672` (guest / guest) et regarde le graphique de la queue `orders` pendant que tu relances la rafale.',
-          'Chaque message pourrait porter un identifiant de commande. Comment le worker s’en servirait-il pour garantir l’idempotency quand un message revient ?',
-        ],
-      },
-    },
   ],
 }

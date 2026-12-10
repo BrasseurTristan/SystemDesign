@@ -190,52 +190,5 @@ export const multiRegionData: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : synchrone ou asynchrone, mesuré',
-      badge: 'PRATIQUE',
-      body: ['Tu places un « océan » de 200 ms aller-retour entre un Redis et sa replica, puis tu mesures ce que coûte l’attente de la copie, et ce que perd la réplication asynchrone quand la région de la primary tombe.'],
-      practice: {
-        goal: 'En asynchrone, l’écriture répond tout de suite mais la replica la voit en retard. Attendre la replica coûte un aller-retour entier. Et une écriture confirmée disparaît si la primary tombe avant de l’avoir copiée.',
-        needs: ['labo', 'replica', 'chaos'],
-        minutes: 25,
-        steps: [
-          {
-            text: 'Démarre le labo avec la replica Redis (profil `replica`) et Toxiproxy (profil `chaos`).',
-            code: 'cd lab\ndocker compose --profile replica --profile chaos up -d --build --wait',
-          },
-          {
-            text: 'Crée l’« océan » : un proxy Toxiproxy entre les deux Redis, avec 100 ms de latence dans chaque sens. Puis branche la replica dessus avec `REPLICAOF`, et vérifie que le lien est établi.',
-            code: 'curl -s -X POST "localhost:8474/proxies" -d \'{"name":"ocean","listen":"0.0.0.0:16379","upstream":"cache:6379"}\'\ncurl -s -X POST "localhost:8474/proxies/ocean/toxics" -d \'{"type":"latency","stream":"downstream","attributes":{"latency":100}}\'\ncurl -s -X POST "localhost:8474/proxies/ocean/toxics" -d \'{"type":"latency","stream":"upstream","attributes":{"latency":100}}\'\ndocker compose exec cache-replica redis-cli REPLICAOF toxiproxy 16379\nsleep 3; docker compose exec cache-replica redis-cli INFO replication | grep master_link_status',
-          },
-          {
-            text: 'Écris sur la primary, lis tout de suite sur la replica, puis relis une seconde plus tard. Redis réplique en asynchrone : il confirme sans attendre la copie.',
-            code: `docker compose exec cache sh -c 'redis-cli SET note v1; redis-cli -h cache-replica GET note; sleep 1; redis-cli -h cache-replica GET note'`,
-          },
-          {
-            text: 'Compare une écriture seule et une écriture suivie de `WAIT 1 5000`, qui attend qu’une replica confirme avoir reçu la copie (5 s au plus) : c’est le prix d’une réplication synchrone.',
-            code: `docker compose exec cache sh -c 'time redis-cli SET note v2'\ndocker compose exec cache sh -c 'printf "SET note v3\\nWAIT 1 5000\\n" | time redis-cli'`,
-          },
-          {
-            text: 'La région de la primary va tomber. Coupe d’abord l’océan : la replica ne reçoit plus rien. Écris un panier, que Redis confirme. Puis arrête la primary et promeus la replica avec `REPLICAOF NO ONE`, comme lors d’un failover.',
-            code: 'curl -s -X POST "localhost:8474/proxies/ocean" -d \'{"enabled":false}\'\ndocker compose exec cache redis-cli SET panier:alice 3\ndocker compose stop cache\ndocker compose exec cache-replica redis-cli REPLICAOF NO ONE\ndocker compose exec cache-replica redis-cli GET panier:alice',
-          },
-          {
-            text: 'Remets le labo en état : la primary revient, et la replica redémarre avec sa configuration d’origine.',
-            code: 'docker compose up -d --wait\ndocker compose restart cache-replica',
-          },
-        ],
-        check: [
-          'Étape 2 : `master_link_status:up`.',
-          'Étape 3 : `OK`, puis `(nil)` (la replica n’a pas encore la valeur), puis `"v1"` une seconde plus tard : c’est le replication lag.',
-          'Étape 4 : l’écriture seule prend environ `0m 0.00s` ; avec `WAIT`, environ `0m 0.20s`, un aller-retour complet par l’océan, et `WAIT` répond `(integer) 1` (une replica a confirmé).',
-          'Étape 5 : Redis a répondu `OK` au `SET`, mais la replica promue ne connaît pas `panier:alice` (`(nil)`) : une écriture confirmée est perdue. C’est le RPO de la réplication asynchrone.',
-        ],
-        more: [
-          'Refais l’étape 5 en écrivant avec `printf "SET panier:bob 1\\nWAIT 1 2000\\n"` : que répond `WAIT` quand l’océan est coupé, et que devrait faire une application qui exige une copie avant de confirmer ?',
-          'Mets 20 ms de latence au lieu de 100, comme entre deux régions proches, et mesure à nouveau le coût de `WAIT`.',
-        ],
-      },
-    },
   ],
 }

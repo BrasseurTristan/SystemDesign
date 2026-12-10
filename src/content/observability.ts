@@ -194,47 +194,5 @@ export const observability: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : la moyenne contre le p99',
-      badge: 'PRATIQUE',
-      body: ['Tu suis une requête dans les structured logs grâce à son request ID, puis tu envoies une charge où 5 % des requêtes sont lentes et tu compares la moyenne et le p99, dans k6 et dans Prometheus.'],
-      practice: {
-        goal: 'Tu vas voir une moyenne d’environ 270 ms, qui n’inquiète personne, à côté d’un p99 de 3 s, et un CPU qui reste bas pendant que les clients attendent.',
-        needs: ['labo', 'k6', 'monitoring'],
-        minutes: 20,
-        steps: [
-          {
-            text: 'Démarre le labo avec Prometheus et Grafana. Prometheus lit la route `/metrics` de chaque instance toutes les 5 s.',
-            code: 'cd lab\ndocker compose --profile monitoring up -d --build --wait',
-          },
-          {
-            text: 'Envoie une requête avec ton propre **request ID**, puis retrouve-la dans les structured logs : une ligne JSON avec l’instance, le statut et la durée.',
-            code: 'curl -s -i -H "X-Request-Id: essai-123" "localhost:8089/items/42"; echo\ndocker compose logs api | grep essai-123',
-          },
-          {
-            text: 'Lance la charge : 100 req/s pendant 2 min sur `/slow`, dont 95 % répondent en 120 ms et **5 % en 3 s**. Laisse-la tourner dans ce terminal.',
-            code: 'docker compose run --rm k6 run /scripts/observability.js',
-          },
-          {
-            text: 'Dans un second terminal, dans le dossier `lab`, après une minute de charge : regarde le CPU des instances, puis demande à Prometheus la latence moyenne et le p99 sur la dernière minute. Tu peux aussi coller ces requêtes PromQL dans son interface, sur `localhost:9090`.',
-            code: `docker stats --no-stream --format "{{.Name}} {{.CPUPerc}}" | grep api\ncurl -s "localhost:9090/api/v1/query" --data-urlencode 'query=sum(rate(http_request_duration_seconds_sum{route="/slow"}[1m])) / sum(rate(http_request_duration_seconds_count{route="/slow"}[1m]))'; echo\ncurl -s "localhost:9090/api/v1/query" --data-urlencode 'query=histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{route="/slow"}[1m])))'; echo`,
-          },
-          {
-            text: 'Quand k6 a fini, lis la ligne `http_req_duration` de son résumé : moyenne (`avg`), médiane (`med`) et percentiles côte à côte.',
-          },
-        ],
-        check: [
-          'La ligne de log contient `"request_id":"essai-123"`, le nom de l’instance et `"ms":…`.',
-          'Le CPU de chaque instance de l’API reste sous 20 % : une alert sur le CPU ne sonnerait pas.',
-          'Prometheus donne une moyenne d’environ `0.27` s et un p99 d’environ `4.5` s : il l’estime à partir des buckets de l’histogramme, et 3 s tombe dans le bucket de 2,5 à 5 s.',
-          'k6 affiche `avg` vers 270 à 290 ms, `med` vers 120 ms et `p(99)=3s` : la moyenne cache que 1 requête sur 20 attend 3 s.',
-        ],
-        more: [
-          'Relance avec `-e SLOW_SHARE=0.005` (une requête lente sur 200) : la moyenne bouge-t-elle encore ? Et le p99 ?',
-          'Écris l’alert que tu mettrais en place : sur quelle requête PromQL, avec quel seuil, et pendant combien de temps ?',
-        ],
-      },
-    },
   ],
 }

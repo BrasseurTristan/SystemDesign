@@ -174,51 +174,5 @@ export const mediaPipeline: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : transcoder en morceaux, derrière une queue',
-      badge: 'PRATIQUE',
-      body: ['Tu transcodes une vidéo d’une minute avec ffmpeg, d’abord d’un bloc puis en quatre morceaux parallèles, et tu confies les morceaux à une queue RabbitMQ qui survit à un worker en panne.'],
-      practice: {
-        goal: 'Tu vas mesurer le gain du découpage en segments transcodés en parallèle, puis voir un message non acquitté revenir dans la queue pour un autre worker.',
-        needs: ['labo', 'queue', 'ffmpeg'],
-        minutes: 30,
-        steps: [
-          {
-            text: 'Prépare un dossier de travail et une fonction `ffmpeg` qui lance ffmpeg dans Docker avec **un seul CPU** : chaque appel joue le rôle d’un worker de transcoding sur une petite machine. Fabrique ensuite une vidéo source de 60 s en 1080p (mire et bip), avec une image clé par seconde pour pouvoir la découper.',
-            code: 'mkdir -p /tmp/transcode && cd /tmp/transcode\nffmpeg() { docker run --rm --cpus 1 -v "$PWD":/w -w /w jrottenberg/ffmpeg -hide_banner -loglevel error "$@"; }\nffmpeg -y -f lavfi -i testsrc2=size=1920x1080:rate=30 -f lavfi -i sine=frequency=440 -t 60 -c:v libx264 -preset ultrafast -g 30 -c:a aac source.mp4',
-          },
-          {
-            text: 'Transcode le film **entier** en 720p sur un seul worker, et note le temps total (`total`).',
-            code: 'time (ffmpeg -y -i source.mp4 -vf scale=-2:720 -c:v libx264 -c:a aac entier-720p.mp4)',
-          },
-          {
-            text: 'Découpe la source en 4 morceaux de 15 s, sans les réencoder (`-c copy`), puis transcode-les sur **4 workers en parallèle**.',
-            code: 'ffmpeg -y -i source.mp4 -c copy -f segment -segment_time 15 -reset_timestamps 1 morceau%d.mp4\ntime (for i in 0 1 2 3; do ffmpeg -y -i morceau$i.mp4 -vf scale=-2:720 -c:v libx264 -c:a aac morceau$i-720p.mp4 & done; wait)',
-          },
-          {
-            text: 'Recolle les morceaux, puis compare les deux résultats avec `ffprobe` : définition et durée.',
-            code: 'printf "file %s\\n" morceau0-720p.mp4 morceau1-720p.mp4 morceau2-720p.mp4 morceau3-720p.mp4 > liste.txt\nffmpeg -y -f concat -i liste.txt -c copy assemble-720p.mp4\nfor f in entier-720p.mp4 assemble-720p.mp4; do docker run --rm -v "$PWD":/w -w /w --entrypoint ffprobe jrottenberg/ffmpeg -v error -select_streams v -show_entries format=duration:stream=width,height -of csv=p=0 $f; done',
-          },
-          {
-            text: 'Passe à la **message queue**. Ouvre un second terminal dans le dossier `lab` du projet et démarre le labo avec RabbitMQ. Laisse-lui une dizaine de secondes, puis dépose un message par morceau à transcoder, comme le ferait l’API.',
-            code: 'docker compose --profile queue up -d --build --wait\ndocker compose exec rabbitmq rabbitmqadmin declare queue --name transcode --durable true\nfor i in 0 1 2 3; do docker compose exec rabbitmq rabbitmqadmin publish message --routing-key transcode --payload "{\\"video\\":\\"v42\\",\\"morceau\\":$i}"; done',
-          },
-          {
-            text: 'Un worker prend un message puis **tombe** avant d’envoyer l’ack : `reject_requeue_true` le remet dans la queue. Un deuxième worker le reprend et, cette fois, l’acquitte. Regarde les colonnes `redelivered`, `message_count` et `payload`.',
-            code: 'docker compose exec rabbitmq rabbitmqadmin get messages --queue transcode --count 1 --ack-mode reject_requeue_true\ndocker compose exec rabbitmq rabbitmqadmin get messages --queue transcode --count 1 --ack-mode ack_requeue_false',
-          },
-        ],
-        check: [
-          'Le film entier prend environ 1 min sur un worker à un CPU ; les 4 morceaux en parallèle finissent 2 à 4 fois plus vite (environ 25 s sur une machine déjà chargée).',
-          '`ffprobe` affiche `1280,720` et une durée d’environ 60 s pour les deux fichiers : le découpage ne change pas le résultat.',
-          'Les deux `get` rendent le même message (`"morceau":0`) : `redelivered` vaut `false` la première fois, `true` la seconde. `message_count` (les messages restants) vaut 3 les deux fois ; après l’ack, il a quitté la queue pour de bon : un `get` de plus rend le morceau 1.',
-        ],
-        more: [
-          'Refais l’étape 3 avec 8 morceaux de 7,5 s (`-segment_time 7.5`) : le temps baisse-t-il encore ? Combien de CPU Docker a-t-il sur ta machine (`docker info`) ?',
-          'Avant de transcoder, comment un worker pourrait-il savoir que `morceau0-720p.mp4` existe déjà, pour qu’une reprise ne refasse pas le travail ?',
-        ],
-      },
-    },
   ],
 }

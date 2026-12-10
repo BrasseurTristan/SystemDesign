@@ -79,7 +79,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
       )}
 
       {/* barre du haut */}
-      <div className="no-print pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-5">
+      <div className="no-print pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-9">
         <div className="relative flex items-start justify-between gap-3">
           <div className="pointer-events-auto flex flex-col gap-2">
             <div className="flex items-center gap-2">
@@ -110,17 +110,17 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
 
       {/* exercices plein cadre */}
       {step.sandbox && (
-        <div className="absolute inset-x-4 bottom-4 top-[4.75rem]">
+        <div className="absolute inset-x-4 bottom-4 top-[5.75rem]">
           <Sandbox scenario={step.sandbox} />
         </div>
       )}
       {step.practice && (
-        <div className="absolute inset-0 pt-16">
+        <div className="absolute inset-0 pt-20">
           <PracticeSheet title={step.title} practice={step.practice} />
         </div>
       )}
       {step.cheatsheet && (
-        <div className="absolute inset-0 pt-16 print:static print:pt-0">
+        <div className="absolute inset-0 pt-20 print:static print:pt-0">
           <CheatSheet sheet={step.cheatsheet} />
         </div>
       )}

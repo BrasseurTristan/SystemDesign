@@ -186,51 +186,5 @@ export const slo: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : mesurer un SLI et son burn rate',
-      badge: 'PRATIQUE',
-      body: ['Sous une charge constante, tu coupes la base une dizaine de secondes, puis tu calcules avec Prometheus le SLI de la route des produits, le burn rate et la part d’error budget consommée.'],
-      practice: {
-        goal: 'Tu vas voir `/health` répondre 200 pendant que les clients reçoivent des 500, puis chiffrer ce que dix secondes de panne coûtent à un SLO de 99,9 %.',
-        needs: ['labo', 'k6', 'monitoring'],
-        minutes: 20,
-        steps: [
-          {
-            text: 'Démarre le labo avec Prometheus.',
-            code: 'cd lab\ndocker compose --profile monitoring up -d --build --wait',
-          },
-          {
-            text: 'Lance 50 req/s sur des produits au hasard pendant 2 min, et laisse k6 tourner dans ce terminal.',
-            code: 'docker compose run --rm -e TARGET=random-items -e RATE=50 -e DURATION=2m k6 run /scripts/load.js',
-          },
-          {
-            text: 'Dans un second terminal, dans le dossier `lab`, après une trentaine de secondes : arrête la base, compare le **health check** et une vraie requête client, puis rallume la base 10 s plus tard.',
-            code: 'docker compose stop db\ncurl -s "localhost:8089/health"; echo\ncurl -s -w " %{http_code}\\n" "localhost:8089/items/1"\nsleep 10\ndocker compose start db --wait',
-          },
-          {
-            text: 'Quand k6 a fini, lis `http_req_failed` dans son résumé. Calcule ensuite tout de suite, avec Prometheus, le **SLI** des 3 dernières minutes : la part de requêtes sur `/items/:id` qui n’ont pas fini en 5xx.',
-            code: `curl -s "localhost:9090/api/v1/query" --data-urlencode 'query=sum(rate(http_requests_total{route="/items/:id",status!~"5.."}[3m])) / sum(rate(http_requests_total{route="/items/:id"}[3m]))'; echo`,
-          },
-          {
-            text: 'Calcule le **burn rate** sur la même fenêtre : la part d’erreurs divisée par l’error budget d’un SLO à 99,9 %, soit 0,001.',
-            code: `curl -s "localhost:9090/api/v1/query" --data-urlencode 'query=(1 - sum(rate(http_requests_total{route="/items/:id",status!~"5.."}[3m])) / sum(rate(http_requests_total{route="/items/:id"}[3m]))) / 0.001'; echo`,
-          },
-          {
-            text: 'Fais le compte de l’error budget à la main : à 50 req/s, un mois de 30 jours compte 129,6 millions de requêtes, et un SLO de 99,9 % en autorise 0,1 % en erreur. Quelle part du budget du mois ces quelques secondes ont-elles brûlée ?',
-          },
-        ],
-        check: [
-          'Base arrêtée : `/health` répond toujours `{"ok":true,…}` alors que `/items/1` renvoie une erreur `500`.',
-          'k6 compte environ 9 % de requêtes en échec, soit un peu plus de 500 sur 6 000 : une dizaine de secondes de panne.',
-          'Le SLI des 3 dernières minutes tombe entre 0,90 et 0,94 environ, très loin des 0,999 visés ; le burn rate dépasse 50, bien au-dessus du seuil de 14,4.',
-          'Environ 550 erreurs sur un budget de 129 600 : un peu plus de 0,4 % du budget du mois.',
-        ],
-        more: [
-          'Sur une fenêtre d’une heure à trafic constant, ces 550 erreurs donneraient quel burn rate ? La règle « 14,4× sur 1 h » réveillerait-elle l’on-call ?',
-          'Combien de pannes de ce genre ce service peut-il encaisser dans le mois avant d’épuiser son error budget ?',
-        ],
-      },
-    },
   ],
 }

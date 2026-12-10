@@ -175,52 +175,5 @@ export const streamProcessing: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : event time, offsets et replay',
-      badge: 'PRATIQUE',
-      body: ['Tu envoies des clics dans Redpanda, dont deux en retard, et tu les comptes par tumbling window de 10 s, selon l’heure d’arrivée puis selon l’event time. Tu fais ensuite tomber un consumer pour voir l’offset le faire reprendre au bon endroit.'],
-      practice: {
-        goal: 'Tu vas voir deux clics en retard tomber dans la mauvaise window quand on compte au processing time, et retrouver la bonne avec l’event time. Puis un consumer qui reprend après une panne exactement là où il s’était arrêté, et un replay du log depuis le début.',
-        needs: ['labo', 'stream'],
-        minutes: 20,
-        steps: [
-          {
-            text: 'Démarre le labo avec Redpanda (compatible Kafka) et crée un topic `clics` d’une seule partition.',
-            code: 'cd lab\ndocker compose --profile stream up -d --build --wait\ndocker compose exec redpanda rpk topic create clics -p 1',
-          },
-          {
-            text: 'Envoie les clics. Chaque message porte son **event time** (heure du clic) et l’annonce cliquée. Le premier lot part tout de suite ; 12 s plus tard, le second mêle deux clics à l’heure (12:00:12, 12:00:15) et deux clics d’un téléphone sorti du tunnel, qui datent de 12:00:05 et 12:00:08.',
-            code: 'printf "12:00:01 a1\\n12:00:03 a2\\n12:00:04 a1\\n12:00:07 a1\\n" | docker compose exec -T redpanda rpk topic produce clics\nsleep 12\nprintf "12:00:12 a1\\n12:00:15 a2\\n12:00:05 a1\\n12:00:08 a2\\n" | docker compose exec -T redpanda rpk topic produce clics',
-          },
-          {
-            text: 'Relis le log : la première colonne est l’heure d’arrivée dans Redpanda (le **processing time**), la deuxième l’event time.',
-            code: `docker compose exec redpanda rpk topic consume clics -n 8 -f '%d{strftime[%H:%M:%S]} %v\\n'`,
-          },
-          {
-            text: 'Compte les clics par window de 10 s, d’abord selon l’heure d’arrivée, puis selon l’event time. Les clics du tunnel ont eu lieu dans la window de 12:00:00.',
-            code: `docker compose exec redpanda rpk topic consume clics -n 8 -f '%d{strftime[%H:%M:%S]} %v\\n' | awk '{print "arrivée " substr($1, 1, 7) "0"}' | uniq -c\ndocker compose exec redpanda rpk topic consume clics -n 8 -f '%v\\n' | awk '{print "événement " substr($1, 1, 7) "0"}' | sort | uniq -c`,
-          },
-          {
-            text: 'Passe au state et aux offsets. Un consumer du groupe `compteur` lit 5 clics puis s’arrête, comme une machine qui tombe. Le groupe a enregistré son offset : regarde-le, puis relance le consumer.',
-            code: `docker compose exec redpanda rpk topic consume clics -g compteur -n 5 -f '%o %v\\n'\ndocker compose exec redpanda rpk group describe compteur\ndocker compose exec redpanda rpk topic consume clics -g compteur -n 3 -f '%o %v\\n'`,
-          },
-          {
-            text: 'Fais un **replay**, comme dans l’architecture Kappa pour recalculer après une correction : ramène l’offset du groupe au début du log.',
-            code: 'docker compose exec redpanda rpk group seek compteur --to start\ndocker compose exec redpanda rpk group describe compteur',
-          },
-        ],
-        check: [
-          'Les 8 clics arrivent en deux paquets, à environ 12 s d’écart.',
-          'Au processing time : 4 clics dans chacune des deux windows d’arrivée. À l’event time : 6 clics dans la window `12:00:00` et 2 dans `12:00:10` : la window de 12:00:00 était sous-comptée de 2 clics.',
-          'Après l’arrêt, `rpk group describe` affiche `CURRENT-OFFSET 5`, `LOG-END-OFFSET 8` et `LAG 3` ; le consumer relancé lit exactement les offsets 5, 6 et 7, sans perte ni doublon.',
-          'Après le `seek`, `CURRENT-OFFSET` revient à 0 et `LAG` à 8 : tout le log sera relu.',
-        ],
-        more: [
-          'Avec un watermark de 5 s derrière le clic le plus récent vu, la window de 12:00:00 est-elle déjà close quand arrive le clic de 12:00:05 ? Et avec un watermark de 15 s ?',
-          'Ici l’offset est enregistré, mais pas les compteurs. Que faudrait-il sauvegarder en même temps que l’offset pour qu’un redémarrage ne fausse pas les totaux ?',
-        ],
-      },
-    },
   ],
 }

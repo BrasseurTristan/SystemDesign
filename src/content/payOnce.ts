@@ -161,51 +161,5 @@ export const payOnce: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : le timeout qui débite quand même',
-      badge: 'PRATIQUE',
-      body: ['Tu ralentis la base avec Toxiproxy pour que le client abandonne avant la réponse, puis tu compares un retry sans clé et un retry avec la même idempotency key.'],
-      practice: {
-        goal: 'Un client qui tombe en timeout croit que le paiement a échoué, alors qu’il a été enregistré. Un retry sans clé crée un deuxième paiement ; avec la même `Idempotency-Key`, l’API renvoie le paiement déjà enregistré (`replayed: true`).',
-        needs: ['labo', 'chaos'],
-        minutes: 20,
-        steps: [
-          {
-            text: 'Démarre le labo avec Toxiproxy, crée un proxy vers la base, et fais passer l’API par lui.',
-            code: 'cd lab\ndocker compose --profile chaos up -d --build --wait\ncurl -s -X POST "localhost:8474/proxies" -d \'{"name":"db","listen":"0.0.0.0:15432","upstream":"db:5432"}\'\nPGHOST=toxiproxy PGPORT=15432 docker compose up -d --wait api\ncurl -s "localhost:8089/payments/count"',
-          },
-          {
-            text: 'Rends la base lente : 1 s de latence sur chaque réponse. Le paiement prend alors au moins 1 s.',
-            code: 'curl -s -X POST "localhost:8474/proxies/db/toxics" -d \'{"name":"lent","type":"latency","attributes":{"latency":1000}}\'',
-          },
-          {
-            text: 'Paie en abandonnant au bout de 0,5 s (`-m 0.5`), comme un client pressé. Attends 5 s, puis compte les paiements.',
-            code: `curl -sS -m 0.5 -X POST "localhost:8089/payments" -d '{"amount":2500}'; echo\nsleep 5; curl -s "localhost:8089/payments/count"`,
-          },
-          {
-            text: 'Le retry naïf : le client renvoie le même paiement, sans clé.',
-            code: `curl -sS -m 0.5 -X POST "localhost:8089/payments" -d '{"amount":2500}'; echo\nsleep 5; curl -s "localhost:8089/payments/count"`,
-          },
-          {
-            text: 'Avec une idempotency key : premier essai abandonné, puis deux retries avec **la même** clé, en laissant cette fois 10 s à la réponse.',
-            code: `curl -sS -m 0.5 -X POST "localhost:8089/payments" -H "Idempotency-Key: commande-48213" -d '{"amount":2500}'; echo\ncurl -s -m 10 -X POST "localhost:8089/payments" -H "Idempotency-Key: commande-48213" -d '{"amount":2500}'; echo\ncurl -s -m 10 -X POST "localhost:8089/payments" -H "Idempotency-Key: commande-48213" -d '{"amount":2500}'; echo\ncurl -s "localhost:8089/payments/count"`,
-          },
-          {
-            text: 'Remets le labo en état : retire la latence et rebranche l’API directement sur la base.',
-            code: 'curl -s -X DELETE "localhost:8474/proxies/db/toxics/lent"\ndocker compose up -d --wait api',
-          },
-        ],
-        check: [
-          'Étape 3 : `curl: (28) Operation timed out` au bout d’environ 500 ms, et pourtant le compte a augmenté de 1 : le paiement a eu lieu.',
-          'Étape 4 : encore un timeout, et le compte augmente encore de 1. Le client a payé deux fois.',
-          'Étape 5 : un timeout, puis deux fois le même `{"id":"…","amount":2500,"replayed":true}` avec le même `id`. Le compte n’a augmenté que de 1 pour les trois essais.',
-        ],
-        more: [
-          'Relance l’étape 3 avec `curl --retry 3`, qui réessaie après un timeout avec une attente qui double à chaque fois : combien de paiements sont créés sans clé ? Et avec une clé ?',
-          'Renvoie la clé `commande-48213` avec `{"amount":9900}` : que répond l’API ? Que propose Stripe dans ce cas ?',
-        ],
-      },
-    },
   ],
 }

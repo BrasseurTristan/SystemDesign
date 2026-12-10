@@ -270,56 +270,5 @@ export const replication: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : replication lag, écriture synchrone et failover',
-      badge: 'PRATIQUE',
-      body: ['Tu ralentis le lien entre un leader Redis et sa replica avec Toxiproxy, puis tu provoques une lecture en retard, une écriture synchrone et un failover fait à la main.'],
-      practice: {
-        goal: 'Tu vois une replica rendre l’ancienne valeur pendant 3 secondes après une écriture, puis une écriture synchrone attendre ces 3 secondes. Tu vois enfin la replica promue leader après la panne… et deux leaders diverger quand l’ancien revient.',
-        needs: ['labo', 'replica', 'chaos'],
-        minutes: 25,
-        steps: [
-          {
-            text: 'Démarre le labo avec la replica Redis (`cache-replica`, qui suit le leader `cache`) et Toxiproxy.',
-            code: 'cd lab\ndocker compose --profile chaos --profile replica up -d --build --wait',
-          },
-          {
-            text: 'Fais passer la réplication par Toxiproxy : crée un proxy vers le leader et demande à la replica de le suivre. Écris aussi la photo de profil actuelle. Attends une dizaine de secondes, le temps que la replica recopie le leader : `master_link_status` doit valoir `up`.',
-            code: `curl -s -X POST "localhost:8474/proxies" -d '{"name":"replication","listen":"0.0.0.0:16379","upstream":"cache:6379"}'\ndocker compose exec cache-replica redis-cli REPLICAOF toxiproxy 16379\ndocker compose exec cache redis-cli SET profil:photo ancienne.jpg\nsleep 10\ndocker compose exec cache-replica redis-cli INFO replication | grep master_link_status`,
-          },
-          {
-            text: 'Ajoute 3 s de latence au flux qui va du leader vers la replica : un replication lag artificiel. Change la photo sur le leader, relis-la tout de suite sur la replica, puis 4 s plus tard.',
-            code: `curl -s -X POST "localhost:8474/proxies/replication/toxics" -d '{"name":"lag","type":"latency","stream":"downstream","attributes":{"latency":3000}}'\ndocker compose exec cache redis-cli SET profil:photo nouvelle.jpg\ndocker compose exec cache-replica redis-cli GET profil:photo\nsleep 4\ndocker compose exec cache-replica redis-cli GET profil:photo`,
-          },
-          {
-            text: 'Compare une écriture asynchrone, où le leader répond tout de suite, et une écriture synchrone : `WAIT 1 10000` bloque jusqu’à ce qu’une replica confirme (10 s au plus). Les deux commandes passent par la même connexion.',
-            code: `time (printf 'SET commande:1 payee\\n' | docker compose exec -T cache redis-cli)\ntime (printf 'SET commande:2 payee\\nWAIT 1 10000\\n' | docker compose exec -T cache redis-cli)`,
-          },
-          {
-            text: 'Panne du leader : arrête-le. La replica sert encore les lectures, mais refuse les écritures. Promeus-la avec `REPLICAOF NO ONE` : c’est un failover, fait à la main.',
-            code: 'docker compose stop cache\ndocker compose exec cache-replica redis-cli INFO replication | grep master_link_status\ndocker compose exec cache-replica redis-cli GET profil:photo\ndocker compose exec cache-replica redis-cli SET profil:photo v2.jpg\ndocker compose exec cache-replica redis-cli REPLICAOF NO ONE\ndocker compose exec cache-replica redis-cli SET profil:photo v2.jpg',
-          },
-          {
-            text: 'L’ancien leader redémarre. Personne ne lui dit qu’il a été remplacé : écris sur lui, puis compare les deux copies.',
-            code: 'docker compose start cache\ndocker compose exec cache redis-cli INFO replication | grep role\ndocker compose exec cache redis-cli SET profil:photo autre.jpg\ndocker compose exec cache redis-cli GET profil:photo\ndocker compose exec cache-replica redis-cli GET profil:photo',
-          },
-          {
-            text: 'Remets le labo en ordre : la replica, recréée, suit de nouveau `cache`, et le proxy disparaît.',
-            code: 'docker compose --profile replica up -d --force-recreate --wait cache-replica\ncurl -s -X DELETE "localhost:8474/proxies/replication"',
-          },
-        ],
-        check: [
-          'Juste après l’écriture, la replica rend `"ancienne.jpg"` ; 4 s plus tard, `"nouvelle.jpg"` : c’est le replication lag.',
-          'Le `SET` seul rend la main en une fraction de seconde ; avec `WAIT 1 10000`, la commande prend environ 3 s, et `WAIT` répond `1` : une replica a confirmé.',
-          "Leader arrêté : la replica affiche `master_link_status:down`, rend encore `\"nouvelle.jpg\"` et refuse le `SET` avec `READONLY You can't write against a read only replica.` Après `REPLICAOF NO ONE`, le même `SET` répond `OK`.",
-          'L’ancien leader revient avec `role:master` : deux leaders acceptent les écritures, l’un rend `"autre.jpg"`, l’autre `"v2.jpg"`. C’est le split-brain que le fencing doit empêcher.',
-        ],
-        more: [
-          'Remplace la latence par 80 ms, l’ordre d’un aller-retour entre deux continents, et mesure de nouveau `WAIT` : combien coûte une écriture synchrone vers une replica lointaine ?',
-          'Pendant les 3 s de retard, lis `INFO replication` sur le leader : que valent `offset` et `lag` pour la replica ?',
-        ],
-      },
-    },
   ],
 }
