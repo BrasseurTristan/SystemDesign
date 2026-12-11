@@ -7,7 +7,7 @@ import { Rich } from '../lesson/Rich'
 export function CheatSheet({ sheet }: { sheet: Sheet }) {
   const [open, setOpen] = useState<number | null>(null)
   return (
-    <div className="h-full overflow-y-auto bg-paper px-5 pb-32 pt-6 md:px-8 print:h-auto print:overflow-visible print:p-0">
+    <div className="h-full overflow-y-auto overscroll-contain bg-paper px-5 pb-32 pt-6 md:px-8 print:h-auto print:overflow-visible print:p-0">
       <div className="mx-auto max-w-3xl">
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>

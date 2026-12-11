@@ -66,10 +66,17 @@
   color-scheme: dark;
 }
 
+/* Seul <main> défile : la page elle-même est fixe et ne rebondit pas (Safari iOS). */
 html,
-body,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 #root {
   height: 100%;
+  /* Hauteur réellement visible, barre d'adresse mobile comprise. */
+  height: 100dvh;
 }
 
 body {

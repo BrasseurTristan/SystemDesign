@@ -7,7 +7,7 @@ import { Rich } from '../lesson/Rich'
 /** Écran « Mettre en pratique » : un exercice à faire dans le labo Docker. */
 export function PracticeSheet({ title, practice }: { title: string; practice: Practice }) {
   return (
-    <div className="h-full overflow-y-auto bg-paper px-5 pb-32 pt-6 md:px-8">
+    <div className="h-full overflow-y-auto overscroll-contain bg-paper px-5 pb-32 pt-6 md:px-8">
       <div className="mx-auto max-w-3xl">
         <div className="mb-5">
           <div className="eyebrow">Mettre en pratique</div>

@@ -139,7 +139,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
             }`}
           >
             {isScene ? (
-              <div className="pointer-events-auto max-h-[52vh] max-w-[40rem] overflow-y-auto max-md:max-h-none max-md:min-h-0 max-md:flex-1 max-md:pt-4">
+              <div className="pointer-events-auto max-h-[52vh] max-w-[40rem] overflow-y-auto overscroll-contain max-md:max-h-none max-md:min-h-0 max-md:flex-1 max-md:pt-4">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={index}

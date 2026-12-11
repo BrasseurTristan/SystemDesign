@@ -39,7 +39,7 @@ export function StepMenu({ steps, current, seen, onSelect }: Props) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.15 }}
-            className="absolute left-0 top-full z-30 mt-1.5 max-h-[60vh] w-64 overflow-y-auto rounded-xl border border-line bg-card p-1 shadow-[0_8px_30px_rgba(0,0,0,0.08)]"
+            className="absolute left-0 top-full z-30 mt-1.5 max-h-[60vh] w-64 overflow-y-auto overscroll-contain rounded-xl border border-line bg-card p-1 shadow-[0_8px_30px_rgba(0,0,0,0.08)]"
           >
             {steps.map((s, i) => (
               <li key={i}>
