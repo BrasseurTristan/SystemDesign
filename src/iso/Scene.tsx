@@ -184,7 +184,7 @@ export function SceneView({
     <div className={`relative h-full w-full overflow-hidden bg-paper ${className ?? ''}`}>
       <motion.svg
         ref={svgRef}
-        className="absolute inset-0 h-full w-full touch-none"
+        className={`absolute inset-0 h-full w-full ${interactive ? 'touch-none' : ''}`}
         style={{ cursor: interactive ? (drag.current ? 'grabbing' : 'grab') : 'default' }}
         initial={false}
         animate={{ viewBox }}
