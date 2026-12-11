@@ -219,48 +219,5 @@ export const sharding: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : des partitions dans PostgreSQL',
-      badge: 'PRATIQUE',
-      body: ['Tu découpes une table de messages en 4 partitions, par hash puis par plage de dates, et tu observes la répartition, le routage des requêtes et les hot spots.'],
-      practice: {
-        goal: 'Tu vois 400 000 messages se répartir presque à parts égales sur 4 partitions, une requête avec la shard key n’en lire qu’une, et une requête sans clé les lire toutes (scatter-gather). Puis tu vois une hot key, et un découpage par date, concentrer les écritures sur une seule partition.',
-        needs: ['labo'],
-        minutes: 20,
-        steps: [
-          {
-            text: 'Démarre le labo, puis ouvre psql. PostgreSQL sait découper une table en **partitions**. Elles restent sur la même machine, mais il les choisit comme le ferait un router de shards. Les commandes suivantes se tapent dans psql.',
-            code: 'cd lab\ndocker compose up -d --build --wait\ndocker compose exec db psql -U lab',
-          },
-          {
-            text: 'Crée la table `messages`, découpée par hash de `user_id` en 4 partitions, `messages_0` à `messages_3`. Remplis-la avec 400 000 messages de 10 000 utilisateurs, puis compte les messages de chaque partition (`tableoid` indique celle d’une ligne).',
-            code: `CREATE TABLE messages (user_id int NOT NULL, sent_at timestamptz NOT NULL, body text) PARTITION BY HASH (user_id);\nCREATE TABLE messages_0 PARTITION OF messages FOR VALUES WITH (MODULUS 4, REMAINDER 0);\nCREATE TABLE messages_1 PARTITION OF messages FOR VALUES WITH (MODULUS 4, REMAINDER 1);\nCREATE TABLE messages_2 PARTITION OF messages FOR VALUES WITH (MODULUS 4, REMAINDER 2);\nCREATE TABLE messages_3 PARTITION OF messages FOR VALUES WITH (MODULUS 4, REMAINDER 3);\nINSERT INTO messages SELECT (random() * 10000)::int, now() - random() * interval '365 days', 'message ' || i FROM generate_series(1, 400000) i;\nSELECT tableoid::regclass AS shard, count(*) FROM messages GROUP BY 1 ORDER BY 1;`,
-          },
-          {
-            text: 'Compare le plan d’une requête qui donne la shard key et celui d’une requête qui ne la donne pas.',
-            code: `EXPLAIN SELECT * FROM messages WHERE user_id = 42;\nEXPLAIN SELECT * FROM messages WHERE body = 'message 812';`,
-          },
-          {
-            text: 'Une célébrité arrive : l’utilisateur 42 reçoit d’un coup 100 000 messages. Recompte.',
-            code: `INSERT INTO messages SELECT 42, now(), 'célébrité ' || i FROM generate_series(1, 100000) i;\nSELECT tableoid::regclass AS shard, count(*) FROM messages GROUP BY 1 ORDER BY 1;`,
-          },
-          {
-            text: 'Essaie le range sharding : une autre table, découpée par date en 4 trimestres, `messages_t1` (il y a un an) à `messages_t4` (le trimestre en cours). Elle reçoit d’abord 100 000 anciens messages répartis sur l’année, puis 50 000 nouveaux. Compte où sont allés les nouveaux.',
-            code: `CREATE TABLE messages_by_date (user_id int NOT NULL, sent_at timestamptz NOT NULL, body text) PARTITION BY RANGE (sent_at);\nCREATE TABLE messages_t1 PARTITION OF messages_by_date FOR VALUES FROM (now() - interval '1 year') TO (now() - interval '9 months');\nCREATE TABLE messages_t2 PARTITION OF messages_by_date FOR VALUES FROM (now() - interval '9 months') TO (now() - interval '6 months');\nCREATE TABLE messages_t3 PARTITION OF messages_by_date FOR VALUES FROM (now() - interval '6 months') TO (now() - interval '3 months');\nCREATE TABLE messages_t4 PARTITION OF messages_by_date FOR VALUES FROM (now() - interval '3 months') TO (now() + interval '1 year');\nINSERT INTO messages_by_date SELECT (random() * 10000)::int, now() - random() * interval '360 days', 'ancien ' || i FROM generate_series(1, 100000) i;\nINSERT INTO messages_by_date SELECT (random() * 10000)::int, now(), 'nouveau ' || i FROM generate_series(1, 50000) i;\nSELECT tableoid::regclass AS shard, count(*) AS total, count(*) FILTER (WHERE body LIKE 'nouveau%') AS nouveaux FROM messages_by_date GROUP BY 1 ORDER BY 1;`,
-          },
-        ],
-        check: [
-          'Chacune des 4 partitions reçoit environ 100 000 messages.',
-          'Avec `user_id = 42`, le plan ne lit qu’une partition (`Seq Scan on messages_…`). Avec `body = …`, il les lit toutes les quatre sous un `Parallel Append` : c’est le scatter-gather.',
-          'Après la célébrité, une seule partition passe à environ 200 000 messages ; les trois autres restent vers 100 000.',
-          'Par date, les anciens messages se répartissent sur les 4 trimestres (environ 25 000 chacun), mais les 50 000 nouveaux tombent tous dans `messages_t4` : c’est le hot spot.',
-        ],
-        more: [
-          'Calcule la part des 10 000 utilisateurs qui changeraient de partition en passant de 4 à 5 avec `abs(hashtext(user_id::text)) % N`. La leçon annonce environ 80 %.',
-          'Imagine un salting pour l’utilisateur 42 : comment étaler ses messages sur les 4 partitions, et que devient alors la lecture de sa boîte de réception ?',
-        ],
-      },
-    },
   ],
 }

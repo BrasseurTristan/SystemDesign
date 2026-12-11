@@ -319,51 +319,5 @@ export const caching: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : soulager la base avec Redis',
-      badge: 'PRATIQUE',
-      body: ['Tu actives le cache-aside de l’API du labo, tu mesures combien de requêtes n’atteignent plus PostgreSQL, puis tu provoques une donnée périmée et tu la corriges par invalidation.'],
-      practice: {
-        goal: 'Voir le nombre de transactions de la base passer de plusieurs milliers à quelques dizaines pour le même trafic, `X-Cache` passer de MISS à HIT, un prix périmé servi jusqu’à la fin du TTL, et une invalidation qui le corrige tout de suite.',
-        needs: ['labo', 'k6'],
-        minutes: 25,
-        steps: [
-          { text: 'Démarre le labo. Par défaut, l’API n’a pas de cache.', code: 'cd lab\ndocker compose up -d --build --wait' },
-          {
-            text: 'Sans cache : relève le compteur de transactions de PostgreSQL (`xact_commit`), envoie 500 lectures par seconde du même produit pendant 10 s, puis relève à nouveau le compteur. Note aussi le `p(95)` de k6.',
-            code: `docker compose exec db psql -U lab -tAc "SELECT xact_commit FROM pg_stat_database WHERE datname = 'lab'"\ndocker compose run --rm -e TARGET=/items/42 -e RATE=500 -e DURATION=10s k6 run /scripts/load.js\ndocker compose exec db psql -U lab -tAc "SELECT xact_commit FROM pg_stat_database WHERE datname = 'lab'"`,
-          },
-          {
-            text: 'Active le **cache-aside** dans Redis avec un TTL de 30 s, puis refais exactement les trois commandes de l’étape 2.',
-            code: 'CACHE_MODE=aside CACHE_TTL=30 docker compose up -d --wait api',
-          },
-          {
-            text: 'Un **miss** puis un **hit** sur le produit 7, et le temps qu’il reste à vivre à la clé dans Redis.',
-            code: 'curl -si "localhost:8089/items/7" | grep -iE "x-cache|price"\ncurl -si "localhost:8089/items/7" | grep -iE "x-cache|price"\ndocker compose exec cache redis-cli TTL item:7',
-          },
-          {
-            text: 'Change le prix **directement en base**, sans passer par l’API : personne ne prévient le cache. Relis le produit, puis relis-le encore après 30 s.',
-            code: 'docker compose exec db psql -U lab -c "UPDATE items SET price = 1500 WHERE id = 7"\ncurl -si "localhost:8089/items/7" | grep -iE "x-cache|price"\nsleep 30\ncurl -si "localhost:8089/items/7" | grep -iE "x-cache|price"',
-          },
-          {
-            text: 'Change le prix **par l’API** : `PUT` écrit en base puis supprime la clé (`DEL item:7`). Relis tout de suite.',
-            code: `curl -s -X PUT "localhost:8089/items/7" -H "Content-Type: application/json" -d '{"price": 1999}'\ncurl -si "localhost:8089/items/7" | grep -iE "x-cache|price"`,
-          },
-          { text: 'Remets l’API sans cache.', code: 'docker compose up -d --wait api' },
-        ],
-        check: [
-          'Sans cache, le compteur augmente de **plusieurs milliers** (environ 4 300 pour 5 000 requêtes lors du test) ; avec le cache, de **quelques dizaines** seulement : presque toutes les lectures sont des hits.',
-          'Le `p(95)` de k6 baisse nettement avec le cache (lors des tests, de 50 à 150 ms sans cache à environ 6 ms avec).',
-          'Étape 4 : `X-Cache: MISS` puis `X-Cache: HIT`, avec `"price":1007`, et un TTL de 30 au plus.',
-          'Étape 5 : juste après l’`UPDATE`, `X-Cache: HIT` avec l’ancien prix **1007** ; après 30 s, `X-Cache: MISS` avec **1500**.',
-          'Étape 6 : la lecture qui suit le `PUT` est un `MISS` qui renvoie déjà **1999** : l’invalidation n’a pas attendu le TTL.',
-        ],
-        more: [
-          'Avec `TARGET=random-items` (10 000 produits au hasard), le cache absorbe-t-il autant ? Compte les transactions et explique l’écart avec le working set.',
-          'Imagine 500 requêtes qui arrivent sur `item:42` juste après son expiration : combien iront en base avec ce code (regarde la route `GET /items/:id` dans `lab/api/server.js`) ?',
-        ],
-      },
-    },
   ],
 }

@@ -165,52 +165,5 @@ export const webhooksLesson: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : signer, dédoublonner, réconcilier',
-      badge: 'PRATIQUE',
-      body: ['Tu signes un webhook comme Stripe, tu le vérifies côté récepteur, tu dédoublonnes ses envois dans PostgreSQL, puis tu fais une reconciliation entre le rapport du PSP et tes commandes.'],
-      practice: {
-        goal: 'Un contenu modifié ne passe plus la vérification de signature ; le deuxième envoi d’un même événement est ignoré ; et une seule requête SQL fait apparaître les paiements que les webhooks ont ratés.',
-        needs: ['labo', 'openssl'],
-        minutes: 20,
-        steps: [
-          {
-            text: 'Démarre le labo. Garde le même terminal jusqu’à l’étape 4 : les étapes 2 à 4 partagent des variables.',
-            code: 'cd lab\ndocker compose up -d --build --wait',
-          },
-          {
-            text: 'Côté PSP : Stripe signe `timestamp.contenu` avec un **HMAC SHA-256** et le secret partagé, puis envoie `t=` et `v1=` dans l’en-tête `Stripe-Signature`.',
-            code: `SECRET="whsec_labo"\nBODY='{"id":"evt_1","type":"payment_intent.succeeded","amount":2500}'\nT=$(date +%s)\nSIG=$(printf "%s.%s" "$T" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $NF}')\necho "Stripe-Signature: t=$T,v1=$SIG"`,
-          },
-          {
-            text: 'Côté récepteur : recalcule la signature avec ton secret et compare-la, en refusant aussi un envoi de plus de 5 minutes (300 s). En production, la comparaison se fait en temps constant (par exemple `hmac.compare_digest` en Python) ; le shell suffit pour voir le principe.',
-            code: `verifie() { ATTENDU=$(printf "%s.%s" "$T" "$1" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $NF}'); if [ "$ATTENDU" = "$SIG" ] && [ $(( $(date +%s) - T )) -le 300 ]; then echo "200 : signature valide"; else echo "400 : refusé"; fi; }\nverifie "$BODY"`,
-          },
-          {
-            text: 'L’attaquant garde la signature mais change le montant à 1 centime.',
-            code: `verifie '{"id":"evt_1","type":"payment_intent.succeeded","amount":1}'`,
-          },
-          {
-            text: 'La livraison est at-least-once : note chaque événement traité, avec son id comme clé primaire. Le même événement arrive deux fois.',
-            code: `docker compose exec db psql -U lab -c "CREATE TABLE evenements_traites (id text PRIMARY KEY, recu_a timestamptz NOT NULL DEFAULT now())"\ndocker compose exec db psql -U lab -c "INSERT INTO evenements_traites (id) VALUES ('evt_1') ON CONFLICT DO NOTHING"\ndocker compose exec db psql -U lab -c "INSERT INTO evenements_traites (id) VALUES ('evt_1') ON CONFLICT DO NOTHING"`,
-          },
-          {
-            text: 'La reconciliation : le rapport du PSP liste 1 000 paiements. Côté commandes, des webhooks ont été perdus, un montant est faux et une commande n’existe pas chez le PSP. Prépare les deux tables, puis rapproche-les sur l’identifiant du paiement.',
-            code: `docker compose exec db psql -U lab -c "CREATE TABLE rapport_psp AS SELECT 'pi_' || i AS paiement, 1000 + i AS montant FROM generate_series(1, 1000) AS i; CREATE TABLE commandes AS SELECT 'pi_' || i AS paiement, 1000 + i AS montant FROM generate_series(1, 1000) AS i WHERE i % 97 <> 0; UPDATE commandes SET montant = 1 WHERE paiement = 'pi_500'; INSERT INTO commandes VALUES ('pi_9999', 4200)"\ndocker compose exec db psql -U lab -c "SELECT coalesce(p.paiement, c.paiement) AS paiement, p.montant AS chez_le_psp, c.montant AS chez_nous FROM rapport_psp p FULL JOIN commandes c ON c.paiement = p.paiement WHERE p.montant IS DISTINCT FROM c.montant ORDER BY 1"`,
-          },
-        ],
-        check: [
-          'Étape 2 : une ligne `Stripe-Signature: t=…,v1=…` avec 64 caractères hexadécimaux après `v1=`.',
-          'Étape 3 : `200 : signature valide`. Étape 4 : `400 : refusé`.',
-          'Étape 5 : `INSERT 0 1`, puis `INSERT 0 0` : le doublon est ignoré.',
-          'Étape 6 : 12 lignes. 10 paiements reçus par le PSP sans commande payée chez toi (les webhooks perdus, colonne `chez_nous` vide), `pi_500` avec 1500 contre 1, et `pi_9999` inconnu du PSP.',
-        ],
-        more: [
-          'Attends plus de 5 minutes et relance `verifie "$BODY"` : la signature est toujours bonne, pourquoi l’envoi est-il refusé ?',
-          'Pour chacune des trois sortes d’écart de l’étape 6, que ferais-tu : relire le paiement chez le PSP, corriger, alerter ?',
-        ],
-      },
-    },
   ],
 }

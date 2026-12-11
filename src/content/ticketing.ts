@@ -265,54 +265,5 @@ export const ticketing: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : vendre une place une seule fois',
-      badge: 'PRATIQUE',
-      body: [
-        'Tu lances 50 acheteurs sur la même place, d’abord avec « lire puis écrire », puis avec un `UPDATE` conditionnel. Tu poses ensuite un hold qui expire, et tu paies deux fois la même commande.',
-      ],
-      practice: {
-        goal: 'Tu vois la race condition vendre la même place plusieurs fois, puis l’optimistic locking n’en vendre qu’une. Tu vois aussi un hold Redis refuser le second fan puis disparaître seul, et un paiement rejoué ne pas créer de second paiement.',
-        needs: ['labo', 'k6'],
-        minutes: 20,
-        steps: [
-          {
-            text: 'Démarre le labo, puis remets toutes les places à `free`.',
-            code: 'cd lab\ndocker compose up -d --build --wait\ncurl -s -X POST "localhost:8089/seats/reset"',
-          },
-          {
-            text: 'La version naïve : 50 acheteurs visent la place 1 au même instant, et chaque requête fait un `SELECT` puis un `UPDATE` (route `?mode=naive`). Compte ensuite les réservations : `oversold` donne le nombre de ventes en trop.',
-            code: 'docker compose run --rm -e MODE=naive k6 run /scripts/race.js\ncurl -s "localhost:8089/seats/stats"',
-          },
-          {
-            text: `La version optimistic locking : une seule requête, \`UPDATE seats SET status = 'held' … WHERE id = 1 AND status = 'free'\` (route \`?mode=conditional\`). Remets les places à zéro et relance la même foule.`,
-            code: 'curl -s -X POST "localhost:8089/seats/reset"\ndocker compose run --rm -e MODE=conditional k6 run /scripts/race.js\ncurl -s "localhost:8089/seats/stats"',
-          },
-          {
-            text: 'Le hold dans Redis : Alice garde la place B-17 pendant 15 secondes, Bob essaie juste après. `TTL` donne le temps qui reste.',
-            code: 'docker compose exec cache redis-cli SET hold:42:B-17 alice NX EX 15\ndocker compose exec cache redis-cli SET hold:42:B-17 bob NX EX 15\ndocker compose exec cache redis-cli TTL hold:42:B-17',
-          },
-          {
-            text: 'Attends 15 secondes : Alice n’a pas payé. Bob retente sa chance.',
-            code: 'docker compose exec cache redis-cli SET hold:42:B-17 bob NX EX 15\ndocker compose exec cache redis-cli GET hold:42:B-17',
-          },
-          {
-            text: 'Le paiement : un double clic envoie deux fois la même commande, avec la même `Idempotency-Key`.',
-            code: `for i in 1 2; do curl -s -X POST "localhost:8089/payments" -H "Idempotency-Key: commande-981" -H "Content-Type: application/json" -d '{"amount": 4500}'; echo; done`,
-          },
-        ],
-        check: [
-          'En mode `naive`, `oversold` est au-dessus de 0 : la même place est vendue plusieurs fois (entre 9 et 16 ventes en trop selon les essais sur la machine de test).',
-          'En mode `conditional`, `/seats/stats` affiche `"holds":1` et `"oversold":0` ; k6 compte 49 requêtes en échec sur 50 (`http_req_failed` à 98 %) : ce sont les `409` « place déjà prise ».',
-          'Le premier `SET … NX` répond `OK`, celui de Bob `(nil)`, et `TTL` donne 15 ou un peu moins. Après 15 secondes, le `SET` de Bob répond `OK` et `GET` renvoie `bob`.',
-          'Les deux réponses de paiement ont le même `id` : la première avec `"replayed":false`, la seconde avec `"replayed":true`.',
-        ],
-        more: [
-          `Dans \`docker compose exec db psql -U lab\`, confirme la vente comme à l’étape « Paiement » : \`UPDATE seats SET status = 'sold' WHERE id = 1 AND held_by = 'intrus';\`, puis avec le vrai \`held_by\`, lu par \`SELECT * FROM seats WHERE id = 1;\`.`,
-          'Ouvre deux sessions `psql` et tape `BEGIN; SELECT * FROM seats WHERE id = 2 FOR UPDATE;` dans chacune : observe ce que fait la seconde jusqu’au `COMMIT;` de la première.',
-        ],
-      },
-    },
   ],
 }

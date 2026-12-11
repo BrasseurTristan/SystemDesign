@@ -189,41 +189,5 @@ export const tailLatency: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : mesurer le fan-out, puis le soigner',
-      badge: 'PRATIQUE',
-      body: ['Tu fais attendre à une page un serveur, puis 100 serveurs lents une fois sur 100, et tu mesures sa tail latency avant et après les hedged requests.'],
-      practice: {
-        goal: 'Tu vois la médiane d’une page passer d’environ 10 ms à environ 1 s dès qu’elle attend 100 serveurs, alors que chaque serveur reste rapide 99 fois sur 100. Puis tu la vois retomber sous 100 ms avec des hedged requests, pour moins de 10 % d’appels en plus.',
-        needs: ['labo', 'k6'],
-        minutes: 20,
-        steps: [
-          { text: 'Démarre le labo.', code: 'cd lab\ndocker compose up -d --build --wait' },
-          {
-            text: 'Le script `tail-fanout.js` simule 100 pages. Chacune appelle `FANOUT` serveurs en parallèle (la route `/slow` du labo) et attend le plus lent. Un appel sur 100 dure 1 s, comme un serveur figé par son garbage collector ; les autres durent 10 ms. Commence avec un seul serveur par page. Dans le résumé, `page_duration` mesure la page, `http_req_duration` chaque appel.',
-            code: 'docker compose run --rm -e FANOUT=1 k6 run /scripts/tail-fanout.js',
-          },
-          {
-            text: 'Même page, mais elle attend maintenant **100 serveurs**. Le test dure une trentaine de secondes.',
-            code: 'docker compose run --rm -e FANOUT=100 k6 run /scripts/tail-fanout.js',
-          },
-          { text: 'Compare la médiane (`med`) de `page_duration` et celle de `http_req_duration` dans ce dernier résumé : chaque appel reste rapide, mais presque chaque page en attend un lent.' },
-          {
-            text: 'Active les hedged requests : si un appel n’a pas répondu après 50 ms, la page en envoie une copie et garde la première réponse. `server_calls` compte tous les appels, copies comprises.',
-            code: 'docker compose run --rm -e FANOUT=100 -e HEDGE=50 k6 run /scripts/tail-fanout.js',
-          },
-        ],
-        check: [
-          'Avec `FANOUT=1`, la médiane de `page_duration` est d’environ 10 ms ; au plus une ou deux pages sur 100 tombent sur l’appel lent (le `max` atteint alors 1 s).',
-          'Avec `FANOUT=100`, la médiane de `page_duration` monte à environ 1 s, alors que celle de `http_req_duration` reste autour de 20 ms : le p99 d’un serveur est devenu la médiane de la page.',
-          'Avec `HEDGE=50`, la médiane de la page retombe sous 100 ms et son p99 entre 100 et 200 ms environ, au lieu de plus d’une seconde. `server_calls` passe de 10 000 à 10 300 à 10 800 environ : moins de 10 % d’appels en plus.',
-        ],
-        more: [
-          'Essaie `HEDGE=20` puis `HEDGE=200` : où se trouve le bon compromis entre la queue de la page et le nombre d’appels en plus ?',
-          'Avec `FANOUT=10`, la théorie annonce 1 − 0,99¹⁰ ≈ 10 % de pages lentes. Le retrouves-tu dans le p90 de `page_duration` ?',
-        ],
-      },
-    },
   ],
 }

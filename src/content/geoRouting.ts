@@ -210,7 +210,7 @@ export const geoRouting: Lesson = {
         minutes: 15,
         steps: [
           {
-            text: 'Pas besoin du labo. `dig` pose la question à Google Public DNS (`@8.8.8.8`), et l’option `+subnet` (**EDNS Client Subnet**, extension qui transmet le réseau du client, RFC 7871) lui fait croire que tu viens d’un réseau en France (`90.0.0.0/24`), aux États-Unis (`24.0.0.0/24`) ou au Japon (`126.0.0.0/24`). Le reverse DNS (`dig -x`) de chaque adresse donne le nom du serveur CloudFront, qui contient le code d’aéroport de son site.',
+            text: '`dig` pose la question à Google Public DNS (`@8.8.8.8`), et l’option `+subnet` (**EDNS Client Subnet**, extension qui transmet le réseau du client, RFC 7871) lui fait croire que tu viens d’un réseau en France (`90.0.0.0/24`), aux États-Unis (`24.0.0.0/24`) ou au Japon (`126.0.0.0/24`). Le reverse DNS (`dig -x`) de chaque adresse donne le nom du serveur CloudFront, qui contient le code d’aéroport de son site.',
             code: 'for s in 90.0.0.0/24 24.0.0.0/24 126.0.0.0/24; do ip=$(dig +short d1.awsstatic.com @8.8.8.8 +subnet=$s | head -1); echo "$s -> $ip $(dig +short -x $ip)"; done',
           },
           {

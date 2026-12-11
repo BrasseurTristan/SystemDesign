@@ -167,45 +167,5 @@ export const connectionPools: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : régler la taille du pool',
-      badge: 'PRATIQUE',
-      body: ['Tu fais varier le pool de connexions de l’API du labo (2, 10, puis 50 par instance) et tu mesures l’attente côté application, puis le refus côté PostgreSQL.'],
-      practice: {
-        goal: 'Voir un pool trop petit faire attendre les requêtes, un pool adapté les servir d’un coup, et un pool trop grand dépasser `max_connections` : PostgreSQL refuse alors des connexions.',
-        needs: ['labo'],
-        minutes: 20,
-        steps: [
-          { text: 'Démarre le labo, puis regarde la limite de la base.', code: 'cd lab\ndocker compose up -d --build --wait\ndocker compose exec db psql -U lab -c "SHOW max_connections"' },
-          {
-            text: 'Pool de 2 connexions par instance, soit 6 au total. Envoie 30 requêtes simultanées qui gardent chacune une connexion 300 ms, et chronomètre.',
-            code: 'DB_POOL_MAX=2 docker compose up -d --wait api\ntime (seq 30 | xargs -P 30 -I{} curl -s -o /dev/null "localhost:8089/db-slow?ms=300")',
-          },
-          {
-            text: 'Pool de 10 par instance (la valeur par défaut), même test. Puis compte les connexions ouvertes côté PostgreSQL.',
-            code: `DB_POOL_MAX=10 docker compose up -d --wait api\ntime (seq 30 | xargs -P 30 -I{} curl -s -o /dev/null "localhost:8089/db-slow?ms=300")\ndocker compose exec db psql -U lab -tAc "SELECT count(*) FROM pg_stat_activity WHERE usename = 'lab'"`,
-          },
-          {
-            text: 'Applique la loi de Little : 30 requêtes de 0,3 s avec 6 connexions, puis avec 30. Combien de « vagues » de requêtes faut-il dans chaque cas ?',
-          },
-          {
-            text: 'Pool de 50 par instance : 3 × 50 = 150 connexions possibles, pour une base qui en accepte 100. Envoie 150 requêtes simultanées d’une seconde et compte les codes de réponse, puis refais-le en affichant les messages d’erreur.',
-            code: `DB_POOL_MAX=50 docker compose up -d --wait api\nseq 150 | xargs -P 150 -I{} curl -s -o /dev/null -w "%{http_code}\\n" "localhost:8089/db-slow?ms=1000" | sort | uniq -c\nseq 150 | xargs -P 150 -I{} curl -s "localhost:8089/db-slow?ms=1000" | grep -o '"error":"[^"]*"' | sort | uniq -c`,
-          },
-          { text: 'Remets le pool par défaut.', code: 'docker compose up -d --wait api' },
-        ],
-        check: [
-          '`max_connections` vaut **100**.',
-          'Avec 2 connexions par instance, les 30 requêtes prennent **plus de 1,5 s** : elles attendent leur tour dans le pool. Le calcul de Little donne 30 × 0,3 s ÷ 6 = 1,5 s.',
-          'Avec 10 par instance, elles prennent **environ 0,5 s** : presque toutes passent en une seule vague. PostgreSQL compte alors **un peu plus de 30** connexions (3 × 10, plus ta session `psql`).',
-          'Avec 50 par instance, **environ 50 réponses sur 150 sont des `500`**, avec le message `sorry, too many clients already` : la base a refusé tout ce qui dépassait sa limite.',
-        ],
-        more: [
-          'Pendant le test de l’étape 5, essaie d’ouvrir `docker compose exec db psql -U lab` : que se passe-t-il, et pourquoi est-ce grave en cas d’incident ?',
-          'Cherche le plus petit `DB_POOL_MAX` qui garde l’étape 2 sous 0,6 s, et compare-le au calcul de Little.',
-        ],
-      },
-    },
   ],
 }

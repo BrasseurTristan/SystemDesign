@@ -233,46 +233,5 @@ export const pastebin: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : la fiche en base, le texte à part',
-      badge: 'PRATIQUE',
-      body: [
-        'Dans PostgreSQL, tu ranges 100 000 pastes de deux façons, texte compris ou chemin seulement, et tu compares la taille des tables. Puis tu crées une paste qui expire au bout d’une minute.',
-      ],
-      practice: {
-        goal: 'Tu vois la table qui garde le texte peser plus de dix fois plus lourd que celle qui ne garde que `paste_path`. Tu vois aussi la lecture calculer le max-age, puis refuser la paste une fois l’échéance passée, et le worker récupérer le chemin du fichier à effacer.',
-        needs: ['labo'],
-        minutes: 15,
-        steps: [
-          { text: 'Démarre le labo et ouvre `psql`. Les commandes suivantes se collent dans `psql`.', code: 'cd lab\ndocker compose up -d --build --wait\ndocker compose exec db psql -U lab' },
-          {
-            text: "Deux tables de 100 000 pastes. `pastes_inline` garde le texte (1 024 caractères aléatoires par paste) dans une colonne ; `pastes` est la table du Primer, avec seulement le chemin du fichier qui serait dans l’object storage. Compte une dizaine de secondes.",
-            code: "CREATE TABLE pastes_inline (shortlink text PRIMARY KEY, created_at timestamptz DEFAULT now(), expiration_length_in_minutes int, contents text);\nINSERT INTO pastes_inline (shortlink, contents) SELECT lpad(i::text, 7, '0'), (SELECT string_agg(md5(random()::text || i || n), '') FROM generate_series(1, 32) n) FROM generate_series(1, 100000) i;\nCREATE TABLE pastes (shortlink text PRIMARY KEY, created_at timestamptz DEFAULT now(), expiration_length_in_minutes int, paste_path text);\nINSERT INTO pastes (shortlink, paste_path) SELECT lpad(i::text, 7, '0'), 'pastes/' || lpad(i::text, 7, '0') || '.txt' FROM generate_series(1, 100000) i;",
-          },
-          {
-            text: 'Compare la taille totale des deux tables, index compris.',
-            code: "SELECT relname, pg_size_pretty(pg_total_relation_size(oid)) FROM pg_class WHERE relname IN ('pastes', 'pastes_inline');",
-          },
-          {
-            text: "Une paste qui expire au bout d’une minute. La lecture vérifie l’échéance elle-même et calcule le `max-age` à donner au CDN : le temps qui reste, en secondes.",
-            code: "INSERT INTO pastes (shortlink, expiration_length_in_minutes, paste_path) VALUES ('foobar1', 1, 'pastes/foobar1.txt');\nSELECT shortlink, paste_path, ceil(extract(epoch FROM created_at + expiration_length_in_minutes * interval '1 minute' - now())) AS max_age FROM pastes WHERE shortlink = 'foobar1' AND created_at + expiration_length_in_minutes * interval '1 minute' > now();",
-          },
-          {
-            text: 'Attends une minute et relance la même lecture (flèche du haut). Puis joue le worker : il efface les fiches expirées et récupère le chemin des fichiers à supprimer dans l’object storage.',
-            code: "DELETE FROM pastes WHERE created_at + expiration_length_in_minutes * interval '1 minute' < now() RETURNING paste_path;",
-          },
-        ],
-        check: [
-          '`pastes_inline` pèse plus de 100 Mo (114 Mo sur la machine de test), `pastes` moins de 10 Mo (8,9 Mo) : environ 12 fois moins, pour le même nombre de pastes.',
-          'La première lecture renvoie `foobar1` avec un `max_age` de 60 ou un peu moins ; une minute plus tard, `(0 rows)`.',
-          'Le worker renvoie `pastes/foobar1.txt` et `DELETE 1`. Les pastes sans expiration ne sont pas touchées.',
-        ],
-        more: [
-          'Joue le cache : range la paste dans Redis avec `SET paste:foobar1 "texte" EX <max_age>` juste après la lecture, puis vérifie avec `TTL` qu’elle disparaît au moment de l’échéance.',
-          'Mesure le temps d’un `SELECT` par `shortlink` dans chacune des deux tables avec `EXPLAIN ANALYZE`.',
-        ],
-      },
-    },
   ],
 }

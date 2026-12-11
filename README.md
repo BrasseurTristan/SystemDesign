@@ -18,7 +18,7 @@ Un cours interactif de *System Design*, en français. Chaque leçon s'appuie sur
 
 60 leçons en 10 parties : fondamentaux, scaling, databases, async et fiabilité, architecture et sécurité, data et médias, production et multi-region, problèmes classiques (recherche, proximité, compteurs, paiements), object-oriented design, et des études de cas pour finir.
 
-La plupart des leçons se terminent par un exercice « Mettre en pratique » à faire sur ta machine : dans un petit labo Docker (une API derrière un load balancer, PostgreSQL, Redis et k6), en Python, ou avec curl et dig. Pour l'installer, lis [lab/README.md](lab/README.md).
+Certaines leçons se terminent par un exercice « Mettre en pratique » à faire sur ta machine : en Python pour l'object-oriented design (voir [lab/ood/README.md](lab/ood/README.md)), ou avec curl et dig pour le réseau.
 
 Les faits et les chiffres du cours viennent de documentations officielles et d'articles de référence, listés dans [SOURCES.md](SOURCES.md).
 

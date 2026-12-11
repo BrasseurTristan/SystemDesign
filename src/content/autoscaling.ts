@@ -225,48 +225,5 @@ export const autoscaling: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : jouer l’autoscaler à la main',
-      badge: 'PRATIQUE',
-      body: ['Tu donnes à chaque instance du labo une capacité connue, tu la fais saturer avec un pic, puis tu fais le travail de l’autoscaler : calculer, lancer des instances, chronométrer leur démarrage.'],
-      practice: {
-        goal: 'Voir une instance seule saturer (latence de plusieurs secondes, erreurs), puis le même trafic passer sans erreur sur 3 instances, et mesurer le temps qu’il a fallu pour les démarrer.',
-        needs: ['labo', 'k6'],
-        minutes: 20,
-        steps: [
-          { text: 'Démarre le labo.', code: 'cd lab\ndocker compose up -d --build --wait' },
-          {
-            text: 'Fixe la capacité : `/db-slow?ms=100` garde une connexion à la base pendant 100 ms, et `DB_POOL_MAX=2` n’en donne que 2 par instance. Une instance sert donc **au plus 20 req/s**. Garde une seule instance, et fais relire la liste des instances à nginx.',
-            code: 'DB_POOL_MAX=2 docker compose up -d --wait --scale api=1 api\ndocker compose exec lb nginx -s reload',
-          },
-          {
-            text: 'Le pic arrive : 30 req/s pendant 20 s. Note `http_reqs`, `p(95)` et `http_req_failed`.',
-            code: 'docker compose run --rm -e "TARGET=/db-slow?ms=100" -e RATE=30 -e DURATION=20s k6 run /scripts/load.js',
-          },
-          {
-            text: 'Tu es l’autoscaler, en **target tracking** avec une cible de 70 % : 30 req/s ÷ (20 req/s × 0,7) ≈ 2,1, donc 3 instances. Lance-les en chronométrant jusqu’à ce qu’elles passent leur health check, puis préviens nginx.',
-            code: 'time (DB_POOL_MAX=2 docker compose up -d --wait --scale api=3 api)\ndocker compose exec lb nginx -s reload',
-          },
-          {
-            text: 'Relance exactement le même pic.',
-            code: 'docker compose run --rm -e "TARGET=/db-slow?ms=100" -e RATE=30 -e DURATION=20s k6 run /scripts/load.js',
-          },
-          {
-            text: 'Remets le labo à ses réglages par défaut.',
-            code: 'docker compose up -d --wait api\ndocker compose exec lb nginx -s reload',
-          },
-        ],
-        check: [
-          'Avec une instance : `http_reqs` plafonne vers **20/s** au lieu de 30, `p(95)` dépasse **5 s**, quelques % de requêtes échouent (lors du test, 34 sur 520, après 5 s d’attente d’une connexion) et `dropped_iterations` apparaît.',
-          'Le démarrage des 2 nouvelles instances prend **quelques secondes** (environ 5 s lors du test) : un conteneur déjà construit. Une machine virtuelle prend souvent plusieurs minutes, et c’est pendant ce temps que les erreurs de l’étape 3 continueraient.',
-          'Avec 3 instances : `http_reqs` suit les **30/s**, `p(95)` retombe **vers 110 ms** et `http_req_failed` est à **0 %**.',
-        ],
-        more: [
-          'Refais l’étape 3 avec 2 instances au lieu de 3 : à quelle charge par instance es-tu, et que deviennent `p(95)` et les erreurs ? Qu’est-ce que ça dit de la cible de 70 % ?',
-          'Fais l’inverse, comme un autoscaler qui réduit trop tôt : redescends à 1 instance pendant un test de 40 s, et regarde ce que le cooldown aurait évité.',
-        ],
-      },
-    },
   ],
 }

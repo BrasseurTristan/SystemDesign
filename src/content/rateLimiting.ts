@@ -245,53 +245,5 @@ export const rateLimiting: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : freiner un script trop bavard',
-      badge: 'PRATIQUE',
-      body: ['Tu lâches un script à 20 requêtes par seconde sur l’API du labo, puis tu le freines avec un token bucket partagé dans Redis.'],
-      practice: {
-        goal: 'Voir un client gourmand passer à 100 % sans rate limiter, puis être ramené à environ 5 requêtes par seconde après une rafale de 10, pendant qu’un autre client passe sans gêne.',
-        needs: ['labo', 'k6'],
-        minutes: 20,
-        steps: [
-          { text: 'Démarre le labo.', code: 'cd lab\ndocker compose up -d --build --wait' },
-          {
-            text: 'Sans rate limiter : k6 joue le script du partenaire (client `bot`) et envoie 20 requêtes par seconde pendant 10 s. Regarde la ligne `checks_succeeded`.',
-            code: 'docker compose run --rm -e TARGET=/items/1 -e RATE=20 -e DURATION=10s -e CLIENT=bot k6 run /scripts/load.js',
-          },
-          {
-            text: 'Active le **token bucket** de l’API : 5 jetons par seconde et par client, un seau de 10. Le client est reconnu par l’en-tête `X-Client-Id`.',
-            code: 'RATE_LIMIT=5 RATE_BURST=10 docker compose up -d --wait api',
-          },
-          {
-            text: 'Envoie 14 requêtes d’affilée en tant que `bot`. Chaque ligne affiche le statut et l’instance qui a répondu : les trois instances se relaient, mais le compteur est le même, car il vit dans Redis.',
-            code: 'for i in $(seq 1 14); do curl -s -o /dev/null -w "%{http_code} %header{x-instance}\\n" -H "X-Client-Id: bot" "localhost:8089/items/1"; done',
-          },
-          {
-            text: 'Tout de suite après, regarde la réponse refusée en entier, puis fais une requête en tant qu’un autre client, `alice`.',
-            code: 'curl -si -H "X-Client-Id: bot" "localhost:8089/items/1" | grep -iE "^HTTP|retry-after"\ncurl -s -o /dev/null -w "%{http_code}\\n" -H "X-Client-Id: alice" "localhost:8089/items/1"',
-          },
-          {
-            text: 'Ouvre le seau de `bot` dans Redis : le nombre de jetons restants et la date de la dernière recharge, en millisecondes.',
-            code: 'docker compose exec cache redis-cli HGETALL rl:bot',
-          },
-          {
-            text: 'Relance le même test k6 qu’à l’étape 2, puis remets l’API à ses réglages par défaut.',
-            code: 'docker compose run --rm -e TARGET=/items/1 -e RATE=20 -e DURATION=10s -e CLIENT=bot k6 run /scripts/load.js\ndocker compose up -d --wait api',
-          },
-        ],
-        check: [
-          'Sans rate limiter, `checks_succeeded` affiche **100 %** (environ 200 requêtes sur 200).',
-          'Dans la boucle, les **10 à 12 premières** requêtes répondent `200`, puis viennent des `429`, quelle que soit l’instance.',
-          'La réponse refusée porte `HTTP/1.1 429 Too Many Requests` et `Retry-After: 1`, alors que `alice` obtient `200`.',
-          'Avec le rate limiter, k6 n’obtient plus qu’**environ 28 %** de succès (une soixantaine de requêtes sur 200) : la rafale de 10, puis 5 par seconde.',
-        ],
-        more: [
-          'Relance avec `RATE_BURST=30` : combien de requêtes de la boucle passent avant le premier `429` ?',
-          'Lance deux k6 en même temps, l’un avec `CLIENT=bot` et `RATE=20`, l’autre avec `CLIENT=alice` et `RATE=3` : le client calme garde-t-il 100 % de succès ?',
-        ],
-      },
-    },
   ],
 }

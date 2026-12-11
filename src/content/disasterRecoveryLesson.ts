@@ -187,51 +187,5 @@ export const disasterRecoveryLesson: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : backup, sinistre, restauration',
-      badge: 'PRATIQUE',
-      body: ['Tu fais un backup de la base, tu détruis tout le labo, puis tu restaures : tu mesures toi-même le RPO et le RTO de la stratégie backup and restore.'],
-      practice: {
-        goal: 'Les paiements écrits après le backup disparaissent avec le sinistre : c’est ton RPO. Le temps de tout reconstruire puis de restaurer, c’est ton RTO.',
-        needs: ['labo'],
-        minutes: 20,
-        steps: [
-          {
-            text: 'Démarre le labo.',
-            code: 'cd lab\ndocker compose up -d --build --wait',
-          },
-          {
-            text: 'Crée 5 paiements, puis fais un backup avec `pg_dump`. Le fichier `sauvegarde.dump` est écrit sur ta machine, hors de Docker : c’est la copie « hors site » de la règle 3-2-1.',
-            code: `for i in 1 2 3 4 5; do curl -s -X POST "localhost:8089/payments" -d '{"amount":2500}'; echo; done\ndocker compose exec -T db pg_dump -U lab -Fc lab > sauvegarde.dump`,
-          },
-          {
-            text: 'La vie continue : 7 nouveaux paiements arrivent après le backup.',
-            code: `for i in 1 2 3 4 5 6 7; do curl -s -X POST "localhost:8089/payments" -d '{"amount":2500}'; echo; done\ncurl -s "localhost:8089/payments/count"`,
-          },
-          {
-            text: 'Le sinistre : toute la « région » disparaît, conteneurs et données compris (`-v` efface les volumes).',
-            code: 'docker compose down -v',
-          },
-          {
-            text: 'Reconstruis l’infrastructure, puis restaure le backup. `time` mesure chaque étape : leur somme est ton RTO.',
-            code: 'time docker compose up -d --wait\ncurl -s "localhost:8089/payments/count"\ntime docker compose exec -T db pg_restore -U lab -d lab --clean < sauvegarde.dump\ncurl -s "localhost:8089/payments/count"',
-          },
-          {
-            text: 'Fais le ménage : le backup n’a plus d’utilité.',
-            code: 'rm sauvegarde.dump',
-          },
-        ],
-        check: [
-          'Étape 3 : `{"payments":12}` avant le sinistre.',
-          'Étape 5 : `{"payments":0}` juste après la reconstruction (la base repart de ses données de départ), puis `{"payments":5}` après `pg_restore`. Les 7 paiements écrits après le backup sont perdus : ton RPO, c’est tout ce qui s’est passé depuis le dernier backup.',
-          'Étape 5 : sur notre machine, environ 10 s pour reconstruire et moins d’une seconde pour restaurer cette petite base. La restauration s’allonge avec la taille de la base.',
-        ],
-        more: [
-          'Fais un deuxième backup juste avant le sinistre : combien de paiements perds-tu alors ? À quelle fréquence faudrait-il sauvegarder pour un RPO d’une minute ?',
-          'Fais un DR drill en miniature : restaure le backup dans une autre base (`docker compose exec db createdb -U lab verif`, puis `pg_restore -d verif`) et compte ses paiements, sans toucher à la base `lab`.',
-        ],
-      },
-    },
   ],
 }

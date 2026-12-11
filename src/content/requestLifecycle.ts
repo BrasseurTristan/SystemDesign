@@ -325,47 +325,5 @@ export const requestLifecycle: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : chronométrer une vraie requête',
-      badge: 'PRATIQUE',
-      body: ['Tu découpes le temps d’une vraie requête HTTPS avec `curl`, étape par étape, puis tu regardes ce qui disparaît quand le DNS et la connexion sont déjà prêts.'],
-      practice: {
-        goal: 'Voir les étapes de la leçon (DNS, TCP, TLS, premier octet) chiffrées en millisecondes, le TTL DNS qui décompte, et une connexion réutilisée qui saute les deux handshakes.',
-        needs: ['curl', 'dig', 'labo'],
-        minutes: 15,
-        steps: [
-          {
-            text: 'Chronomètre une requête vers Wikipédia. `curl -w` affiche des temps **cumulés** depuis le départ, en secondes : fin du DNS (`dns`), de la connexion TCP (`tcp`), du handshake TLS (`tls`), arrivée du premier octet (`ttfb`) et fin du téléchargement (`total`). Lance-la deux ou trois fois.',
-            code: 'curl -s -o /dev/null -w "dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total}\\n" "https://www.wikipedia.org/"',
-          },
-          {
-            text: 'Calcule chaque étape par différence : TCP = `tcp − dns`, TLS = `tls − tcp`, requête = `ttfb − tls`. Ces trois-là coûtent chacune environ un aller-retour (RTT) : c’est la distance qui fixe le prix.',
-          },
-          {
-            text: 'Regarde le TTL de la réponse DNS (le nombre juste après le nom), deux fois à cinq secondes d’écart. Il décompte : ton resolver sert sa copie en cache jusqu’à ce qu’il tombe à zéro.',
-            code: 'dig +noall +answer www.wikipedia.org\nsleep 5\ndig +noall +answer www.wikipedia.org',
-          },
-          {
-            text: 'Demande deux fois la même page **dans la même commande** : `curl` garde la connexion ouverte (keep-alive) et la réutilise. `new` compte les connexions ouvertes pour chaque requête.',
-            code: 'curl -s -o /dev/null -o /dev/null -w "tcp=%{time_connect} tls=%{time_appconnect} total=%{time_total} new=%{num_connects}\\n" "https://www.wikipedia.org/" "https://www.wikipedia.org/"',
-          },
-          {
-            text: 'Compare avec le labo, qui tourne sur ta machine : ni DNS ni TLS, et un réseau local. Ici, c’est le serveur et la base qui prennent le temps : `/db-slow?ms=100` attend 100 ms dans PostgreSQL.',
-            code: 'cd lab\ndocker compose up -d --build --wait\ncurl -s -o /dev/null -w "tcp=%{time_connect} ttfb=%{time_starttransfer} total=%{time_total}\\n" "localhost:8089/db-slow?ms=100"',
-          },
-        ],
-        check: [
-          'Vers Wikipédia, depuis la France : TCP et TLS prennent chacun **environ 20 à 30 ms**, et le total tourne autour de **130 à 170 ms**. Le DNS passe de quelques dizaines de ms à **quelques ms** une fois en cache.',
-          'Le TTL affiché par `dig` a baissé d’environ 5 entre les deux appels.',
-          'Sur la deuxième ligne de l’étape 4 : `tcp=0.000000 tls=0.000000 new=0`, et un total d’environ **40 ms au lieu de 140 ms** : les deux handshakes ont disparu.',
-          'Dans le labo, `tcp` reste **sous la milliseconde** et `ttfb` dépasse à peine **0,1 s** : tout le temps est passé côté serveur.',
-        ],
-        more: [
-          'Refais l’étape 1 vers un site hébergé loin de toi, sur un autre continent : quelle étape grossit, et de combien ?',
-          'Dans les DevTools de ton navigateur, onglet Réseau, survole la colonne « Waterfall » d’une requête : retrouves-tu les mêmes étapes ?',
-        ],
-      },
-    },
   ],
 }

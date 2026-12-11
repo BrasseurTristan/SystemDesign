@@ -176,52 +176,5 @@ export const fullTextSearch: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : LIKE contre un inverted index',
-      badge: 'PRATIQUE',
-      body: ['Tu remplis PostgreSQL avec un million de produits, puis tu compares `LIKE`, qui lit tout, à la full-text search de PostgreSQL avec un index **GIN** (Generalized Inverted Index), son inverted index.'],
-      practice: {
-        goal: '`LIKE` parcourt le million de lignes et rate les accents. L’analyzer ramène « Vélo électrique » à `velo` et `electr`, et l’index GIN répond en moins de 100 ms au lieu de plus d’une seconde.',
-        needs: ['labo'],
-        minutes: 20,
-        steps: [
-          {
-            text: 'Démarre le labo.',
-            code: 'cd lab\ndocker compose up -d --build --wait',
-          },
-          {
-            text: 'Crée un catalogue d’un million de produits, du genre « Casque électrique Decathlon n°1 » ou « Vélo pliant Moustache n°72 ».',
-            code: `docker compose exec db psql -U lab -c "CREATE TABLE produits AS SELECT i AS id, (ARRAY['Vélo','Casque','Lampe','Sac','Pompe','Antivol','Selle','Pneu'])[1 + i % 8] || ' ' || (ARRAY['électrique','pliant','urbain','enfant','rouge','léger','de course','tout-terrain'])[1 + (i / 8) % 8] || ' ' || (ARRAY['Decathlon','Moustache','Brompton','Btwin','Giant','Trek','Lapierre','Cube','Orbea','Scott'])[1 + (i / 64) % 10] || ' n°' || i AS nom FROM generate_series(1, 1000000) AS i"`,
-          },
-          {
-            text: 'Le premier réflexe, `ILIKE` (un `LIKE` qui ignore la casse) : regarde le plan avec `EXPLAIN ANALYZE`. Sans accent, rien n’est trouvé ; avec l’accent, PostgreSQL lit quand même toutes les lignes.',
-            code: `docker compose exec db psql -U lab -c "EXPLAIN ANALYZE SELECT count(*) FROM produits WHERE nom ILIKE '%velo electrique%'"\ndocker compose exec db psql -U lab -c "EXPLAIN ANALYZE SELECT count(*) FROM produits WHERE nom ILIKE '%vélo électrique%'"`,
-          },
-          {
-            text: 'Crée un analyzer : la configuration française de PostgreSQL (minuscules et stemming), à laquelle on ajoute `unaccent` pour retirer les accents. Puis regarde ce qu’il fait d’un nom et d’une recherche.',
-            code: `docker compose exec db psql -U lab -c "CREATE EXTENSION unaccent; CREATE TEXT SEARCH CONFIGURATION fr (COPY = french); ALTER TEXT SEARCH CONFIGURATION fr ALTER MAPPING FOR hword, hword_part, word WITH unaccent, french_stem"\ndocker compose exec db psql -U lab -c "SELECT to_tsvector('fr', 'Vélo Électrique pliant'), plainto_tsquery('fr', 'velo electriques')"`,
-          },
-          {
-            text: 'Cherche « velo electrique moustache » avec l’analyzer, sans index, puis crée l’index GIN et cherche à nouveau.',
-            code: `docker compose exec db psql -U lab -c "EXPLAIN ANALYZE SELECT count(*) FROM produits WHERE to_tsvector('fr', nom) @@ plainto_tsquery('fr', 'velo electrique moustache')"\ndocker compose exec db psql -U lab -c "CREATE INDEX produits_fts ON produits USING gin (to_tsvector('fr', nom))"\ndocker compose exec db psql -U lab -c "EXPLAIN ANALYZE SELECT count(*) FROM produits WHERE to_tsvector('fr', nom) @@ plainto_tsquery('fr', 'velo electrique moustache')"`,
-          },
-          {
-            text: 'Teste une limite de l’analyzer : le pluriel « Vélos ».',
-            code: `docker compose exec db psql -U lab -c "SELECT count(*) FROM produits WHERE to_tsvector('fr', nom) @@ plainto_tsquery('fr', 'Vélos électriques Moustache')"\ndocker compose exec db psql -U lab -c "SELECT to_tsvector('fr', 'Vélos')"`,
-          },
-        ],
-        check: [
-          'Étape 3 : `Parallel Seq Scan` et environ 333 000 lignes écartées par chacun des 3 processus (`Rows Removed by Filter`, `loops=3`). Sans accent, `rows=0` : rien n’est trouvé ; avec l’accent, `rows=5208` par processus (15 625 au total), et le même nombre de lignes lues.',
-          'Étape 4 : `\'electr\':2 \'pli\':3 \'velo\':1` pour le nom, et `\'velo\' & \'electr\'` pour la recherche : accents, majuscules et pluriel ont disparu.',
-          'Étape 5 : sans index, plus d’une seconde (`Parallel Seq Scan`) ; avec l’index, `Bitmap Index Scan on produits_fts` et moins de 100 ms pour 1 563 produits.',
-          'Étape 6 : 0 résultat, car ce stemmer garde `velos` au pluriel : c’est l’analyzer qui décide de ce qui se retrouve.',
-        ],
-        more: [
-          'Classe les résultats d’une recherche plus large (« velo electrique ») avec `ORDER BY ts_rank(to_tsvector(\'fr\', nom), plainto_tsquery(\'fr\', \'velo electrique\')) DESC LIMIT 10`. Le classement a-t-il un sens sur des noms aussi semblables ?',
-          'Comment ferais-tu pour que « vélos » trouve aussi les « vélo » ? Regarde du côté des dictionnaires de synonymes de PostgreSQL.',
-        ],
-      },
-    },
   ],
 }

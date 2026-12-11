@@ -248,49 +248,5 @@ export const api: Lesson = {
         ],
       },
     },
-    {
-      short: 'Pratique',
-      title: 'Mettre en pratique : rejouer un paiement sans débiter deux fois',
-      badge: 'PRATIQUE',
-      body: ['Tu rejoues un `POST /payments` comme le ferait un client après un timeout, sans puis avec une idempotency key, puis tu compares offset et cursor pagination sur un million de lignes.'],
-      practice: {
-        goal: 'Voir un retry créer un deuxième paiement, puis la même requête avec `Idempotency-Key` renvoyer le premier. Et voir PostgreSQL lire 900 020 lignes pour un offset, contre 20 avec un cursor.',
-        needs: ['labo'],
-        minutes: 20,
-        steps: [
-          { text: 'Démarre le labo.', code: 'cd lab\ndocker compose up -d --build --wait' },
-          {
-            text: 'Sans clé : envoie deux fois le même paiement, comme un client qui réessaie, puis compte les paiements en base.',
-            code: `curl -s -X POST "localhost:8089/payments" -H "Content-Type: application/json" -d '{"amount": 4200}'\ncurl -s -X POST "localhost:8089/payments" -H "Content-Type: application/json" -d '{"amount": 4200}'\ncurl -s "localhost:8089/payments/count"`,
-          },
-          {
-            text: 'Avec une idempotency key : envoie deux fois le même paiement avec l’en-tête `Idempotency-Key`. `-i` affiche le statut et l’en-tête `X-Instance` : le load balancer envoie souvent les deux essais à deux instances différentes.',
-            code: `curl -si -X POST "localhost:8089/payments" -H "Idempotency-Key: commande-42" -H "Content-Type: application/json" -d '{"amount": 4200}'\ncurl -si -X POST "localhost:8089/payments" -H "Idempotency-Key: commande-42" -H "Content-Type: application/json" -d '{"amount": 4200}'\ncurl -s "localhost:8089/payments/count"`,
-          },
-          {
-            text: 'Passe à la pagination. Crée une table `orders` d’un million de commandes, avec une clé primaire (donc un index).',
-            code: 'docker compose exec db psql -U lab -c "CREATE TABLE orders AS SELECT generate_series(1, 1000000) AS id" -c "ALTER TABLE orders ADD PRIMARY KEY (id)"',
-          },
-          {
-            text: 'Demande une page lointaine avec un **offset**. `EXPLAIN ANALYZE` exécute la requête et montre combien de lignes la base a lues (`rows=`) et le temps total (`Execution Time`).',
-            code: 'docker compose exec db psql -U lab -c "EXPLAIN ANALYZE SELECT id FROM orders ORDER BY id DESC LIMIT 20 OFFSET 900000"',
-          },
-          {
-            text: 'La même page avec un **cursor** : la page précédente s’arrêtait à l’id 100001, on demande les 20 suivants.',
-            code: 'docker compose exec db psql -U lab -c "EXPLAIN ANALYZE SELECT id FROM orders WHERE id < 100001 ORDER BY id DESC LIMIT 20"',
-          },
-        ],
-        check: [
-          'Sans clé, les deux réponses portent deux `id` différents et le compteur augmente de **2** : le client est débité deux fois.',
-          'Avec la clé, la première réponse est `201 Created` avec `"replayed":false`, la seconde `200 OK` avec le **même `id`** et `"replayed":true`, même quand `X-Instance` diffère. Le compteur n’augmente que de **1** : la clé est gardée dans PostgreSQL, partagé par toutes les instances.',
-          'Avec l’offset, la ligne `Index Only Scan` affiche `rows=900020` et `Execution Time` est **de l’ordre de 100 à 200 ms**.',
-          'Avec le cursor, elle affiche `rows=20` et `Execution Time` passe **sous la milliseconde** (environ 0,04 ms sur la machine de test), pour les mêmes 20 lignes.',
-        ],
-        more: [
-          'Que se passe-t-il si tu renvoies la clé `commande-42` avec un autre montant ? Est-ce le comportement que tu voudrais en production ?',
-          'Insère des commandes plus récentes pendant que tu pagines (`INSERT INTO orders VALUES (1000001)`) : quelle méthode montre un doublon à la page suivante ?',
-        ],
-      },
-    },
   ],
 }
