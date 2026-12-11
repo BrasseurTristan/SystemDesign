@@ -205,6 +205,14 @@ body {
   margin: 0;
 }
 
+/* Défilement horizontal sans barre visible (compteurs sur mobile). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @media print {
   .no-print {
     display: none !important;

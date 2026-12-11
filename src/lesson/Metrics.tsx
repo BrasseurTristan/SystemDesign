@@ -11,7 +11,7 @@ const TONE: Record<NonNullable<Metric['tone']>, string> = {
 
 export function MetricsBar({ metrics }: { metrics: Metric[] }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto overscroll-x-contain md:max-w-none md:flex-wrap md:gap-1.5 md:overflow-visible">
       <AnimatePresence initial={false}>
         {metrics.map((m) => (
           <motion.div
@@ -20,11 +20,11 @@ export function MetricsBar({ metrics }: { metrics: Metric[] }) {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className={`rounded-lg border bg-card/80 px-2 py-1 backdrop-blur md:min-w-[6.5rem] md:px-2.5 md:py-1.5 ${
-              m.highlight ? 'border-ink' : m.tone === 'danger' ? 'border-danger/50' : 'border-line'
+            className={`flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-md border bg-card/80 px-1.5 py-0.5 backdrop-blur md:block md:min-w-[6.5rem] md:rounded-lg md:px-2.5 md:py-1.5 ${
+              m.highlight ? 'border-ink max-md:order-first' : m.tone === 'danger' ? 'border-danger/50' : 'border-line'
             }`}
           >
-            <div className="text-[0.62rem] text-muted md:text-[0.7rem]">{m.label}</div>
+            <div className="text-[0.6rem] text-muted md:text-[0.7rem]">{m.label}</div>
             <MetricValue m={m} />
           </motion.div>
         ))}
@@ -36,9 +36,9 @@ export function MetricsBar({ metrics }: { metrics: Metric[] }) {
 function MetricValue({ m }: { m: Metric }) {
   const v = useAnimatedNumber(m.value, 0.8)
   return (
-    <div className={`font-mono text-xs tabular-nums md:text-sm ${TONE[m.tone ?? 'default']} ${m.highlight ? 'font-semibold' : ''}`}>
+    <div className={`font-mono text-[0.68rem] tabular-nums md:text-sm ${TONE[m.tone ?? 'default']} ${m.highlight ? 'font-semibold' : ''}`}>
       {v.toFixed(m.decimals ?? 0).replace('.', ',')}
-      {m.unit && <span className="ml-1 text-muted">{m.unit}</span>}
+      {m.unit && <span className="ml-0.5 text-muted md:ml-1">{m.unit}</span>}
     </div>
   )
 }

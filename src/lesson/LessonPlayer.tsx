@@ -81,7 +81,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
       {/* barre du haut */}
       <div className="no-print pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-9">
         <div className="relative flex items-start justify-between gap-3">
-          <div className="pointer-events-auto flex flex-col gap-2">
+          <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-1.5 md:flex-none md:gap-2">
             <div className="flex items-center gap-2">
               <StepMenu steps={lesson.steps} current={index} seen={seen} onSelect={go} />
               <span className="chip max-sm:!hidden">{lesson.level}</span>
@@ -92,7 +92,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
           <div className="absolute left-1/2 top-1.5 hidden -translate-x-1/2 text-center lg:block">
             <div className="text-[0.95rem] font-semibold">{lesson.title}</div>
           </div>
-          <div className="pointer-events-auto flex items-center gap-1.5">
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
             {isScene && (
               <>
                 <button className="btn btn-icon" onClick={() => setPlaying((p) => !p)} aria-label={playing ? 'Pause' : 'Lecture'}>
